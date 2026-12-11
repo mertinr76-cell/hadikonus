@@ -76,6 +76,21 @@ class RoomsRepository {
     return _client.rpc('close_room', params: {'p_room_id': roomId});
   }
 
+  Future<void> updateRoomLook({
+    required String roomId,
+    required String backgroundKey,
+    String? musicUrl,
+  }) {
+    final trimmed = musicUrl?.trim();
+    return _client
+        .from('rooms')
+        .update({
+          'background_key': backgroundKey,
+          'music_url': (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+        })
+        .eq('id', roomId);
+  }
+
   Future<void> setRoomLock({required String roomId, String? password}) {
     return _client.rpc(
       'set_room_lock',

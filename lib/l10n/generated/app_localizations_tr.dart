@@ -335,6 +335,31 @@ class AppLocalizationsTr extends AppLocalizations {
   String get seatCountLabel => 'Koltuk sayısı';
 
   @override
+  String get roomLookLabel => 'Oda görünümü';
+
+  @override
+  String get roomMusicOptional => 'Müzik bağlantısı (isteğe bağlı)';
+
+  @override
+  String get roomMusicHelp =>
+      'Boş bırakabilirsin. İleride oda müziği için kullanılır.';
+
+  @override
+  String get changeRoomLook => 'Görünüm ve müzik';
+
+  @override
+  String get bgNight => 'Gece';
+
+  @override
+  String get bgShore => 'Sahil';
+
+  @override
+  String get bgNeon => 'Neon';
+
+  @override
+  String get bgRose => 'Gül';
+
+  @override
   String get seatsEight => '8 koltuk';
 
   @override

@@ -11,6 +11,7 @@ import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
+import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
@@ -354,6 +355,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               if (myRole.isOwner) ...[
                 const Divider(),
                 ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: Text(l10n.changeRoomLook),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _editRoomLook();
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.lock_outline),
                   title: Text(l10n.setRoomPassword),
                   onTap: () async {
@@ -427,6 +436,94 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
   }
 
+  Future<void> _editRoomLook() async {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.read(roomSessionProvider(widget.roomId)).room;
+    var selected = current?.backgroundKey ?? 'night';
+    final music = TextEditingController(text: current?.musicUrl ?? '');
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModal) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                20 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.changeRoomLook,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(l10n.roomLookLabel),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final key in RoomLook.keys)
+                        ChoiceChip(
+                          label: Text(_lookLabel(l10n, key)),
+                          selected: selected == key,
+                          onSelected: (_) => setModal(() => selected = key),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: music,
+                    decoration: InputDecoration(
+                      labelText: l10n.roomMusicOptional,
+                      helperText: l10n.roomMusicHelp,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(l10n.saveAction),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    final musicUrl = music.text.trim();
+    music.dispose();
+    if (ok == true) {
+      try {
+        await ref
+            .read(roomSessionProvider(widget.roomId).notifier)
+            .updateLook(backgroundKey: selected, musicUrl: musicUrl);
+      } on Object catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(friendlyRoomError(error))));
+        }
+      }
+    }
+  }
+
+  String _lookLabel(AppLocalizations l10n, String key) {
+    return switch (key) {
+      'shore' => l10n.bgShore,
+      'neon' => l10n.bgNeon,
+      'rose' => l10n.bgRose,
+      _ => l10n.bgNight,
+    };
+  }
+
   String _roleLabel(AppLocalizations l10n, String role) {
     switch (role) {
       case 'owner':
@@ -447,13 +544,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final myMember = session.memberFor(me);
     final scheme = Theme.of(context).colorScheme;
 
+    final lookColors = RoomLook.colorsFor(session.room?.backgroundKey);
+
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF2A1520), Color(0xFF161116), Color(0xFF0E1A18)],
+            colors: lookColors,
           ),
         ),
         child: SafeArea(
