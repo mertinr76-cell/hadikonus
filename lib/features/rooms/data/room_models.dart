@@ -1,0 +1,237 @@
+class VoiceRoom {
+  const VoiceRoom({
+    required this.id,
+    required this.ownerId,
+    required this.title,
+    required this.micSeatCount,
+    required this.isLocked,
+    required this.isActive,
+    required this.backgroundKey,
+    this.coverUrl,
+    this.announcement = '',
+    this.musicUrl,
+    this.createdAt,
+  });
+
+  final String id;
+  final String ownerId;
+  final String title;
+  final String? coverUrl;
+  final String announcement;
+  final int micSeatCount;
+  final bool isLocked;
+  final bool isActive;
+  final String backgroundKey;
+  final String? musicUrl;
+  final DateTime? createdAt;
+
+  factory VoiceRoom.fromJson(Map<String, dynamic> json) {
+    return VoiceRoom(
+      id: json['id'] as String,
+      ownerId: json['owner_id'] as String,
+      title: (json['title'] as String?) ?? 'Oda',
+      coverUrl: json['cover_url'] as String?,
+      announcement: (json['announcement'] as String?) ?? '',
+      micSeatCount: (json['mic_seat_count'] as num?)?.toInt() ?? 8,
+      isLocked: json['is_locked'] as bool? ?? false,
+      isActive: json['is_active'] as bool? ?? true,
+      backgroundKey: (json['background_key'] as String?) ?? 'night',
+      musicUrl: json['music_url'] as String?,
+      createdAt: json['created_at'] == null
+          ? null
+          : DateTime.tryParse(json['created_at'] as String),
+    );
+  }
+}
+
+class MicSeat {
+  const MicSeat({
+    required this.roomId,
+    required this.seatIndex,
+    required this.isLocked,
+    required this.isMuted,
+    this.userId,
+    this.displayName,
+    this.avatarUrl,
+  });
+
+  final String roomId;
+  final int seatIndex;
+  final String? userId;
+  final bool isLocked;
+  final bool isMuted;
+  final String? displayName;
+  final String? avatarUrl;
+
+  bool get isEmpty => userId == null;
+
+  factory MicSeat.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'];
+    Map<String, dynamic>? profileMap;
+    if (profile is Map<String, dynamic>) {
+      profileMap = profile;
+    }
+    return MicSeat(
+      roomId: json['room_id'] as String,
+      seatIndex: (json['seat_index'] as num).toInt(),
+      userId: json['user_id'] as String?,
+      isLocked: json['is_locked'] as bool? ?? false,
+      isMuted: json['is_muted'] as bool? ?? false,
+      displayName: profileMap?['display_name'] as String?,
+      avatarUrl: profileMap?['avatar_url'] as String?,
+    );
+  }
+}
+
+class RoomMember {
+  const RoomMember({
+    required this.roomId,
+    required this.userId,
+    required this.role,
+    required this.isMuted,
+    this.displayName,
+    this.avatarUrl,
+  });
+
+  final String roomId;
+  final String userId;
+  final String role;
+  final bool isMuted;
+  final String? displayName;
+  final String? avatarUrl;
+
+  bool get isStaff => role == 'owner' || role == 'room_admin';
+  bool get isOwner => role == 'owner';
+
+  factory RoomMember.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'];
+    Map<String, dynamic>? profileMap;
+    if (profile is Map<String, dynamic>) {
+      profileMap = profile;
+    }
+    return RoomMember(
+      roomId: json['room_id'] as String,
+      userId: json['user_id'] as String,
+      role: (json['role'] as String?) ?? 'member',
+      isMuted: json['is_muted'] as bool? ?? false,
+      displayName: profileMap?['display_name'] as String?,
+      avatarUrl: profileMap?['avatar_url'] as String?,
+    );
+  }
+}
+
+class RoomChatMessage {
+  const RoomChatMessage({
+    required this.id,
+    required this.roomId,
+    required this.kind,
+    required this.body,
+    required this.createdAt,
+    this.senderId,
+    this.senderName,
+  });
+
+  final String id;
+  final String roomId;
+  final String? senderId;
+  final String kind;
+  final String body;
+  final DateTime createdAt;
+  final String? senderName;
+
+  bool get isGift => kind == 'gift';
+  bool get isSystem => kind == 'system';
+
+  factory RoomChatMessage.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'];
+    Map<String, dynamic>? profileMap;
+    if (profile is Map<String, dynamic>) {
+      profileMap = profile;
+    }
+    return RoomChatMessage(
+      id: json['id'] as String,
+      roomId: json['room_id'] as String,
+      senderId: json['sender_id'] as String?,
+      kind: (json['kind'] as String?) ?? 'text',
+      body: (json['body'] as String?) ?? '',
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      senderName: profileMap?['display_name'] as String?,
+    );
+  }
+}
+
+class GiftCatalogItem {
+  const GiftCatalogItem({
+    required this.id,
+    required this.code,
+    required this.nameTr,
+    required this.nameEn,
+    required this.coinPrice,
+    required this.isFullscreen,
+    this.assetKey,
+  });
+
+  final String id;
+  final String code;
+  final String nameTr;
+  final String nameEn;
+  final int coinPrice;
+  final bool isFullscreen;
+  final String? assetKey;
+
+  factory GiftCatalogItem.fromJson(Map<String, dynamic> json) {
+    return GiftCatalogItem(
+      id: json['id'] as String,
+      code: (json['code'] as String?) ?? '',
+      nameTr: (json['name_tr'] as String?) ?? 'Hediye',
+      nameEn: (json['name_en'] as String?) ?? 'Gift',
+      coinPrice: (json['coin_price'] as num?)?.toInt() ?? 0,
+      isFullscreen: json['is_fullscreen'] as bool? ?? false,
+      assetKey: json['asset_key'] as String?,
+    );
+  }
+}
+
+class LuckyPacket {
+  const LuckyPacket({
+    required this.id,
+    required this.roomId,
+    required this.senderId,
+    required this.totalCoins,
+    required this.remainingCoins,
+    required this.totalCount,
+    required this.remainingCount,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String roomId;
+  final String senderId;
+  final int totalCoins;
+  final int remainingCoins;
+  final int totalCount;
+  final int remainingCount;
+  final DateTime expiresAt;
+
+  bool get isOpen =>
+      remainingCount > 0 &&
+      remainingCoins > 0 &&
+      expiresAt.isAfter(DateTime.now());
+
+  factory LuckyPacket.fromJson(Map<String, dynamic> json) {
+    return LuckyPacket(
+      id: json['id'] as String,
+      roomId: json['room_id'] as String,
+      senderId: json['sender_id'] as String,
+      totalCoins: (json['total_coins'] as num?)?.toInt() ?? 0,
+      remainingCoins: (json['remaining_coins'] as num?)?.toInt() ?? 0,
+      totalCount: (json['total_count'] as num?)?.toInt() ?? 0,
+      remainingCount: (json['remaining_count'] as num?)?.toInt() ?? 0,
+      expiresAt:
+          DateTime.tryParse(json['expires_at'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+}

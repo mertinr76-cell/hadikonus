@@ -134,7 +134,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeBody.
   ///
   /// In tr, this message translates to:
-  /// **'Canlı odalar sıradaki aşamada. Günlük ödülünü alabilir, mağazaya bakabilirsin.'**
+  /// **'Canlı odalara gir, mikrofon koltuğuna otur, hediye gönder.'**
   String get homeBody;
 
   /// No description provided for @openSettings.
@@ -362,8 +362,272 @@ abstract class AppLocalizations {
   /// No description provided for @roomsComingSoon.
   ///
   /// In tr, this message translates to:
-  /// **'Sesli odalar 3. aşamada açılacak.'**
+  /// **'Sesli odalar açık.'**
   String get roomsComingSoon;
+
+  /// No description provided for @liveRoomsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Canlı odalar'**
+  String get liveRoomsTitle;
+
+  /// No description provided for @noRoomsYet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz açık oda yok. İlk odayı sen aç.'**
+  String get noRoomsYet;
+
+  /// No description provided for @createRoomTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni sesli oda'**
+  String get createRoomTitle;
+
+  /// No description provided for @createRoomAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda aç'**
+  String get createRoomAction;
+
+  /// No description provided for @roomTitleLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda adı'**
+  String get roomTitleLabel;
+
+  /// No description provided for @roomAnnouncementLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duyuru'**
+  String get roomAnnouncementLabel;
+
+  /// No description provided for @seatCountLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koltuk sayısı'**
+  String get seatCountLabel;
+
+  /// No description provided for @seatsEight.
+  ///
+  /// In tr, this message translates to:
+  /// **'8 koltuk'**
+  String get seatsEight;
+
+  /// No description provided for @seatsTwelve.
+  ///
+  /// In tr, this message translates to:
+  /// **'12 koltuk'**
+  String get seatsTwelve;
+
+  /// No description provided for @roomPasswordOptional.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre (isteğe bağlı)'**
+  String get roomPasswordOptional;
+
+  /// No description provided for @roomPasswordHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boş bırakırsan oda herkese açık olur.'**
+  String get roomPasswordHelp;
+
+  /// No description provided for @roomPasswordTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda şifresi'**
+  String get roomPasswordTitle;
+
+  /// No description provided for @joinRoomAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odaya gir'**
+  String get joinRoomAction;
+
+  /// No description provided for @roomSeatSummary.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} koltuk'**
+  String roomSeatSummary(int count);
+
+  /// No description provided for @roomTitleFallback.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesli oda'**
+  String get roomTitleFallback;
+
+  /// No description provided for @voiceOnMic.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mikrofondasın · gürültü engelleme açık'**
+  String get voiceOnMic;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinliyorsun'**
+  String get voiceListening;
+
+  /// No description provided for @voiceOffline.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses bağlantısı kapalı'**
+  String get voiceOffline;
+
+  /// No description provided for @roomChatHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odada yaz…'**
+  String get roomChatHint;
+
+  /// No description provided for @sendGiftTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hediye gönder'**
+  String get sendGiftTitle;
+
+  /// No description provided for @sendGiftAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönder'**
+  String get sendGiftAction;
+
+  /// No description provided for @receiverLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Alıcı'**
+  String get receiverLabel;
+
+  /// No description provided for @noGiftReceiver.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hediyeyi verecek başka üye yok.'**
+  String get noGiftReceiver;
+
+  /// No description provided for @luckyPacketTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şans paketi'**
+  String get luckyPacketTitle;
+
+  /// No description provided for @packetCoinsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam jeton'**
+  String get packetCoinsLabel;
+
+  /// No description provided for @packetCountLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaç kişi alsın'**
+  String get packetCountLabel;
+
+  /// No description provided for @sendPacketAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paketi bırak'**
+  String get sendPacketAction;
+
+  /// No description provided for @claimPacketChip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paket · {left} kaldı'**
+  String claimPacketChip(int left);
+
+  /// No description provided for @packetClaimSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'{coins} jeton kazandın'**
+  String packetClaimSuccess(int coins);
+
+  /// No description provided for @membersTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odada kimler var'**
+  String get membersTitle;
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sahip'**
+  String get roleOwner;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda admini'**
+  String get roleAdmin;
+
+  /// No description provided for @roleMember.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üye'**
+  String get roleMember;
+
+  /// No description provided for @makeAdmin.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda admini yap'**
+  String get makeAdmin;
+
+  /// No description provided for @makeMember.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üye yap'**
+  String get makeMember;
+
+  /// No description provided for @muteAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sustur'**
+  String get muteAction;
+
+  /// No description provided for @unmuteAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesi aç'**
+  String get unmuteAction;
+
+  /// No description provided for @kickAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odadan at'**
+  String get kickAction;
+
+  /// No description provided for @banFromRoomAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odadan yasakla'**
+  String get banFromRoomAction;
+
+  /// No description provided for @setRoomPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre koy'**
+  String get setRoomPassword;
+
+  /// No description provided for @clearRoomPassword.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifreyi kaldır'**
+  String get clearRoomPassword;
+
+  /// No description provided for @closeRoomAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odayı kapat'**
+  String get closeRoomAction;
+
+  /// No description provided for @cancelAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get cancelAction;
+
+  /// No description provided for @systemLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sistem'**
+  String get systemLabel;
 
   /// No description provided for @mallTitle.
   ///

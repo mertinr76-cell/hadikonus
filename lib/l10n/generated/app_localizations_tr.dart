@@ -31,7 +31,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get homeBody =>
-      'Canlı odalar sıradaki aşamada. Günlük ödülünü alabilir, mağazaya bakabilirsin.';
+      'Canlı odalara gir, mikrofon koltuğuna otur, hediye gönder.';
 
   @override
   String get openSettings => 'Görünüm ayarları';
@@ -152,7 +152,145 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get roomsComingSoon => 'Sesli odalar 3. aşamada açılacak.';
+  String get roomsComingSoon => 'Sesli odalar açık.';
+
+  @override
+  String get liveRoomsTitle => 'Canlı odalar';
+
+  @override
+  String get noRoomsYet => 'Henüz açık oda yok. İlk odayı sen aç.';
+
+  @override
+  String get createRoomTitle => 'Yeni sesli oda';
+
+  @override
+  String get createRoomAction => 'Oda aç';
+
+  @override
+  String get roomTitleLabel => 'Oda adı';
+
+  @override
+  String get roomAnnouncementLabel => 'Duyuru';
+
+  @override
+  String get seatCountLabel => 'Koltuk sayısı';
+
+  @override
+  String get seatsEight => '8 koltuk';
+
+  @override
+  String get seatsTwelve => '12 koltuk';
+
+  @override
+  String get roomPasswordOptional => 'Şifre (isteğe bağlı)';
+
+  @override
+  String get roomPasswordHelp => 'Boş bırakırsan oda herkese açık olur.';
+
+  @override
+  String get roomPasswordTitle => 'Oda şifresi';
+
+  @override
+  String get joinRoomAction => 'Odaya gir';
+
+  @override
+  String roomSeatSummary(int count) {
+    return '$count koltuk';
+  }
+
+  @override
+  String get roomTitleFallback => 'Sesli oda';
+
+  @override
+  String get voiceOnMic => 'Mikrofondasın · gürültü engelleme açık';
+
+  @override
+  String get voiceListening => 'Dinliyorsun';
+
+  @override
+  String get voiceOffline => 'Ses bağlantısı kapalı';
+
+  @override
+  String get roomChatHint => 'Odada yaz…';
+
+  @override
+  String get sendGiftTitle => 'Hediye gönder';
+
+  @override
+  String get sendGiftAction => 'Gönder';
+
+  @override
+  String get receiverLabel => 'Alıcı';
+
+  @override
+  String get noGiftReceiver => 'Hediyeyi verecek başka üye yok.';
+
+  @override
+  String get luckyPacketTitle => 'Şans paketi';
+
+  @override
+  String get packetCoinsLabel => 'Toplam jeton';
+
+  @override
+  String get packetCountLabel => 'Kaç kişi alsın';
+
+  @override
+  String get sendPacketAction => 'Paketi bırak';
+
+  @override
+  String claimPacketChip(int left) {
+    return 'Paket · $left kaldı';
+  }
+
+  @override
+  String packetClaimSuccess(int coins) {
+    return '$coins jeton kazandın';
+  }
+
+  @override
+  String get membersTitle => 'Odada kimler var';
+
+  @override
+  String get roleOwner => 'Sahip';
+
+  @override
+  String get roleAdmin => 'Oda admini';
+
+  @override
+  String get roleMember => 'Üye';
+
+  @override
+  String get makeAdmin => 'Oda admini yap';
+
+  @override
+  String get makeMember => 'Üye yap';
+
+  @override
+  String get muteAction => 'Sustur';
+
+  @override
+  String get unmuteAction => 'Sesi aç';
+
+  @override
+  String get kickAction => 'Odadan at';
+
+  @override
+  String get banFromRoomAction => 'Odadan yasakla';
+
+  @override
+  String get setRoomPassword => 'Şifre koy';
+
+  @override
+  String get clearRoomPassword => 'Şifreyi kaldır';
+
+  @override
+  String get closeRoomAction => 'Odayı kapat';
+
+  @override
+  String get cancelAction => 'Vazgeç';
+
+  @override
+  String get systemLabel => 'Sistem';
 
   @override
   String get mallTitle => 'Mağaza';

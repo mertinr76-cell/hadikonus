@@ -1,0 +1,395 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:hadikonus/core/supabase/supabase_providers.dart';
+import 'package:hadikonus/features/rooms/data/room_models.dart';
+
+class RoomsRepository {
+  RoomsRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<List<VoiceRoom>> listActiveRooms() async {
+    final rows = await _client
+        .from('rooms_public')
+        .select()
+        .eq('is_active', true)
+        .order('created_at', ascending: false);
+    return rows.map(VoiceRoom.fromJson).toList();
+  }
+
+  Future<VoiceRoom?> fetchRoom(String roomId) async {
+    final row = await _client
+        .from('rooms_public')
+        .select()
+        .eq('id', roomId)
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    return VoiceRoom.fromJson(row);
+  }
+
+  Future<VoiceRoom> createRoom({
+    required String ownerId,
+    required String title,
+    required int micSeatCount,
+    String announcement = '',
+    String backgroundKey = 'night',
+    String? password,
+  }) async {
+    final inserted = await _client
+        .from('rooms')
+        .insert({
+          'owner_id': ownerId,
+          'title': title.trim(),
+          'mic_seat_count': micSeatCount,
+          'announcement': announcement.trim(),
+          'background_key': backgroundKey,
+        })
+        .select()
+        .single();
+
+    final room = VoiceRoom.fromJson(inserted);
+    if (password != null && password.trim().isNotEmpty) {
+      await setRoomLock(roomId: room.id, password: password.trim());
+    }
+    await joinRoom(roomId: room.id);
+    return room;
+  }
+
+  Future<void> joinRoom({required String roomId, String? password}) {
+    return _client.rpc(
+      'join_room',
+      params: {
+        'p_room_id': roomId,
+        'p_password': password,
+      },
+    );
+  }
+
+  Future<void> leaveRoom(String roomId) {
+    return _client.rpc('leave_room', params: {'p_room_id': roomId});
+  }
+
+  Future<void> closeRoom(String roomId) {
+    return _client.rpc('close_room', params: {'p_room_id': roomId});
+  }
+
+  Future<void> setRoomLock({required String roomId, String? password}) {
+    return _client.rpc(
+      'set_room_lock',
+      params: {
+        'p_room_id': roomId,
+        'p_password': password,
+      },
+    );
+  }
+
+  Future<List<MicSeat>> fetchSeats(String roomId) async {
+    final rows = await _client
+        .from('mic_seats')
+        .select(
+          'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url)',
+        )
+        .eq('room_id', roomId)
+        .order('seat_index');
+    return rows.map(MicSeat.fromJson).toList();
+  }
+
+  Future<List<RoomMember>> fetchMembers(String roomId) async {
+    final rows = await _client
+        .from('room_members')
+        .select(
+          'room_id, user_id, role, is_muted, profiles(display_name, avatar_url)',
+        )
+        .eq('room_id', roomId)
+        .isFilter('left_at', null)
+        .order('joined_at');
+    return rows.map(RoomMember.fromJson).toList();
+  }
+
+  Future<List<RoomChatMessage>> fetchMessages(String roomId) async {
+    final rows = await _client
+        .from('room_messages')
+        .select(
+          'id, room_id, sender_id, kind, body, created_at, profiles(display_name)',
+        )
+        .eq('room_id', roomId)
+        .order('created_at', ascending: false)
+        .limit(80);
+    return rows.map(RoomChatMessage.fromJson).toList().reversed.toList();
+  }
+
+  Future<void> sendTextMessage({
+    required String roomId,
+    required String senderId,
+    required String body,
+  }) {
+    return _client.from('room_messages').insert({
+      'room_id': roomId,
+      'sender_id': senderId,
+      'kind': 'text',
+      'body': body.trim(),
+    });
+  }
+
+  Future<void> takeSeat({required String roomId, required int seatIndex}) {
+    return _client.rpc(
+      'take_mic_seat',
+      params: {'p_room_id': roomId, 'p_seat_index': seatIndex},
+    );
+  }
+
+  Future<void> leaveSeat(String roomId) {
+    return _client.rpc('leave_mic_seat', params: {'p_room_id': roomId});
+  }
+
+  Future<void> setSeatState({
+    required String roomId,
+    required int seatIndex,
+    required bool locked,
+    required bool muted,
+    required bool clear,
+  }) {
+    return _client.rpc(
+      'set_seat_state',
+      params: {
+        'p_room_id': roomId,
+        'p_seat_index': seatIndex,
+        'p_locked': locked,
+        'p_muted': muted,
+        'p_clear': clear,
+      },
+    );
+  }
+
+  Future<void> setRoomRole({
+    required String roomId,
+    required String userId,
+    required String role,
+  }) {
+    return _client.rpc(
+      'set_room_role',
+      params: {
+        'p_room_id': roomId,
+        'p_user_id': userId,
+        'p_role': role,
+      },
+    );
+  }
+
+  Future<void> kickMember({required String roomId, required String userId}) {
+    return _client.rpc(
+      'kick_from_room',
+      params: {'p_room_id': roomId, 'p_user_id': userId},
+    );
+  }
+
+  Future<void> muteMember({
+    required String roomId,
+    required String userId,
+    required bool muted,
+  }) {
+    return _client.rpc(
+      'mute_room_member',
+      params: {
+        'p_room_id': roomId,
+        'p_user_id': userId,
+        'p_muted': muted,
+      },
+    );
+  }
+
+  Future<void> banMember({
+    required String roomId,
+    required String userId,
+    String reason = 'Oda yasağı',
+  }) {
+    return _client.rpc(
+      'ban_from_room',
+      params: {
+        'p_room_id': roomId,
+        'p_user_id': userId,
+        'p_reason': reason,
+      },
+    );
+  }
+
+  Future<List<GiftCatalogItem>> fetchGifts() async {
+    final rows = await _client
+        .from('gifts')
+        .select()
+        .eq('is_active', true)
+        .order('sort_order');
+    return rows.map(GiftCatalogItem.fromJson).toList();
+  }
+
+  Future<String> sendGift({
+    required String giftId,
+    required String receiverId,
+    required String roomId,
+    int quantity = 1,
+  }) async {
+    final result = await _client.rpc(
+      'send_gift',
+      params: {
+        'p_gift_id': giftId,
+        'p_receiver_id': receiverId,
+        'p_quantity': quantity,
+        'p_room_id': roomId,
+      },
+    );
+    return '$result';
+  }
+
+  Future<String> createLuckyPacket({
+    required String roomId,
+    required int totalCoins,
+    required int totalCount,
+    int ttlMinutes = 10,
+  }) async {
+    final result = await _client.rpc(
+      'create_lucky_packet',
+      params: {
+        'p_room_id': roomId,
+        'p_total_coins': totalCoins,
+        'p_count': totalCount,
+        'p_minutes': ttlMinutes,
+      },
+    );
+    return '$result';
+  }
+
+  Future<int> claimLuckyPacket(String packetId) async {
+    final result = await _client.rpc(
+      'claim_lucky_packet',
+      params: {'p_packet_id': packetId},
+    );
+    if (result is int) {
+      return result;
+    }
+    if (result is num) {
+      return result.toInt();
+    }
+    return int.parse('$result');
+  }
+
+  Future<List<LuckyPacket>> fetchOpenPackets(String roomId) async {
+    final rows = await _client
+        .from('lucky_packets')
+        .select()
+        .eq('room_id', roomId)
+        .gt('remaining_count', 0)
+        .order('created_at', ascending: false)
+        .limit(20);
+    return rows
+        .map(LuckyPacket.fromJson)
+        .where((packet) => packet.isOpen)
+        .toList();
+  }
+
+  RealtimeChannel subscribeRoom({
+    required String roomId,
+    required void Function() onChange,
+  }) {
+    final channel = _client.channel('room-$roomId');
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'mic_seats',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'room_messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'room_members',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'lucky_packets',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
+        .subscribe();
+    return channel;
+  }
+}
+
+final roomsRepositoryProvider = Provider<RoomsRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) {
+    return null;
+  }
+  return RoomsRepository(client);
+});
+
+final activeRoomsProvider = FutureProvider<List<VoiceRoom>>((ref) async {
+  final repo = ref.watch(roomsRepositoryProvider);
+  if (repo == null) {
+    return const [];
+  }
+  return repo.listActiveRooms();
+});
+
+final giftCatalogProvider = FutureProvider<List<GiftCatalogItem>>((ref) async {
+  final repo = ref.watch(roomsRepositoryProvider);
+  if (repo == null) {
+    return const [];
+  }
+  return repo.fetchGifts();
+});
+
+String friendlyRoomError(Object error) {
+  if (error is PostgrestException) {
+    final message = error.message;
+    if (message.contains('şifre')) {
+      return 'Oda şifresi yanlış.';
+    }
+    if (message.contains('yasak')) {
+      return 'Bu odadan yasaklandınız.';
+    }
+    if (message.contains('kilitli')) {
+      return 'Bu koltuk kilitli.';
+    }
+    if (message.contains('dolu')) {
+      return 'Bu koltuk dolu.';
+    }
+    if (message.contains('Yetersiz')) {
+      return 'Yetersiz bakiye.';
+    }
+    if (message.contains('Oturum')) {
+      return 'Önce giriş yapmalısın.';
+    }
+    return message;
+  }
+  return error.toString();
+}

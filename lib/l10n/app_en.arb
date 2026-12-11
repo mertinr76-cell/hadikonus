@@ -11,7 +11,7 @@
       "name": {"type": "String"}
     }
   },
-  "homeBody": "Live rooms come next. You can claim the daily reward and browse the mall.",
+  "homeBody": "Join live rooms, take a mic seat, and send gifts.",
   "openSettings": "Appearance settings",
   "settingsTitle": "Settings",
   "themeTitle": "Appearance",
@@ -54,7 +54,66 @@
       "coins": {"type": "int"}
     }
   },
-  "roomsComingSoon": "Voice rooms open in stage 3.",
+  "roomsComingSoon": "Voice rooms are open.",
+  "liveRoomsTitle": "Live rooms",
+  "noRoomsYet": "No open rooms yet. Create the first one.",
+  "createRoomTitle": "New voice room",
+  "createRoomAction": "Create room",
+  "roomTitleLabel": "Room name",
+  "roomAnnouncementLabel": "Announcement",
+  "seatCountLabel": "Seat count",
+  "seatsEight": "8 seats",
+  "seatsTwelve": "12 seats",
+  "roomPasswordOptional": "Password (optional)",
+  "roomPasswordHelp": "Leave empty to keep the room public.",
+  "roomPasswordTitle": "Room password",
+  "joinRoomAction": "Join room",
+  "roomSeatSummary": "{count} seats",
+  "@roomSeatSummary": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "roomTitleFallback": "Voice room",
+  "voiceOnMic": "On mic · noise reduction on",
+  "voiceListening": "Listening",
+  "voiceOffline": "Voice is offline",
+  "roomChatHint": "Say something…",
+  "sendGiftTitle": "Send a gift",
+  "sendGiftAction": "Send",
+  "receiverLabel": "Receiver",
+  "noGiftReceiver": "No other member to gift.",
+  "luckyPacketTitle": "Lucky packet",
+  "packetCoinsLabel": "Total coins",
+  "packetCountLabel": "How many shares",
+  "sendPacketAction": "Drop packet",
+  "claimPacketChip": "Packet · {left} left",
+  "@claimPacketChip": {
+    "placeholders": {
+      "left": {"type": "int"}
+    }
+  },
+  "packetClaimSuccess": "You earned {coins} coins",
+  "@packetClaimSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "membersTitle": "People in room",
+  "roleOwner": "Owner",
+  "roleAdmin": "Room admin",
+  "roleMember": "Member",
+  "makeAdmin": "Make room admin",
+  "makeMember": "Make member",
+  "muteAction": "Mute",
+  "unmuteAction": "Unmute",
+  "kickAction": "Kick",
+  "banFromRoomAction": "Ban from room",
+  "setRoomPassword": "Set password",
+  "clearRoomPassword": "Clear password",
+  "closeRoomAction": "Close room",
+  "cancelAction": "Cancel",
+  "systemLabel": "System",
   "mallTitle": "Mall",
   "mallProducts": "Products",
   "nobleTitle": "Noble",
