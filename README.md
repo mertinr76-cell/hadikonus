@@ -36,11 +36,19 @@ flutter pub get
 flutter run
 ```
 
-İstersen:
+İstersen (`.env` anahtarlarını derlemeye ekler):
 
 ```bash
 bash scripts/run.sh
 ```
+
+Web tarayıcıda denemek için:
+
+```bash
+bash scripts/run_web.sh
+```
+
+Sonra `http://localhost:8080` aç.
 
 `.env` dosyası yoksa uygulama yine açılır. Ana sayfada sunucunun henüz bağlı olmadığı yazar. Bu normaldir.
 
