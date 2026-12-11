@@ -1,7 +1,6 @@
 -- HadiKonuş temel türler.
--- Supabase'te auth şeması zaten vardır. Yerel Postgres'te yoksa,
--- migration'ların ve testlerin çalışması için küçük bir iskelet kurulur.
--- Gerçek Supabase auth.uid() fonksiyonunun üzerine yazılmaz.
+-- Supabase'te auth şeması zaten vardır. Yerel Postgres'te yoksa
+-- küçük bir iskelet kurulur. Gerçek Supabase auth.uid() üzerine yazılmaz.
 
 create extension if not exists pgcrypto;
 
@@ -19,40 +18,37 @@ begin
 end
 $roles$;
 
-create schema if not exists auth;
-
-create table if not exists auth.users (
-  id uuid primary key default gen_random_uuid(),
-  email text,
-  raw_user_meta_data jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
-);
-
-do $uid$
+-- Gerçek Supabase'te auth şeması kilitlidir; yalnızca yerel test için kurulur.
+do $auth_stub$
 begin
-  if not exists (
-    select 1
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'auth'
-      and p.proname = 'uid'
-      and pg_get_function_identity_arguments(p.oid) = ''
-  ) then
-    execute $fn$
-      create function auth.uid()
-      returns uuid
-      language sql
-      stable
-      as $body$
-        select coalesce(
-          nullif(current_setting('request.jwt.claim.sub', true), ''),
-          (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
-        )::uuid
-      $body$
-    $fn$;
+  if exists (select 1 from pg_namespace where nspname = 'auth') then
+    return;
   end if;
+
+  execute 'create schema auth';
+  execute $tbl$
+    create table auth.users (
+      id uuid primary key default gen_random_uuid(),
+      email text,
+      raw_user_meta_data jsonb not null default '{}'::jsonb,
+      created_at timestamptz not null default now()
+    )
+  $tbl$;
+
+  execute $fn$
+    create function auth.uid()
+    returns uuid
+    language sql
+    stable
+    as $body$
+      select coalesce(
+        nullif(current_setting('request.jwt.claim.sub', true), ''),
+        (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+      )::uuid
+    $body$
+  $fn$;
 end
-$uid$;
+$auth_stub$;
 
 create type public.app_role as enum ('user', 'super_admin');
 create type public.account_standing as enum ('clear', 'suspended', 'banned');
