@@ -40,7 +40,8 @@ export default function LoginPage() {
         await supabase.auth.signOut();
         throw new Error("Bu panel yalnız süper yönetici içindir.");
       }
-      router.replace("/dashboard");
+      window.location.assign("/dashboard");
+      return;
     } catch (err) {
       setError(friendlyError(err));
     } finally {
