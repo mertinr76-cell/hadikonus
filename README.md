@@ -2,13 +2,15 @@
 
 İnsanların canlı sesli odalarda konuştuğu, hediye gönderdiği ve arkadaşlık kurduğu bir uygulama. Ajans yok. Üyeleri, odaları, hediyeleri ve parayı sen yöneteceksin. Yönetim ekranı bilgisayardan açılan bir web paneli olacak. O panel 6. aşamada gelecek.
 
-Şu an **1. aşama** hazır:
+Şu an **2. aşama** hazır:
 
-- Uygulama açılır.
-- Ayarlardan gündüz, gece veya telefonun kendi görünümü seçilir. Seçim telefonda kalır.
-- Veritabanının bütün rafları kuruludur. Para hareketleri eksik yazılamaz. Her üye yalnız kendi cüzdanını görür.
+- Uygulama açılır; gündüz/gece görünümü ayarlardan değişir.
+- E-posta ile kayıt ve giriş.
+- Ana sayfa, mağaza, cüzdan, profil.
+- Günlük ödül, ürün/soyluluk satın alma, elması jetona çevirme.
+- Veritabanı canlı Supabase projesine uygulanmıştır.
 
-Giriş ekranı, sesli oda, mağaza sayfası ve yönetim paneli sonraki aşamalardadır. Yol haritası: [docs/plan.md](docs/plan.md). Tabloların sade anlatımı: [docs/database.md](docs/database.md).
+Sesli odalar 3. aşamada. Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).
 
 ## Bilgisayarında olması gereken
 
