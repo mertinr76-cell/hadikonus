@@ -1,7 +1,40 @@
-# Süper yönetici paneli
+# HadiKonuş Süper Yönetici Paneli
 
-Bu klasör 6. aşamada doldurulacak. Next.js ile yazılacak bir web sayfası olacak.
+Next.js web paneli. Üye yasaklama, jeton ekleme, oda kapatma, hediye ekleme ve işlem günlüğü buradan yapılır.
 
-Oradan üye ve cihaz yasaklanacak, oda kapatılacak, jeton, soyluluk, özel numara ve hediye yönetilecek.
+Telefon uygulamasına `service_role` anahtarı konmaz. Panel, Supabase’te `super_admin` rolündeki hesabın oturumuyla çalışır.
 
-Telefon uygulamasına gizli yönetici anahtarı konmaz. Panel, Supabase'teki süper yönetici hesabıyla çalışır.
+## Kurulum
+
+```bash
+cd apps/admin
+cp .env.example .env.local
+```
+
+`.env.local` içine mobil uygulamadakiyle aynı `SUPABASE_URL` ve `anon/publishable` anahtarı yaz:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=https://....supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+```
+
+```bash
+npm install
+npm run dev
+```
+
+Tarayıcıda `http://localhost:3000/login` aç. Önce bir kullanıcıyı SQL ile süper yönetici yap:
+
+```sql
+update public.profiles
+set role = 'super_admin'
+where id = '<user-uuid>';
+```
+
+## Sayfalar
+
+- `/dashboard` özet
+- `/users` jeton, soyluluk, özel numara, yasak
+- `/rooms` oda kapatma
+- `/catalog` hediye ekleme / aktif-pasif
+- `/audit` işlem günlüğü

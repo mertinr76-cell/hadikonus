@@ -54,3 +54,9 @@ config/env.json
 # Supabase CLI geçici dosyaları
 supabase/.temp/
 supabase/.branches/
+
+# Next.js admin
+apps/admin/.env.local
+apps/admin/.next/
+apps/admin/node_modules/
+apps/admin/out/
