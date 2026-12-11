@@ -1,8 +1,8 @@
 # HadiKonuş! Sesli Sohbet
 
-İnsanların canlı sesli odalarda konuştuğu, hediye gönderdiği ve arkadaşlık kurduğu bir uygulama. Ajans yok. Üyeleri, odaları, hediyeleri ve parayı sen yöneteceksin. Yönetim ekranı bilgisayardan açılan bir web paneli olacak. O panel 6. aşamada gelecek.
+İnsanların canlı sesli odalarda konuştuğu, hediye gönderdiği ve arkadaşlık kurduğu bir uygulama. Ajans yok. Üyeleri, odaları, hediyeleri ve parayı sen yöneteceksin. Yönetim ekranı bilgisayardan açılan web panelidir (`apps/admin`).
 
-Şu an **5. aşama** hazır:
+Şu an **6. aşama** hazır:
 
 - Uygulama açılır; gündüz/gece görünümü ayarlardan değişir.
 - E-posta ile kayıt ve giriş.
@@ -12,6 +12,7 @@
 - Özel mesaj (yazı/resim/ses), sosyal duvar, aile, CP.
 - Sıralamalar: günlük/haftalık zenginlik ve popülerlik.
 - Agora ses (mobil) ve gürültü engelleme.
+- Web süper yönetici paneli: üye, oda, hediye/ürün, işlem günlüğü.
 - Veritabanı canlı Supabase projesine uygulanmıştır.
 
 Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).
@@ -105,14 +106,26 @@ Hesap açılınca profil ve boş cüzdan kendiliğinden oluşur.
 
 ## Ses (Agora)
 
-Ses odaları 3. aşamada açılacak. Şimdilik yalnızca kimlik yeri hazır. Agora hesabından **App ID** alınca `.env` dosyasındaki `AGORA_APP_ID` satırına yaz. Gürültü engelleme, ses bağlanırken açılacak. Şimdi mikrofon izni istenmez.
+Agora hesabından **App ID** alınca `.env` dosyasındaki `AGORA_APP_ID` satırına yaz. Mobilde odaya girince ses ve gürültü engelleme açılır.
+
+## Yönetim paneli
+
+```bash
+cd apps/admin
+cp .env.example .env.local
+# NEXT_PUBLIC_SUPABASE_URL ve NEXT_PUBLIC_SUPABASE_ANON_KEY yaz
+npm install
+npm run dev
+```
+
+Ayrıntı: [apps/admin/README.md](apps/admin/README.md). Giriş için hesabın `super_admin` olmalı (yukarıdaki SQL).
 
 ## Klasörler
 
 - `lib/core` — tema, sayfa yolları, sunucu bağlantısı.
-- `lib/features` — giriş, oda, profil, cüzdan, hediye, mağaza, sosyal, mesaj, aile. Çoğu klasör sonraki aşama için ayrılmıştır.
+- `lib/features` — giriş, oda, profil, cüzdan, hediye, mağaza, sosyal, mesaj, aile, oyun.
 - `supabase/migrations` — veritabanı.
-- `apps/admin` — 6. aşamadaki web paneli.
+- `apps/admin` — web süper yönetici paneli.
 - `docs` — yol haritası ve tablo anlatımı.
 
 ## Kontrol

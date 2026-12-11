@@ -22,12 +22,12 @@ Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon 
 
 Özel mesaj: yazı, resim ve ses kaydı. Satın alınan baloncuk hem özel mesajda hem odada görünür. Sosyal duvarda fotoğraf, yazı ve ses paylaşılır; beğeni, yorum ve hediye olur. Odada süreli PK ve skor çubuğu açılır. Aile kurulur. Özel hediye ile CP bağı kurulur.
 
-## Aşama 5 — Oyunlar ve sıralamalar (bu aşama)
+## Aşama 5 — Oyunlar ve sıralamalar (bitti)
 
 Oda içinde zar ve şans oyunu. Günlük ve haftalık zenginlik ile popülerlik listeleri ekrana gelir. Listelerin hesabı veritabanında hazır; bu aşama onları gösterir ve oyunu bağlar.
 
-## Aşama 6 — Web süper yönetici paneli
+## Aşama 6 — Web süper yönetici paneli (bitti)
 
 Bilgisayardan açılan panel. Üye ve cihaz yasaklama, oda kapatma, jeton ekleme, soyluluk ve özel numara tanımlama, yeni hediye ve fiyat ekleme. Her işlem günlüğe yazılır.
 
-Panelin yeri şimdiden ayrıldı: `apps/admin`.
+Panel: `apps/admin` (Next.js). Süper yönetici oturumuyla çalışır; `service_role` istemciye konmaz.
