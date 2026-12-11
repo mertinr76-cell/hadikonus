@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 const links = [
   { href: "/dashboard", label: "Özet" },
   { href: "/users", label: "Üyeler" },
+  { href: "/bans", label: "Yasaklar" },
   { href: "/rooms", label: "Odalar" },
   { href: "/catalog", label: "Hediye & ürün" },
+  { href: "/settings", label: "Ekonomi" },
   { href: "/audit", label: "İşlem günlüğü" },
 ];
 

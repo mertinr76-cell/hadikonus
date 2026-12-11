@@ -707,6 +707,54 @@ abstract class AppLocalizations {
   /// **'Koltuk sayısı'**
   String get seatCountLabel;
 
+  /// No description provided for @roomLookLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda görünümü'**
+  String get roomLookLabel;
+
+  /// No description provided for @roomMusicOptional.
+  ///
+  /// In tr, this message translates to:
+  /// **'Müzik bağlantısı (isteğe bağlı)'**
+  String get roomMusicOptional;
+
+  /// No description provided for @roomMusicHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boş bırakabilirsin. İleride oda müziği için kullanılır.'**
+  String get roomMusicHelp;
+
+  /// No description provided for @changeRoomLook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görünüm ve müzik'**
+  String get changeRoomLook;
+
+  /// No description provided for @bgNight.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gece'**
+  String get bgNight;
+
+  /// No description provided for @bgShore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sahil'**
+  String get bgShore;
+
+  /// No description provided for @bgNeon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neon'**
+  String get bgNeon;
+
+  /// No description provided for @bgRose.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gül'**
+  String get bgRose;
+
   /// No description provided for @seatsEight.
   ///
   /// In tr, this message translates to:

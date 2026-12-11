@@ -337,6 +337,18 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     await refresh(quiet: true);
   }
 
+  Future<void> updateLook({
+    required String backgroundKey,
+    String? musicUrl,
+  }) async {
+    await _repo?.updateRoomLook(
+      roomId: roomId,
+      backgroundKey: backgroundKey,
+      musicUrl: musicUrl,
+    );
+    await refresh(quiet: true);
+  }
+
   Future<void> closeRoom() async {
     await _repo?.closeRoom(roomId);
   }

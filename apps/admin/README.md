@@ -34,7 +34,9 @@ where id = '<user-uuid>';
 ## Sayfalar
 
 - `/dashboard` özet
-- `/users` jeton, soyluluk, özel numara, yasak
+- `/users` jeton, soyluluk, özel numara, hesap yasağı
+- `/bans` cihaz yasağı ve aktif yasak listesi
 - `/rooms` oda kapatma
 - `/catalog` hediye ekleme / aktif-pasif
+- `/settings` elmas→jeton kuru
 - `/audit` işlem günlüğü

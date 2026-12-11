@@ -334,6 +334,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seatCountLabel => 'Seat count';
 
   @override
+  String get roomLookLabel => 'Room look';
+
+  @override
+  String get roomMusicOptional => 'Music link (optional)';
+
+  @override
+  String get roomMusicHelp => 'Leave empty for now. Used later for room music.';
+
+  @override
+  String get changeRoomLook => 'Look and music';
+
+  @override
+  String get bgNight => 'Night';
+
+  @override
+  String get bgShore => 'Shore';
+
+  @override
+  String get bgNeon => 'Neon';
+
+  @override
+  String get bgRose => 'Rose';
+
+  @override
   String get seatsEight => '8 seats';
 
   @override

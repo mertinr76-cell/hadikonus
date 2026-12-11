@@ -2,9 +2,9 @@
 
 Ajans yok. Üyeler, odalar, hediyeler ve para doğrudan senin kontrolündedir. Sen süper yöneticisin. Yönetim ekranı telefon uygulamasında değil, bilgisayardan açılan bir web panelinde olacak.
 
-Uygulama Android ve iPhone için tek kodla yazılıyor (Flutter). Veriler Supabase'te duruyor. Ses, Agora ile 3. aşamada bağlanacak. Gürültü engelleme de o bağlantının bir ayarı olacak.
+Uygulama Android ve iPhone için tek kodla yazılıyor (Flutter). Veriler Supabase'te duruyor. Ses Agora ile bağlanır; gürültü engelleme açıktır. Yönetim paneli `apps/admin` altındadır.
 
-Her aşama bitince durulur. Sonraki aşama sen onaylayınca başlar.
+Altı aşama tamamlandı. İyileştirmeler (oda görünümü, cihaz yasağı, ekonomi kuru) aynı depoda sürer.
 
 ## Aşama 1 — Temel (bitti)
 

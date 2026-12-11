@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 Future<void> showCreateRoomSheet(BuildContext context, WidgetRef ref) {
@@ -30,6 +31,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
   final _password = TextEditingController();
   final _announcement = TextEditingController();
   int _seats = 8;
+  String _backgroundKey = 'night';
   bool _busy = false;
 
   @override
@@ -62,6 +64,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
         title: title,
         micSeatCount: _seats,
         announcement: _announcement.text,
+        backgroundKey: _backgroundKey,
         password: _password.text.trim().isEmpty ? null : _password.text.trim(),
       );
       ref.invalidate(activeRoomsProvider);
@@ -124,6 +127,21 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
             },
           ),
           const SizedBox(height: 12),
+          Text(l10n.roomLookLabel),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final key in RoomLook.keys)
+                ChoiceChip(
+                  label: Text(_lookLabel(l10n, key)),
+                  selected: _backgroundKey == key,
+                  onSelected: (_) => setState(() => _backgroundKey = key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _password,
             decoration: InputDecoration(
@@ -140,5 +158,14 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
         ],
       ),
     );
+  }
+
+  String _lookLabel(AppLocalizations l10n, String key) {
+    return switch (key) {
+      'shore' => l10n.bgShore,
+      'neon' => l10n.bgNeon,
+      'rose' => l10n.bgRose,
+      _ => l10n.bgNight,
+    };
   }
 }
