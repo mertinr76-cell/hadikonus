@@ -128,6 +128,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
+  String get navSocial => 'Social';
+
+  @override
   String get navMall => 'Mall';
 
   @override
@@ -135,6 +138,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navProfile => 'Profile';
+
+  @override
+  String get socialTitle => 'Social';
+
+  @override
+  String get momentsTab => 'Wall';
+
+  @override
+  String get messagesTab => 'Messages';
+
+  @override
+  String get familyTab => 'Family';
+
+  @override
+  String get noMomentsYet => 'No posts yet.';
+
+  @override
+  String get newMomentTitle => 'New post';
+
+  @override
+  String get momentBodyHint => 'What\'s on your mind?';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get photoSelected => 'Photo selected';
+
+  @override
+  String get publishAction => 'Publish';
+
+  @override
+  String get commentsTitle => 'Comments';
+
+  @override
+  String get commentHint => 'Write a comment';
+
+  @override
+  String get giftAction => 'Gift';
+
+  @override
+  String get giftSent => 'Gift sent';
+
+  @override
+  String get noMessagesYet => 'No direct messages yet.';
+
+  @override
+  String get newMessageTitle => 'New message';
+
+  @override
+  String get searchPeopleHint => 'Search by name or username';
+
+  @override
+  String get directMessageTitle => 'Direct message';
+
+  @override
+  String get startConversationHint => 'Send the first message.';
+
+  @override
+  String get messageHint => 'Write a message…';
+
+  @override
+  String get voiceNoteLabel => 'Voice note';
+
+  @override
+  String get imageUnavailable => 'Image unavailable';
+
+  @override
+  String get createFamilyTitle => 'Create family';
+
+  @override
+  String get createFamilyAction => 'Create family';
+
+  @override
+  String get familyNameLabel => 'Family name';
+
+  @override
+  String get createAction => 'Create';
+
+  @override
+  String get myFamilyTitle => 'My family';
+
+  @override
+  String get noFamilyYet => 'You are not in a family yet.';
+
+  @override
+  String get familiesTitle => 'Families';
+
+  @override
+  String get noFamiliesYet => 'No families yet.';
+
+  @override
+  String familyStats(int level, int members) {
+    return 'Level $level · $members members';
+  }
+
+  @override
+  String get joinAction => 'Join';
+
+  @override
+  String get cpTitle => 'CP';
+
+  @override
+  String get cpEmpty => 'No active CP. Formed with the Forever Bond gift.';
+
+  @override
+  String cpWith(String name) {
+    return 'CP: $name';
+  }
+
+  @override
+  String get startPkAction => 'Start PK';
 
   @override
   String get coinsLabel => 'Coins';

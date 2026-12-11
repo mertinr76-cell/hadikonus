@@ -129,6 +129,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get navHome => 'Ana';
 
   @override
+  String get navSocial => 'Sosyal';
+
+  @override
   String get navMall => 'Mağaza';
 
   @override
@@ -136,6 +139,118 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get navProfile => 'Profil';
+
+  @override
+  String get socialTitle => 'Sosyal';
+
+  @override
+  String get momentsTab => 'Duvar';
+
+  @override
+  String get messagesTab => 'Mesaj';
+
+  @override
+  String get familyTab => 'Aile';
+
+  @override
+  String get noMomentsYet => 'Henüz paylaşım yok.';
+
+  @override
+  String get newMomentTitle => 'Yeni paylaşım';
+
+  @override
+  String get momentBodyHint => 'Ne düşünüyorsun?';
+
+  @override
+  String get addPhoto => 'Fotoğraf ekle';
+
+  @override
+  String get photoSelected => 'Fotoğraf seçildi';
+
+  @override
+  String get publishAction => 'Paylaş';
+
+  @override
+  String get commentsTitle => 'Yorumlar';
+
+  @override
+  String get commentHint => 'Yorum yaz';
+
+  @override
+  String get giftAction => 'Hediye';
+
+  @override
+  String get giftSent => 'Hediye gönderildi';
+
+  @override
+  String get noMessagesYet => 'Henüz özel mesaj yok.';
+
+  @override
+  String get newMessageTitle => 'Yeni mesaj';
+
+  @override
+  String get searchPeopleHint => 'İsim veya kullanıcı adı ara';
+
+  @override
+  String get directMessageTitle => 'Özel mesaj';
+
+  @override
+  String get startConversationHint => 'İlk mesajı sen yaz.';
+
+  @override
+  String get messageHint => 'Mesaj yaz…';
+
+  @override
+  String get voiceNoteLabel => 'Sesli not';
+
+  @override
+  String get imageUnavailable => 'Görsel açılamadı';
+
+  @override
+  String get createFamilyTitle => 'Aile kur';
+
+  @override
+  String get createFamilyAction => 'Aile kur';
+
+  @override
+  String get familyNameLabel => 'Aile adı';
+
+  @override
+  String get createAction => 'Kur';
+
+  @override
+  String get myFamilyTitle => 'Ailem';
+
+  @override
+  String get noFamilyYet => 'Henüz bir ailene katılmadın.';
+
+  @override
+  String get familiesTitle => 'Aileler';
+
+  @override
+  String get noFamiliesYet => 'Henüz aile yok.';
+
+  @override
+  String familyStats(int level, int members) {
+    return 'Seviye $level · $members üye';
+  }
+
+  @override
+  String get joinAction => 'Katıl';
+
+  @override
+  String get cpTitle => 'CP';
+
+  @override
+  String get cpEmpty => 'Aktif CP yok. Sonsuz Bağ hediyesi ile kurulur.';
+
+  @override
+  String cpWith(String name) {
+    return 'CP: $name';
+  }
+
+  @override
+  String get startPkAction => 'PK başlat';
 
   @override
   String get coinsLabel => 'Jeton';

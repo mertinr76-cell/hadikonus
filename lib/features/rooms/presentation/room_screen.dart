@@ -332,6 +332,24 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ],
                         ),
                 ),
+              ListTile(
+                leading: const Icon(Icons.sports_mma),
+                title: Text(l10n.startPkAction),
+                onTap: () async {
+                  Navigator.pop(context);
+                  try {
+                    await ref
+                        .read(roomSessionProvider(widget.roomId).notifier)
+                        .startPk();
+                  } on Object catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(friendlyRoomError(error))),
+                      );
+                    }
+                  }
+                },
+              ),
               if (myRole.isOwner) ...[
                 const Divider(),
                 ListTile(
@@ -503,6 +521,23 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: Text(
                         session.room!.announcement,
                         style: TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  if (session.pk != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      child: _PkBar(
+                        red: session.pk!.redScore,
+                        blue: session.pk!.blueScore,
+                        endsAt: session.pk!.endsAt,
+                        canControl: myMember?.isStaff == true,
+                        onAddRed: () => unawaited(
+                          controller.addPkPoints('red', 10),
+                        ),
+                        onAddBlue: () => unawaited(
+                          controller.addPkPoints('blue', 10),
+                        ),
+                        onFinish: () => unawaited(controller.finishPk()),
                       ),
                     ),
                   if (session.error != null)
@@ -730,6 +765,98 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PkBar extends StatelessWidget {
+  const _PkBar({
+    required this.red,
+    required this.blue,
+    required this.endsAt,
+    required this.canControl,
+    required this.onAddRed,
+    required this.onAddBlue,
+    required this.onFinish,
+  });
+
+  final int red;
+  final int blue;
+  final DateTime endsAt;
+  final bool canControl;
+  final VoidCallback onAddRed;
+  final VoidCallback onAddBlue;
+  final VoidCallback onFinish;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = (red + blue).clamp(1, 1 << 30);
+    final redRatio = red / total;
+    final left = endsAt.difference(DateTime.now()).inSeconds;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text(
+                'Kırmızı $red',
+                style: const TextStyle(
+                  color: AppColors.nightCoral,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                left > 0 ? '${left}s' : 'Bitti',
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const Spacer(),
+              Text(
+                'Mavi $blue',
+                style: const TextStyle(
+                  color: AppColors.nightTeal,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: SizedBox(
+              height: 10,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: (redRatio * 1000).round().clamp(1, 1000),
+                    child: const ColoredBox(color: AppColors.coral),
+                  ),
+                  Expanded(
+                    flex: ((1 - redRatio) * 1000).round().clamp(1, 1000),
+                    child: const ColoredBox(color: AppColors.teal),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (canControl) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                TextButton(onPressed: onAddRed, child: const Text('+10 K')),
+                TextButton(onPressed: onAddBlue, child: const Text('+10 M')),
+                const Spacer(),
+                TextButton(onPressed: onFinish, child: const Text('Bitir')),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

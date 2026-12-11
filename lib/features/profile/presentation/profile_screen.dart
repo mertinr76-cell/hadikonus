@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -15,6 +16,8 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
     final user = ref.watch(authUserProvider);
+    final cp = ref.watch(myCpProvider);
+    final family = ref.watch(myFamilyProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -62,6 +65,16 @@ class ProfileScreen extends ConsumerWidget {
               if (value.bio.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(value.bio),
+              ],
+              if (cp.value != null) ...[
+                const SizedBox(height: 12),
+                Text(l10n.cpWith(cp.value!.otherDisplayName)),
+              ],
+              if (family.value != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${l10n.myFamilyTitle}: ${family.value!.name} · Lv ${family.value!.level}',
+                ),
               ],
               const SizedBox(height: 20),
               FilledButton(

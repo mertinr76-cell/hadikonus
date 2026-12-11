@@ -317,6 +317,12 @@ abstract class AppLocalizations {
   /// **'Ana'**
   String get navHome;
 
+  /// No description provided for @navSocial.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sosyal'**
+  String get navSocial;
+
   /// No description provided for @navMall.
   ///
   /// In tr, this message translates to:
@@ -334,6 +340,222 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Profil'**
   String get navProfile;
+
+  /// No description provided for @socialTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sosyal'**
+  String get socialTitle;
+
+  /// No description provided for @momentsTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvar'**
+  String get momentsTab;
+
+  /// No description provided for @messagesTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mesaj'**
+  String get messagesTab;
+
+  /// No description provided for @familyTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile'**
+  String get familyTab;
+
+  /// No description provided for @noMomentsYet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz paylaşım yok.'**
+  String get noMomentsYet;
+
+  /// No description provided for @newMomentTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni paylaşım'**
+  String get newMomentTitle;
+
+  /// No description provided for @momentBodyHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne düşünüyorsun?'**
+  String get momentBodyHint;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fotoğraf ekle'**
+  String get addPhoto;
+
+  /// No description provided for @photoSelected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fotoğraf seçildi'**
+  String get photoSelected;
+
+  /// No description provided for @publishAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaş'**
+  String get publishAction;
+
+  /// No description provided for @commentsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yorumlar'**
+  String get commentsTitle;
+
+  /// No description provided for @commentHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yorum yaz'**
+  String get commentHint;
+
+  /// No description provided for @giftAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hediye'**
+  String get giftAction;
+
+  /// No description provided for @giftSent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hediye gönderildi'**
+  String get giftSent;
+
+  /// No description provided for @noMessagesYet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz özel mesaj yok.'**
+  String get noMessagesYet;
+
+  /// No description provided for @newMessageTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni mesaj'**
+  String get newMessageTitle;
+
+  /// No description provided for @searchPeopleHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsim veya kullanıcı adı ara'**
+  String get searchPeopleHint;
+
+  /// No description provided for @directMessageTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel mesaj'**
+  String get directMessageTitle;
+
+  /// No description provided for @startConversationHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk mesajı sen yaz.'**
+  String get startConversationHint;
+
+  /// No description provided for @messageHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mesaj yaz…'**
+  String get messageHint;
+
+  /// No description provided for @voiceNoteLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesli not'**
+  String get voiceNoteLabel;
+
+  /// No description provided for @imageUnavailable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görsel açılamadı'**
+  String get imageUnavailable;
+
+  /// No description provided for @createFamilyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile kur'**
+  String get createFamilyTitle;
+
+  /// No description provided for @createFamilyAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile kur'**
+  String get createFamilyAction;
+
+  /// No description provided for @familyNameLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile adı'**
+  String get familyNameLabel;
+
+  /// No description provided for @createAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kur'**
+  String get createAction;
+
+  /// No description provided for @myFamilyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ailem'**
+  String get myFamilyTitle;
+
+  /// No description provided for @noFamilyYet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz bir ailene katılmadın.'**
+  String get noFamilyYet;
+
+  /// No description provided for @familiesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aileler'**
+  String get familiesTitle;
+
+  /// No description provided for @noFamiliesYet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz aile yok.'**
+  String get noFamiliesYet;
+
+  /// No description provided for @familyStats.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye {level} · {members} üye'**
+  String familyStats(int level, int members);
+
+  /// No description provided for @joinAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Katıl'**
+  String get joinAction;
+
+  /// No description provided for @cpTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'CP'**
+  String get cpTitle;
+
+  /// No description provided for @cpEmpty.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif CP yok. Sonsuz Bağ hediyesi ile kurulur.'**
+  String get cpEmpty;
+
+  /// No description provided for @cpWith.
+  ///
+  /// In tr, this message translates to:
+  /// **'CP: {name}'**
+  String cpWith(String name);
+
+  /// No description provided for @startPkAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'PK başlat'**
+  String get startPkAction;
 
   /// No description provided for @coinsLabel.
   ///

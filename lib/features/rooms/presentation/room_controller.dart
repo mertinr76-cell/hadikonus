@@ -9,6 +9,8 @@ import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/rooms/voice_session.dart';
+import 'package:hadikonus/features/social/data/social_models.dart';
+import 'package:hadikonus/features/social/data/social_repository.dart';
 
 class RoomSessionState {
   const RoomSessionState({
@@ -23,6 +25,7 @@ class RoomSessionState {
     this.voiceJoined = false,
     this.voiceBroadcasting = false,
     this.localMuted = false,
+    this.pk,
   });
 
   final VoiceRoom? room;
@@ -36,6 +39,7 @@ class RoomSessionState {
   final bool voiceJoined;
   final bool voiceBroadcasting;
   final bool localMuted;
+  final PkMatch? pk;
 
   RoomMember? memberFor(String? userId) {
     if (userId == null) {
@@ -63,6 +67,8 @@ class RoomSessionState {
     bool? voiceJoined,
     bool? voiceBroadcasting,
     bool? localMuted,
+    PkMatch? pk,
+    bool clearPk = false,
   }) {
     return RoomSessionState(
       room: room ?? this.room,
@@ -76,6 +82,7 @@ class RoomSessionState {
       voiceJoined: voiceJoined ?? this.voiceJoined,
       voiceBroadcasting: voiceBroadcasting ?? this.voiceBroadcasting,
       localMuted: localMuted ?? this.localMuted,
+      pk: clearPk ? null : (pk ?? this.pk),
     );
   }
 }
@@ -91,6 +98,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   final String roomId;
 
   RoomsRepository? get _repo => ref.read(roomsRepositoryProvider);
+  SocialRepository? get _social => ref.read(socialRepositoryProvider);
   VoiceSession? _voice;
   RealtimeChannel? _channel;
   Timer? _poll;
@@ -175,6 +183,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       final members = await repo.fetchMembers(roomId);
       final messages = await repo.fetchMessages(roomId);
       final packets = await repo.fetchOpenPackets(roomId);
+      final pk = await _social?.livePk(roomId);
 
       final previousGiftIds = {
         for (final message in state.messages)
@@ -215,6 +224,8 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         voiceJoined: _voice?.isJoined ?? false,
         voiceBroadcasting: _voice?.isBroadcasting ?? false,
         localMuted: _voice?.isLocalMuted ?? false,
+        pk: pk,
+        clearPk: pk == null,
       );
     } on Object catch (error) {
       state = state.copyWith(
@@ -343,5 +354,28 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     final next = !(_voice?.isLocalMuted ?? false);
     await _voice?.setLocalMuted(next);
     state = state.copyWith(localMuted: next);
+  }
+
+  Future<void> startPk({int seconds = 180}) async {
+    await _social?.startPk(roomId: roomId, seconds: seconds);
+    await refresh(quiet: true);
+  }
+
+  Future<void> addPkPoints(String side, int points) async {
+    final matchId = state.pk?.id;
+    if (matchId == null) {
+      return;
+    }
+    await _social?.addPkScore(matchId: matchId, side: side, points: points);
+    await refresh(quiet: true);
+  }
+
+  Future<void> finishPk() async {
+    final matchId = state.pk?.id;
+    if (matchId == null) {
+      return;
+    }
+    await _social?.finishPk(matchId);
+    await refresh(quiet: true);
   }
 }

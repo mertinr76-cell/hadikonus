@@ -1,0 +1,219 @@
+class DmThreadSummary {
+  const DmThreadSummary({
+    required this.id,
+    required this.otherUserId,
+    required this.otherDisplayName,
+    this.otherAvatarUrl,
+    this.lastBody,
+    this.lastAt,
+  });
+
+  final String id;
+  final String otherUserId;
+  final String otherDisplayName;
+  final String? otherAvatarUrl;
+  final String? lastBody;
+  final DateTime? lastAt;
+}
+
+class DmMessage {
+  const DmMessage({
+    required this.id,
+    required this.threadId,
+    required this.senderId,
+    required this.kind,
+    required this.body,
+    required this.createdAt,
+    this.mediaPath,
+    this.bubbleId,
+  });
+
+  final String id;
+  final String threadId;
+  final String senderId;
+  final String kind;
+  final String body;
+  final String? mediaPath;
+  final String? bubbleId;
+  final DateTime createdAt;
+
+  factory DmMessage.fromJson(Map<String, dynamic> json) {
+    return DmMessage(
+      id: json['id'] as String,
+      threadId: json['thread_id'] as String,
+      senderId: json['sender_id'] as String,
+      kind: (json['kind'] as String?) ?? 'text',
+      body: (json['body'] as String?) ?? '',
+      mediaPath: json['media_path'] as String?,
+      bubbleId: json['bubble_id'] as String?,
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+}
+
+class MomentPost {
+  const MomentPost({
+    required this.id,
+    required this.authorId,
+    required this.kind,
+    required this.body,
+    required this.createdAt,
+    required this.likeCount,
+    required this.commentCount,
+    required this.likedByMe,
+    this.mediaPath,
+    this.authorName,
+    this.authorAvatar,
+  });
+
+  final String id;
+  final String authorId;
+  final String kind;
+  final String body;
+  final String? mediaPath;
+  final DateTime createdAt;
+  final int likeCount;
+  final int commentCount;
+  final bool likedByMe;
+  final String? authorName;
+  final String? authorAvatar;
+}
+
+class MomentComment {
+  const MomentComment({
+    required this.id,
+    required this.momentId,
+    required this.authorId,
+    required this.body,
+    required this.createdAt,
+    this.authorName,
+  });
+
+  final String id;
+  final String momentId;
+  final String authorId;
+  final String body;
+  final DateTime createdAt;
+  final String? authorName;
+
+  factory MomentComment.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'];
+    Map<String, dynamic>? map;
+    if (profile is Map<String, dynamic>) {
+      map = profile;
+    }
+    return MomentComment(
+      id: json['id'] as String,
+      momentId: json['moment_id'] as String,
+      authorId: json['author_id'] as String,
+      body: (json['body'] as String?) ?? '',
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      authorName: map?['display_name'] as String?,
+    );
+  }
+}
+
+class FamilyInfo {
+  const FamilyInfo({
+    required this.id,
+    required this.name,
+    required this.leaderId,
+    required this.level,
+    required this.xp,
+    required this.memberCount,
+  });
+
+  final String id;
+  final String name;
+  final String leaderId;
+  final int level;
+  final int xp;
+  final int memberCount;
+
+  factory FamilyInfo.fromJson(Map<String, dynamic> json, {int memberCount = 0}) {
+    return FamilyInfo(
+      id: json['id'] as String,
+      name: (json['name'] as String?) ?? 'Aile',
+      leaderId: json['leader_id'] as String,
+      level: (json['level'] as num?)?.toInt() ?? 1,
+      xp: (json['xp'] as num?)?.toInt() ?? 0,
+      memberCount: memberCount,
+    );
+  }
+}
+
+class CpBond {
+  const CpBond({
+    required this.id,
+    required this.otherUserId,
+    required this.otherDisplayName,
+    required this.formedAt,
+  });
+
+  final String id;
+  final String otherUserId;
+  final String otherDisplayName;
+  final DateTime formedAt;
+}
+
+class PkMatch {
+  const PkMatch({
+    required this.id,
+    required this.roomId,
+    required this.status,
+    required this.redScore,
+    required this.blueScore,
+    required this.endsAt,
+    this.winner,
+  });
+
+  final String id;
+  final String roomId;
+  final String status;
+  final int redScore;
+  final int blueScore;
+  final DateTime endsAt;
+  final String? winner;
+
+  bool get isLive => status == 'live' && endsAt.isAfter(DateTime.now());
+
+  factory PkMatch.fromJson(Map<String, dynamic> json) {
+    return PkMatch(
+      id: json['id'] as String,
+      roomId: json['room_id'] as String,
+      status: (json['status'] as String?) ?? 'live',
+      redScore: (json['red_score'] as num?)?.toInt() ?? 0,
+      blueScore: (json['blue_score'] as num?)?.toInt() ?? 0,
+      endsAt:
+          DateTime.tryParse(json['ends_at'] as String? ?? '') ?? DateTime.now(),
+      winner: json['winner'] as String?,
+    );
+  }
+}
+
+class ProfileSearchHit {
+  const ProfileSearchHit({
+    required this.id,
+    required this.displayName,
+    this.username,
+    this.avatarUrl,
+  });
+
+  final String id;
+  final String displayName;
+  final String? username;
+  final String? avatarUrl;
+
+  factory ProfileSearchHit.fromJson(Map<String, dynamic> json) {
+    return ProfileSearchHit(
+      id: json['id'] as String,
+      displayName: (json['display_name'] as String?) ?? 'Üye',
+      username: json['username'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
+    );
+  }
+}

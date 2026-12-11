@@ -1,0 +1,457 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:hadikonus/core/supabase/supabase_providers.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/social/data/social_models.dart';
+
+class SocialRepository {
+  SocialRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<List<ProfileSearchHit>> searchProfiles(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) {
+      return const [];
+    }
+    final rows = await _client
+        .from('profiles')
+        .select('id, display_name, username, avatar_url')
+        .or('display_name.ilike.%$q%,username.ilike.%$q%')
+        .limit(20);
+    return rows.map(ProfileSearchHit.fromJson).toList();
+  }
+
+  Future<List<DmThreadSummary>> listThreads(String myId) async {
+    final threads = await _client
+        .from('dm_threads')
+        .select('id, user_low, user_high, created_at')
+        .or('user_low.eq.$myId,user_high.eq.$myId')
+        .order('created_at', ascending: false);
+
+    final result = <DmThreadSummary>[];
+    for (final thread in threads) {
+      final low = thread['user_low'] as String;
+      final high = thread['user_high'] as String;
+      final otherId = low == myId ? high : low;
+      final profile = await _client
+          .from('profiles')
+          .select('display_name, avatar_url')
+          .eq('id', otherId)
+          .maybeSingle();
+      final last = await _client
+          .from('dm_messages')
+          .select('body, created_at, kind')
+          .eq('thread_id', thread['id'] as String)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      result.add(
+        DmThreadSummary(
+          id: thread['id'] as String,
+          otherUserId: otherId,
+          otherDisplayName:
+              (profile?['display_name'] as String?) ?? 'Üye',
+          otherAvatarUrl: profile?['avatar_url'] as String?,
+          lastBody: last == null
+              ? null
+              : ((last['kind'] as String?) == 'text'
+                    ? last['body'] as String?
+                    : (last['kind'] as String?)),
+          lastAt: last == null
+              ? null
+              : DateTime.tryParse(last['created_at'] as String? ?? ''),
+        ),
+      );
+    }
+    result.sort((a, b) {
+      final aAt = a.lastAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bAt = b.lastAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bAt.compareTo(aAt);
+    });
+    return result;
+  }
+
+  Future<List<DmMessage>> listMessages(String threadId) async {
+    final rows = await _client
+        .from('dm_messages')
+        .select()
+        .eq('thread_id', threadId)
+        .order('created_at')
+        .limit(200);
+    return rows.map(DmMessage.fromJson).toList();
+  }
+
+  Future<String> sendDm({
+    required String otherUserId,
+    required String kind,
+    String body = '',
+    String? mediaPath,
+  }) async {
+    final result = await _client.rpc(
+      'send_dm',
+      params: {
+        'p_other': otherUserId,
+        'p_kind': kind,
+        'p_body': body,
+        'p_media_path': mediaPath,
+      },
+    );
+    return '$result';
+  }
+
+  Future<String> uploadMessageMedia({
+    required String userId,
+    required String localPath,
+    required String ext,
+  }) async {
+    final bytes = await File(localPath).readAsBytes();
+    final path =
+        '$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _client.storage.from('messages').uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(
+        upsert: true,
+        contentType: ext == 'm4a' || ext == 'aac'
+            ? 'audio/mp4'
+            : 'image/$ext',
+      ),
+    );
+    return path;
+  }
+
+  Future<String> uploadMomentMedia({
+    required String userId,
+    required String localPath,
+    required String ext,
+  }) async {
+    final bytes = await File(localPath).readAsBytes();
+    final path =
+        '$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _client.storage.from('moments').uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(upsert: true, contentType: 'image/$ext'),
+    );
+    return _client.storage.from('moments').getPublicUrl(path);
+  }
+
+  Future<String?> messageMediaUrl(String? path) async {
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+    if (path.startsWith('http')) {
+      return path;
+    }
+    return _client.storage.from('messages').createSignedUrl(path, 3600);
+  }
+
+  Future<List<MomentPost>> listMoments(String? myId) async {
+    final rows = await _client
+        .from('moments')
+        .select(
+          'id, author_id, kind, body, media_path, created_at, profiles(display_name, avatar_url)',
+        )
+        .order('created_at', ascending: false)
+        .limit(50);
+
+    final result = <MomentPost>[];
+    for (final row in rows) {
+      final id = row['id'] as String;
+      final likes = await _client
+          .from('moment_likes')
+          .select('user_id')
+          .eq('moment_id', id);
+      final comments = await _client
+          .from('moment_comments')
+          .select('id')
+          .eq('moment_id', id);
+      final profile = row['profiles'];
+      Map<String, dynamic>? map;
+      if (profile is Map<String, dynamic>) {
+        map = profile;
+      }
+      final likeUsers = likes
+          .map((item) => item['user_id'] as String)
+          .toList();
+      result.add(
+        MomentPost(
+          id: id,
+          authorId: row['author_id'] as String,
+          kind: (row['kind'] as String?) ?? 'text',
+          body: (row['body'] as String?) ?? '',
+          mediaPath: row['media_path'] as String?,
+          createdAt:
+              DateTime.tryParse(row['created_at'] as String? ?? '') ??
+              DateTime.now(),
+          likeCount: likeUsers.length,
+          commentCount: comments.length,
+          likedByMe: myId != null && likeUsers.contains(myId),
+          authorName: map?['display_name'] as String?,
+          authorAvatar: map?['avatar_url'] as String?,
+        ),
+      );
+    }
+    return result;
+  }
+
+  Future<void> createMoment({
+    required String authorId,
+    required String kind,
+    required String body,
+    String? mediaPath,
+  }) {
+    return _client.from('moments').insert({
+      'author_id': authorId,
+      'kind': kind,
+      'body': body,
+      'media_path': mediaPath,
+    });
+  }
+
+  Future<void> toggleLike({
+    required String momentId,
+    required String userId,
+    required bool currentlyLiked,
+  }) async {
+    if (currentlyLiked) {
+      await _client
+          .from('moment_likes')
+          .delete()
+          .eq('moment_id', momentId)
+          .eq('user_id', userId);
+    } else {
+      await _client.from('moment_likes').insert({
+        'moment_id': momentId,
+        'user_id': userId,
+      });
+    }
+  }
+
+  Future<List<MomentComment>> listComments(String momentId) async {
+    final rows = await _client
+        .from('moment_comments')
+        .select('id, moment_id, author_id, body, created_at, profiles(display_name)')
+        .eq('moment_id', momentId)
+        .order('created_at');
+    return rows.map(MomentComment.fromJson).toList();
+  }
+
+  Future<void> addComment({
+    required String momentId,
+    required String authorId,
+    required String body,
+  }) {
+    return _client.from('moment_comments').insert({
+      'moment_id': momentId,
+      'author_id': authorId,
+      'body': body.trim(),
+    });
+  }
+
+  Future<void> giftMoment({
+    required String giftId,
+    required String receiverId,
+    required String momentId,
+  }) {
+    return _client.rpc(
+      'send_gift',
+      params: {
+        'p_gift_id': giftId,
+        'p_receiver_id': receiverId,
+        'p_quantity': 1,
+        'p_moment_id': momentId,
+      },
+    );
+  }
+
+  Future<List<FamilyInfo>> listFamilies() async {
+    final rows = await _client
+        .from('families')
+        .select()
+        .order('level', ascending: false)
+        .limit(40);
+    final result = <FamilyInfo>[];
+    for (final row in rows) {
+      final members = await _client
+          .from('family_members')
+          .select('user_id')
+          .eq('family_id', row['id'] as String);
+      result.add(FamilyInfo.fromJson(row, memberCount: members.length));
+    }
+    return result;
+  }
+
+  Future<FamilyInfo?> myFamily(String userId) async {
+    final membership = await _client
+        .from('family_members')
+        .select('family_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (membership == null) {
+      return null;
+    }
+    final family = await _client
+        .from('families')
+        .select()
+        .eq('id', membership['family_id'] as String)
+        .single();
+    final members = await _client
+        .from('family_members')
+        .select('user_id')
+        .eq('family_id', family['id'] as String);
+    return FamilyInfo.fromJson(family, memberCount: members.length);
+  }
+
+  Future<String> createFamily(String name) async {
+    final result = await _client.rpc(
+      'create_family',
+      params: {'p_name': name},
+    );
+    return '$result';
+  }
+
+  Future<void> joinFamily(String familyId) {
+    return _client.rpc('join_family', params: {'p_family_id': familyId});
+  }
+
+  Future<CpBond?> myCp(String userId) async {
+    final row = await _client
+        .from('cp_bonds')
+        .select('id, user_low, user_high, formed_at')
+        .eq('status', 'active')
+        .or('user_low.eq.$userId,user_high.eq.$userId')
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    final other =
+        row['user_low'] == userId ? row['user_high'] as String : row['user_low'] as String;
+    final profile = await _client
+        .from('profiles')
+        .select('display_name')
+        .eq('id', other)
+        .maybeSingle();
+    return CpBond(
+      id: row['id'] as String,
+      otherUserId: other,
+      otherDisplayName: (profile?['display_name'] as String?) ?? 'Üye',
+      formedAt:
+          DateTime.tryParse(row['formed_at'] as String? ?? '') ?? DateTime.now(),
+    );
+  }
+
+  Future<void> sendFriendRequest(String otherId) {
+    return _client.rpc(
+      'send_friend_request',
+      params: {'p_other': otherId},
+    );
+  }
+
+  Future<PkMatch?> livePk(String roomId) async {
+    final row = await _client
+        .from('pk_matches')
+        .select()
+        .eq('room_id', roomId)
+        .eq('status', 'live')
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    return PkMatch.fromJson(row);
+  }
+
+  Future<String> startPk({required String roomId, required int seconds}) async {
+    final result = await _client.rpc(
+      'start_pk',
+      params: {'p_room_id': roomId, 'p_seconds': seconds},
+    );
+    return '$result';
+  }
+
+  Future<void> addPkScore({
+    required String matchId,
+    required String side,
+    required int points,
+  }) {
+    return _client.rpc(
+      'add_pk_score',
+      params: {
+        'p_match_id': matchId,
+        'p_side': side,
+        'p_points': points,
+      },
+    );
+  }
+
+  Future<void> finishPk(String matchId) {
+    return _client.rpc('finish_pk', params: {'p_match_id': matchId});
+  }
+}
+
+final socialRepositoryProvider = Provider<SocialRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null) {
+    return null;
+  }
+  return SocialRepository(client);
+});
+
+final dmThreadsProvider = FutureProvider<List<DmThreadSummary>>((ref) async {
+  final user = ref.watch(authUserProvider);
+  final repo = ref.watch(socialRepositoryProvider);
+  if (user == null || repo == null) {
+    return const [];
+  }
+  return repo.listThreads(user.id);
+});
+
+final momentsProvider = FutureProvider<List<MomentPost>>((ref) async {
+  final user = ref.watch(authUserProvider);
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null) {
+    return const [];
+  }
+  return repo.listMoments(user?.id);
+});
+
+final familiesProvider = FutureProvider<List<FamilyInfo>>((ref) async {
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null) {
+    return const [];
+  }
+  return repo.listFamilies();
+});
+
+final myFamilyProvider = FutureProvider<FamilyInfo?>((ref) async {
+  final user = ref.watch(authUserProvider);
+  final repo = ref.watch(socialRepositoryProvider);
+  if (user == null || repo == null) {
+    return null;
+  }
+  return repo.myFamily(user.id);
+});
+
+final myCpProvider = FutureProvider<CpBond?>((ref) async {
+  final user = ref.watch(authUserProvider);
+  final repo = ref.watch(socialRepositoryProvider);
+  if (user == null || repo == null) {
+    return null;
+  }
+  return repo.myCp(user.id);
+});
+
+String friendlySocialError(Object error) {
+  if (error is PostgrestException) {
+    return error.message;
+  }
+  if (!kIsWeb && error is FileSystemException) {
+    return 'Dosya okunamadı.';
+  }
+  return error.toString();
+}

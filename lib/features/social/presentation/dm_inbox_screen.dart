@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/features/social/data/social_models.dart';
+import 'package:hadikonus/features/social/data/social_repository.dart';
+import 'package:hadikonus/l10n/generated/app_localizations.dart';
+
+class DmInboxScreen extends ConsumerWidget {
+  const DmInboxScreen({super.key});
+
+  Future<void> _startChat(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    List<ProfileSearchHit> hits = const [];
+    final selected = await showModalBottomSheet<ProfileSearchHit>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModal) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                20 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.newMessageTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    decoration: InputDecoration(
+                      hintText: l10n.searchPeopleHint,
+                    ),
+                    onChanged: (value) async {
+                      final repo = ref.read(socialRepositoryProvider);
+                      final next = await repo?.searchProfiles(value) ?? const [];
+                      setModal(() => hits = next);
+                    },
+                  ),
+                  SizedBox(
+                    height: 240,
+                    child: ListView.builder(
+                      itemCount: hits.length,
+                      itemBuilder: (context, index) {
+                        final hit = hits[index];
+                        return ListTile(
+                          title: Text(hit.displayName),
+                          subtitle: hit.username == null
+                              ? null
+                              : Text('@${hit.username}'),
+                          onTap: () => Navigator.pop(context, hit),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+    if (selected != null && context.mounted) {
+      await context.push(AppRoutes.dmPath(selected.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final threads = ref.watch(dmThreadsProvider);
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => unawaited(_startChat(context, ref)),
+        child: const Icon(Icons.message),
+      ),
+      body: threads.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Text(friendlySocialError(error))),
+        data: (items) {
+          if (items.isEmpty) {
+            return Center(child: Text(l10n.noMessagesYet));
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(dmThreadsProvider);
+              await ref.read(dmThreadsProvider.future);
+            },
+            child: ListView.separated(
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final thread = items[index];
+                return ListTile(
+                  leading: CircleAvatar(
+                    child: Text(
+                      thread.otherDisplayName.isEmpty
+                          ? '?'
+                          : thread.otherDisplayName.substring(0, 1).toUpperCase(),
+                    ),
+                  ),
+                  title: Text(thread.otherDisplayName),
+                  subtitle: Text(thread.lastBody ?? ''),
+                  onTap: () => context.push(
+                    AppRoutes.dmPath(thread.otherUserId),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
