@@ -578,4 +578,30 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get profileIdHelp =>
       'Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür.';
+
+  @override
+  String get partyFab => '+ PARTİ';
+
+  @override
+  String get popularRoomsTab => 'Popüler';
+
+  @override
+  String homeAnnounceBanner(String name) {
+    return 'Merhaba $name · odalara katıl, hediye gönder, zirveye çık';
+  }
+
+  @override
+  String get lockedRoomTag => 'Kilitli';
+
+  @override
+  String get hubShop => 'Mağaza';
+
+  @override
+  String get hubNoble => 'Noble';
+
+  @override
+  String get hubLevel => 'Seviye';
+
+  @override
+  String get hubFamily => 'Aile';
 }

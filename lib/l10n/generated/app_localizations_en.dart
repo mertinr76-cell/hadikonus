@@ -576,4 +576,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileIdHelp =>
       'Numeric ID is public. A lucky short ID shows as a colored badge when set.';
+
+  @override
+  String get partyFab => '+ PARTY';
+
+  @override
+  String get popularRoomsTab => 'Popular';
+
+  @override
+  String homeAnnounceBanner(String name) {
+    return 'Hi $name · join rooms, send gifts, climb the ranks';
+  }
+
+  @override
+  String get lockedRoomTag => 'Locked';
+
+  @override
+  String get hubShop => 'Shop';
+
+  @override
+  String get hubNoble => 'Noble';
+
+  @override
+  String get hubLevel => 'Level';
+
+  @override
+  String get hubFamily => 'Family';
 }
