@@ -1,0 +1,347 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:hadikonus/core/agora/agora_config.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/rooms/voice_session.dart';
+
+class RoomSessionState {
+  const RoomSessionState({
+    this.room,
+    this.seats = const [],
+    this.members = const [],
+    this.messages = const [],
+    this.packets = const [],
+    this.loading = true,
+    this.error,
+    this.giftBurst,
+    this.voiceJoined = false,
+    this.voiceBroadcasting = false,
+    this.localMuted = false,
+  });
+
+  final VoiceRoom? room;
+  final List<MicSeat> seats;
+  final List<RoomMember> members;
+  final List<RoomChatMessage> messages;
+  final List<LuckyPacket> packets;
+  final bool loading;
+  final String? error;
+  final GiftCatalogItem? giftBurst;
+  final bool voiceJoined;
+  final bool voiceBroadcasting;
+  final bool localMuted;
+
+  RoomMember? memberFor(String? userId) {
+    if (userId == null) {
+      return null;
+    }
+    for (final member in members) {
+      if (member.userId == userId) {
+        return member;
+      }
+    }
+    return null;
+  }
+
+  RoomSessionState copyWith({
+    VoiceRoom? room,
+    List<MicSeat>? seats,
+    List<RoomMember>? members,
+    List<RoomChatMessage>? messages,
+    List<LuckyPacket>? packets,
+    bool? loading,
+    String? error,
+    bool clearError = false,
+    GiftCatalogItem? giftBurst,
+    bool clearGiftBurst = false,
+    bool? voiceJoined,
+    bool? voiceBroadcasting,
+    bool? localMuted,
+  }) {
+    return RoomSessionState(
+      room: room ?? this.room,
+      seats: seats ?? this.seats,
+      members: members ?? this.members,
+      messages: messages ?? this.messages,
+      packets: packets ?? this.packets,
+      loading: loading ?? this.loading,
+      error: clearError ? null : (error ?? this.error),
+      giftBurst: clearGiftBurst ? null : (giftBurst ?? this.giftBurst),
+      voiceJoined: voiceJoined ?? this.voiceJoined,
+      voiceBroadcasting: voiceBroadcasting ?? this.voiceBroadcasting,
+      localMuted: localMuted ?? this.localMuted,
+    );
+  }
+}
+
+final roomSessionProvider = NotifierProvider.autoDispose
+    .family<RoomSessionController, RoomSessionState, String>(
+      RoomSessionController.new,
+    );
+
+class RoomSessionController extends Notifier<RoomSessionState> {
+  RoomSessionController(this.roomId);
+
+  final String roomId;
+
+  RoomsRepository? get _repo => ref.read(roomsRepositoryProvider);
+  VoiceSession? _voice;
+  RealtimeChannel? _channel;
+  Timer? _poll;
+
+  @override
+  RoomSessionState build() {
+    ref.onDispose(() {
+      _poll?.cancel();
+      final channel = _channel;
+      _channel = null;
+      if (channel != null) {
+        unawaited(channel.unsubscribe());
+      }
+      final voice = _voice;
+      _voice = null;
+      unawaited(voice?.leave() ?? Future<void>.value());
+    });
+
+    Future.microtask(_bootstrap);
+    return const RoomSessionState();
+  }
+
+  Future<void> _bootstrap() async {
+    final repo = _repo;
+    final user = ref.read(authUserProvider);
+    if (repo == null || user == null) {
+      state = state.copyWith(
+        loading: false,
+        error: 'Sunucu veya oturum hazır değil.',
+      );
+      return;
+    }
+
+    try {
+      await repo.joinRoom(roomId: roomId);
+      await refresh();
+      _channel = repo.subscribeRoom(
+        roomId: roomId,
+        onChange: () {
+          unawaited(refresh(quiet: true));
+        },
+      );
+      _poll = Timer.periodic(const Duration(seconds: 12), (_) {
+        unawaited(refresh(quiet: true));
+      });
+
+      _voice = VoiceSession(ref.read(agoraConfigProvider));
+      final onSeat = state.seats.any((seat) => seat.userId == user.id);
+      try {
+        await _voice!.join(
+          roomId: roomId,
+          uid: VoiceSession.uidFromUuid(user.id),
+          asBroadcaster: onSeat,
+        );
+      } on Object {
+        // Ses açılamasa bile oda UI çalışır.
+      }
+      state = state.copyWith(
+        voiceJoined: _voice!.isJoined,
+        voiceBroadcasting: _voice!.isBroadcasting,
+        localMuted: _voice!.isLocalMuted,
+      );
+    } on Object catch (error) {
+      state = state.copyWith(
+        loading: false,
+        error: friendlyRoomError(error),
+      );
+    }
+  }
+
+  Future<void> refresh({bool quiet = false}) async {
+    final repo = _repo;
+    if (repo == null) {
+      return;
+    }
+    if (!quiet) {
+      state = state.copyWith(loading: true, clearError: true);
+    }
+    try {
+      final room = await repo.fetchRoom(roomId);
+      final seats = await repo.fetchSeats(roomId);
+      final members = await repo.fetchMembers(roomId);
+      final messages = await repo.fetchMessages(roomId);
+      final packets = await repo.fetchOpenPackets(roomId);
+
+      final previousGiftIds = {
+        for (final message in state.messages)
+          if (message.isGift) message.id,
+      };
+      GiftCatalogItem? burst = state.giftBurst;
+      for (final message in messages.reversed) {
+        if (message.isGift && !previousGiftIds.contains(message.id)) {
+          final gifts =
+              ref.read(giftCatalogProvider).value ?? await repo.fetchGifts();
+          for (final gift in gifts) {
+            if (message.body.startsWith(gift.nameTr)) {
+              if (gift.isFullscreen) {
+                burst = gift;
+              }
+              break;
+            }
+          }
+          break;
+        }
+      }
+
+      final userId = ref.read(authUserProvider)?.id;
+      final onSeat = seats.any((seat) => seat.userId == userId);
+      if (_voice != null && _voice!.isJoined) {
+        await _voice!.setBroadcasting(onSeat);
+      }
+
+      state = state.copyWith(
+        room: room,
+        seats: seats,
+        members: members,
+        messages: messages,
+        packets: packets,
+        loading: false,
+        clearError: true,
+        giftBurst: burst,
+        voiceJoined: _voice?.isJoined ?? false,
+        voiceBroadcasting: _voice?.isBroadcasting ?? false,
+        localMuted: _voice?.isLocalMuted ?? false,
+      );
+    } on Object catch (error) {
+      state = state.copyWith(
+        loading: false,
+        error: friendlyRoomError(error),
+      );
+    }
+  }
+
+  Future<void> takeSeat(int index) async {
+    await _repo?.takeSeat(roomId: roomId, seatIndex: index);
+    await _voice?.setBroadcasting(true);
+    await refresh(quiet: true);
+  }
+
+  Future<void> leaveSeat() async {
+    await _repo?.leaveSeat(roomId);
+    await _voice?.setBroadcasting(false);
+    await refresh(quiet: true);
+  }
+
+  Future<void> sendChat(String body) async {
+    final user = ref.read(authUserProvider);
+    if (user == null || body.trim().isEmpty) {
+      return;
+    }
+    await _repo?.sendTextMessage(
+      roomId: roomId,
+      senderId: user.id,
+      body: body,
+    );
+    await refresh(quiet: true);
+  }
+
+  Future<void> sendGift({
+    required GiftCatalogItem gift,
+    required String receiverId,
+  }) async {
+    await _repo?.sendGift(
+      giftId: gift.id,
+      receiverId: receiverId,
+      roomId: roomId,
+    );
+    ref.invalidate(myWalletProvider);
+    if (gift.isFullscreen) {
+      state = state.copyWith(giftBurst: gift);
+    }
+    await refresh(quiet: true);
+  }
+
+  Future<void> createPacket({
+    required int totalCoins,
+    required int totalCount,
+  }) async {
+    await _repo?.createLuckyPacket(
+      roomId: roomId,
+      totalCoins: totalCoins,
+      totalCount: totalCount,
+    );
+    ref.invalidate(myWalletProvider);
+    await refresh(quiet: true);
+  }
+
+  Future<int> claimPacket(String packetId) async {
+    final amount = await _repo?.claimLuckyPacket(packetId) ?? 0;
+    ref.invalidate(myWalletProvider);
+    await refresh(quiet: true);
+    return amount;
+  }
+
+  Future<void> setSeatState({
+    required int seatIndex,
+    required bool locked,
+    required bool muted,
+    required bool clear,
+  }) async {
+    await _repo?.setSeatState(
+      roomId: roomId,
+      seatIndex: seatIndex,
+      locked: locked,
+      muted: muted,
+      clear: clear,
+    );
+    await refresh(quiet: true);
+  }
+
+  Future<void> setRole({required String userId, required String role}) async {
+    await _repo?.setRoomRole(roomId: roomId, userId: userId, role: role);
+    await refresh(quiet: true);
+  }
+
+  Future<void> kick(String userId) async {
+    await _repo?.kickMember(roomId: roomId, userId: userId);
+    await refresh(quiet: true);
+  }
+
+  Future<void> muteMember(String userId, bool muted) async {
+    await _repo?.muteMember(roomId: roomId, userId: userId, muted: muted);
+    await refresh(quiet: true);
+  }
+
+  Future<void> ban(String userId) async {
+    await _repo?.banMember(roomId: roomId, userId: userId);
+    await refresh(quiet: true);
+  }
+
+  Future<void> setLock(String? password) async {
+    await _repo?.setRoomLock(roomId: roomId, password: password);
+    await refresh(quiet: true);
+  }
+
+  Future<void> closeRoom() async {
+    await _repo?.closeRoom(roomId);
+  }
+
+  Future<void> leave() async {
+    await _voice?.leave();
+    await _repo?.leaveRoom(roomId);
+  }
+
+  void clearGiftBurst() {
+    state = state.copyWith(clearGiftBurst: true);
+  }
+
+  Future<void> toggleLocalMute() async {
+    final next = !(_voice?.isLocalMuted ?? false);
+    await _voice?.setLocalMuted(next);
+    state = state.copyWith(localMuted: next);
+  }
+}

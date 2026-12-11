@@ -11,7 +11,7 @@
       "name": {"type": "String"}
     }
   },
-  "homeBody": "Canlı odalar sıradaki aşamada. Günlük ödülünü alabilir, mağazaya bakabilirsin.",
+  "homeBody": "Canlı odalara gir, mikrofon koltuğuna otur, hediye gönder.",
   "openSettings": "Görünüm ayarları",
   "settingsTitle": "Ayarlar",
   "themeTitle": "Görünüm",
@@ -54,7 +54,66 @@
       "coins": {"type": "int"}
     }
   },
-  "roomsComingSoon": "Sesli odalar 3. aşamada açılacak.",
+  "roomsComingSoon": "Sesli odalar açık.",
+  "liveRoomsTitle": "Canlı odalar",
+  "noRoomsYet": "Henüz açık oda yok. İlk odayı sen aç.",
+  "createRoomTitle": "Yeni sesli oda",
+  "createRoomAction": "Oda aç",
+  "roomTitleLabel": "Oda adı",
+  "roomAnnouncementLabel": "Duyuru",
+  "seatCountLabel": "Koltuk sayısı",
+  "seatsEight": "8 koltuk",
+  "seatsTwelve": "12 koltuk",
+  "roomPasswordOptional": "Şifre (isteğe bağlı)",
+  "roomPasswordHelp": "Boş bırakırsan oda herkese açık olur.",
+  "roomPasswordTitle": "Oda şifresi",
+  "joinRoomAction": "Odaya gir",
+  "roomSeatSummary": "{count} koltuk",
+  "@roomSeatSummary": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "roomTitleFallback": "Sesli oda",
+  "voiceOnMic": "Mikrofondasın · gürültü engelleme açık",
+  "voiceListening": "Dinliyorsun",
+  "voiceOffline": "Ses bağlantısı kapalı",
+  "roomChatHint": "Odada yaz…",
+  "sendGiftTitle": "Hediye gönder",
+  "sendGiftAction": "Gönder",
+  "receiverLabel": "Alıcı",
+  "noGiftReceiver": "Hediyeyi verecek başka üye yok.",
+  "luckyPacketTitle": "Şans paketi",
+  "packetCoinsLabel": "Toplam jeton",
+  "packetCountLabel": "Kaç kişi alsın",
+  "sendPacketAction": "Paketi bırak",
+  "claimPacketChip": "Paket · {left} kaldı",
+  "@claimPacketChip": {
+    "placeholders": {
+      "left": {"type": "int"}
+    }
+  },
+  "packetClaimSuccess": "{coins} jeton kazandın",
+  "@packetClaimSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "membersTitle": "Odada kimler var",
+  "roleOwner": "Sahip",
+  "roleAdmin": "Oda admini",
+  "roleMember": "Üye",
+  "makeAdmin": "Oda admini yap",
+  "makeMember": "Üye yap",
+  "muteAction": "Sustur",
+  "unmuteAction": "Sesi aç",
+  "kickAction": "Odadan at",
+  "banFromRoomAction": "Odadan yasakla",
+  "setRoomPassword": "Şifre koy",
+  "clearRoomPassword": "Şifreyi kaldır",
+  "closeRoomAction": "Odayı kapat",
+  "cancelAction": "Vazgeç",
+  "systemLabel": "Sistem",
   "mallTitle": "Mağaza",
   "mallProducts": "Ürünler",
   "nobleTitle": "Soylu",

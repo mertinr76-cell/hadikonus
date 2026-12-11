@@ -10,13 +10,13 @@ Her aşama bitince durulur. Sonraki aşama sen onaylayınca başlar.
 
 Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon hatırlar. Veritabanında sonraki bütün işlerin rafları hazırdır.
 
-## Aşama 2 — Giriş, profil, mağaza (bu aşama)
+## Aşama 2 — Giriş, profil, mağaza (bitti)
 
 Üye e-posta ile hesap açar. Profilini düzenler. Jeton ve elmas cüzdanını görür. Mağazadan baloncuk, çerçeve, giriş efekti ve özel numara alır. Soylu olur. Her gün giriş ödülünü alır.
 
-## Aşama 3 — Sesli oda
+## Aşama 3 — Sesli oda (bu aşama)
 
-8 veya 12 koltuklu oda. Şifre, koltuk kilidi, sessize alma, odadan atma ve oda yasağı. Oda sahibi oda admini atar. Hediye tam ekran gider. Şans paketi odada paylaşılır. Oda arka planı ve müzik seçilir. Agora ile ses açılır, gürültü engelleme bu aşamada devreye girer.
+8 veya 12 koltuklu oda. Şifre, koltuk kilidi, sessize alma, odadan atma ve oda yasağı. Oda sahibi oda admini atar. Hediye tam ekran gider. Şans paketi odada paylaşılır. Agora ile ses açılır, gürültü engelleme bu aşamada devreye girer.
 
 ## Aşama 4 — Sohbet, duvar, PK, aile
 

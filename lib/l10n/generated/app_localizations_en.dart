@@ -30,8 +30,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeBody =>
-      'Live rooms come next. You can claim the daily reward and browse the mall.';
+  String get homeBody => 'Join live rooms, take a mic seat, and send gifts.';
 
   @override
   String get openSettings => 'Appearance settings';
@@ -152,7 +151,145 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get roomsComingSoon => 'Voice rooms open in stage 3.';
+  String get roomsComingSoon => 'Voice rooms are open.';
+
+  @override
+  String get liveRoomsTitle => 'Live rooms';
+
+  @override
+  String get noRoomsYet => 'No open rooms yet. Create the first one.';
+
+  @override
+  String get createRoomTitle => 'New voice room';
+
+  @override
+  String get createRoomAction => 'Create room';
+
+  @override
+  String get roomTitleLabel => 'Room name';
+
+  @override
+  String get roomAnnouncementLabel => 'Announcement';
+
+  @override
+  String get seatCountLabel => 'Seat count';
+
+  @override
+  String get seatsEight => '8 seats';
+
+  @override
+  String get seatsTwelve => '12 seats';
+
+  @override
+  String get roomPasswordOptional => 'Password (optional)';
+
+  @override
+  String get roomPasswordHelp => 'Leave empty to keep the room public.';
+
+  @override
+  String get roomPasswordTitle => 'Room password';
+
+  @override
+  String get joinRoomAction => 'Join room';
+
+  @override
+  String roomSeatSummary(int count) {
+    return '$count seats';
+  }
+
+  @override
+  String get roomTitleFallback => 'Voice room';
+
+  @override
+  String get voiceOnMic => 'On mic · noise reduction on';
+
+  @override
+  String get voiceListening => 'Listening';
+
+  @override
+  String get voiceOffline => 'Voice is offline';
+
+  @override
+  String get roomChatHint => 'Say something…';
+
+  @override
+  String get sendGiftTitle => 'Send a gift';
+
+  @override
+  String get sendGiftAction => 'Send';
+
+  @override
+  String get receiverLabel => 'Receiver';
+
+  @override
+  String get noGiftReceiver => 'No other member to gift.';
+
+  @override
+  String get luckyPacketTitle => 'Lucky packet';
+
+  @override
+  String get packetCoinsLabel => 'Total coins';
+
+  @override
+  String get packetCountLabel => 'How many shares';
+
+  @override
+  String get sendPacketAction => 'Drop packet';
+
+  @override
+  String claimPacketChip(int left) {
+    return 'Packet · $left left';
+  }
+
+  @override
+  String packetClaimSuccess(int coins) {
+    return 'You earned $coins coins';
+  }
+
+  @override
+  String get membersTitle => 'People in room';
+
+  @override
+  String get roleOwner => 'Owner';
+
+  @override
+  String get roleAdmin => 'Room admin';
+
+  @override
+  String get roleMember => 'Member';
+
+  @override
+  String get makeAdmin => 'Make room admin';
+
+  @override
+  String get makeMember => 'Make member';
+
+  @override
+  String get muteAction => 'Mute';
+
+  @override
+  String get unmuteAction => 'Unmute';
+
+  @override
+  String get kickAction => 'Kick';
+
+  @override
+  String get banFromRoomAction => 'Ban from room';
+
+  @override
+  String get setRoomPassword => 'Set password';
+
+  @override
+  String get clearRoomPassword => 'Clear password';
+
+  @override
+  String get closeRoomAction => 'Close room';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get systemLabel => 'System';
 
   @override
   String get mallTitle => 'Mall';

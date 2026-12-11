@@ -10,6 +10,7 @@ import 'package:hadikonus/features/home/presentation/shell_screen.dart';
 import 'package:hadikonus/features/mall/presentation/mall_screen.dart';
 import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart';
 import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
+import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
 import 'package:hadikonus/features/wallet/presentation/wallet_screen.dart';
@@ -58,6 +59,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.room,
+        builder: (context, state) {
+          final roomId = state.pathParameters['roomId']!;
+          return RoomScreen(roomId: roomId);
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

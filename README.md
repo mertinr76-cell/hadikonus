@@ -2,15 +2,17 @@
 
 İnsanların canlı sesli odalarda konuştuğu, hediye gönderdiği ve arkadaşlık kurduğu bir uygulama. Ajans yok. Üyeleri, odaları, hediyeleri ve parayı sen yöneteceksin. Yönetim ekranı bilgisayardan açılan bir web paneli olacak. O panel 6. aşamada gelecek.
 
-Şu an **2. aşama** hazır:
+Şu an **3. aşama** hazır:
 
 - Uygulama açılır; gündüz/gece görünümü ayarlardan değişir.
 - E-posta ile kayıt ve giriş.
 - Ana sayfa, mağaza, cüzdan, profil.
 - Günlük ödül, ürün/soyluluk satın alma, elması jetona çevirme.
+- Canlı sesli odalar: 8/12 koltuk, şifre, admin, hediye, şans paketi.
+- Agora ses (mobil) ve gürültü engelleme.
 - Veritabanı canlı Supabase projesine uygulanmıştır.
 
-Sesli odalar 3. aşamada. Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).
+Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).
 
 ## Bilgisayarında olması gereken
 
@@ -71,8 +73,9 @@ AGORA_APP_ID=
 5. `20261211120400_functions.sql`
 6. `20261211120500_rls.sql`
 7. `20261211120600_seed.sql`
+8. `20261211120700_room_moderation.sql`
 
-Son dosya çay, gül, baklava gibi hediyeleri, bir altın baloncuğu, Şövalye ve Kont kademelerini ve 7 günlük ödülü ekler.
+7. dosya çay, gül, baklava gibi hediyeleri, bir altın baloncuğu, Şövalye ve Kont kademelerini ve 7 günlük ödülü ekler. 8. dosya oda atma, susturma, yasak ve odayı kapatma fonksiyonlarını ekler.
 
 Bilgisayarında Supabase komut aracı varsa, aynı iş `supabase link` ardından `supabase db push` ile de olur. Araç ayarı `supabase/config.toml` içindedir.
 

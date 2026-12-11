@@ -1,0 +1,806 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
+import 'package:hadikonus/l10n/generated/app_localizations.dart';
+
+class RoomScreen extends ConsumerStatefulWidget {
+  const RoomScreen({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  ConsumerState<RoomScreen> createState() => _RoomScreenState();
+}
+
+class _RoomScreenState extends ConsumerState<RoomScreen> {
+  final _chatController = TextEditingController();
+
+  @override
+  void dispose() {
+    _chatController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _leave() async {
+    final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
+    try {
+      await controller.leave();
+    } on Object {
+      // Ayrılma hatası olsa bile geri dön.
+    }
+    if (mounted) {
+      context.pop();
+    }
+  }
+
+  Future<void> _showGiftSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    final gifts = ref.read(giftCatalogProvider).value ?? const [];
+    final me = ref.read(authUserProvider)?.id;
+    final receivers = session.members
+        .where((member) => member.userId != me)
+        .toList();
+    if (gifts.isEmpty) {
+      return;
+    }
+    if (receivers.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.noGiftReceiver)));
+      }
+      return;
+    }
+
+    GiftCatalogItem selectedGift = gifts.first;
+    RoomMember selectedReceiver = receivers.first;
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModal) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                20 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.sendGiftTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedReceiver.userId,
+                    decoration: InputDecoration(labelText: l10n.receiverLabel),
+                    items: [
+                      for (final member in receivers)
+                        DropdownMenuItem(
+                          value: member.userId,
+                          child: Text(member.displayName ?? member.userId),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      final match = receivers.firstWhere(
+                        (member) => member.userId == value,
+                      );
+                      setModal(() => selectedReceiver = match);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 140,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: gifts.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final gift = gifts[index];
+                        final selected = gift.id == selectedGift.id;
+                        return InkWell(
+                          onTap: () => setModal(() => selectedGift = gift),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            width: 110,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.coral
+                                    : Theme.of(context).dividerColor,
+                                width: selected ? 2 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  gift.isFullscreen
+                                      ? Icons.auto_awesome
+                                      : Icons.card_giftcard,
+                                ),
+                                const Spacer(),
+                                Text(
+                                  gift.nameTr,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text('${gift.coinPrice}'),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(l10n.sendGiftAction),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    try {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .sendGift(gift: selectedGift, receiverId: selectedReceiver.userId);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyRoomError(error))));
+      }
+    }
+  }
+
+  Future<void> _showPacketSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final coinsController = TextEditingController(text: '100');
+    final countController = TextEditingController(text: '5');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.luckyPacketTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: coinsController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.packetCoinsLabel),
+              ),
+              TextField(
+                controller: countController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.packetCountLabel),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.sendPacketAction),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true || !mounted) {
+      coinsController.dispose();
+      countController.dispose();
+      return;
+    }
+    final coins = int.tryParse(coinsController.text) ?? 0;
+    final count = int.tryParse(countController.text) ?? 0;
+    coinsController.dispose();
+    countController.dispose();
+    try {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .createPacket(totalCoins: coins, totalCount: count);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyRoomError(error))));
+      }
+    }
+  }
+
+  Future<void> _showAdminSheet() async {
+    final l10n = AppLocalizations.of(context);
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    final me = ref.read(authUserProvider)?.id;
+    final myRole = session.memberFor(me);
+    if (myRole == null || !myRole.isStaff) {
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                title: Text(l10n.membersTitle),
+                subtitle: Text('${session.members.length}'),
+              ),
+              for (final member in session.members)
+                ListTile(
+                  title: Text(member.displayName ?? member.userId),
+                  subtitle: Text(_roleLabel(l10n, member.role)),
+                  trailing: member.userId == me
+                      ? null
+                      : PopupMenuButton<String>(
+                          onSelected: (value) async {
+                            final controller = ref.read(
+                              roomSessionProvider(widget.roomId).notifier,
+                            );
+                            try {
+                              switch (value) {
+                                case 'admin':
+                                  await controller.setRole(
+                                    userId: member.userId,
+                                    role: 'room_admin',
+                                  );
+                                case 'member':
+                                  await controller.setRole(
+                                    userId: member.userId,
+                                    role: 'member',
+                                  );
+                                case 'mute':
+                                  await controller.muteMember(
+                                    member.userId,
+                                    !member.isMuted,
+                                  );
+                                case 'kick':
+                                  await controller.kick(member.userId);
+                                case 'ban':
+                                  await controller.ban(member.userId);
+                              }
+                            } on Object catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(friendlyRoomError(error)),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            if (myRole.isOwner)
+                              PopupMenuItem(
+                                value: 'admin',
+                                child: Text(l10n.makeAdmin),
+                              ),
+                            if (myRole.isOwner)
+                              PopupMenuItem(
+                                value: 'member',
+                                child: Text(l10n.makeMember),
+                              ),
+                            PopupMenuItem(
+                              value: 'mute',
+                              child: Text(
+                                member.isMuted ? l10n.unmuteAction : l10n.muteAction,
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'kick',
+                              child: Text(l10n.kickAction),
+                            ),
+                            PopupMenuItem(
+                              value: 'ban',
+                              child: Text(l10n.banFromRoomAction),
+                            ),
+                          ],
+                        ),
+                ),
+              if (myRole.isOwner) ...[
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: Text(l10n.setRoomPassword),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _setPassword();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.lock_open),
+                  title: Text(l10n.clearRoomPassword),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await ref
+                        .read(roomSessionProvider(widget.roomId).notifier)
+                        .setLock(null);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.close),
+                  title: Text(l10n.closeRoomAction),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await ref
+                        .read(roomSessionProvider(widget.roomId).notifier)
+                        .closeRoom();
+                    if (context.mounted) {
+                      context.pop();
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _setPassword() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.setRoomPassword),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            decoration: InputDecoration(labelText: l10n.passwordLabel),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancelAction),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.saveAction),
+            ),
+          ],
+        );
+      },
+    );
+    final password = controller.text.trim();
+    controller.dispose();
+    if (ok == true && password.isNotEmpty) {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .setLock(password);
+    }
+  }
+
+  String _roleLabel(AppLocalizations l10n, String role) {
+    switch (role) {
+      case 'owner':
+        return l10n.roleOwner;
+      case 'room_admin':
+        return l10n.roleAdmin;
+      default:
+        return l10n.roleMember;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final session = ref.watch(roomSessionProvider(widget.roomId));
+    final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
+    final me = ref.watch(authUserProvider)?.id;
+    final myMember = session.memberFor(me);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF2A1520), Color(0xFF161116), Color(0xFF0E1A18)],
+          ),
+        ),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => unawaited(_leave()),
+                          icon: const Icon(Icons.arrow_back),
+                          color: Colors.white,
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                session.room?.title ?? l10n.roomTitleFallback,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              Text(
+                                session.voiceJoined
+                                    ? (session.voiceBroadcasting
+                                          ? l10n.voiceOnMic
+                                          : l10n.voiceListening)
+                                    : l10n.voiceOffline,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.nightTeal),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () =>
+                              unawaited(controller.toggleLocalMute()),
+                          icon: Icon(
+                            session.localMuted ? Icons.mic_off : Icons.mic,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (myMember?.isStaff == true)
+                          IconButton(
+                            onPressed: () => unawaited(_showAdminSheet()),
+                            icon: const Icon(
+                              Icons.admin_panel_settings_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (session.room?.announcement.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        session.room!.announcement,
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  if (session.error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        session.error!,
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    ),
+                  Expanded(
+                    flex: 5,
+                    child: session.loading && session.seats.isEmpty
+                        ? const Center(child: CircularProgressIndicator())
+                        : GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 4,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  childAspectRatio: 0.78,
+                                ),
+                            itemCount: session.seats.length,
+                            itemBuilder: (context, index) {
+                              final seat = session.seats[index];
+                              return _SeatTile(
+                                seat: seat,
+                                isMine: seat.userId == me,
+                                canModerate: myMember?.isStaff == true,
+                                onTap: () async {
+                                  try {
+                                    if (seat.userId == me) {
+                                      await controller.leaveSeat();
+                                    } else if (seat.isEmpty && !seat.isLocked) {
+                                      await controller.takeSeat(seat.seatIndex);
+                                    } else if (myMember?.isStaff == true) {
+                                      await controller.setSeatState(
+                                        seatIndex: seat.seatIndex,
+                                        locked: !seat.isLocked,
+                                        muted: seat.isMuted,
+                                        clear: seat.userId != null,
+                                      );
+                                    }
+                                  } on Object catch (error) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            friendlyRoomError(error),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                  if (session.packets.isNotEmpty)
+                    SizedBox(
+                      height: 56,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: session.packets.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final packet = session.packets[index];
+                          return ActionChip(
+                            avatar: const Icon(Icons.redeem),
+                            label: Text(
+                              l10n.claimPacketChip(packet.remainingCount),
+                            ),
+                            onPressed: () async {
+                              try {
+                                final amount = await controller.claimPacket(
+                                  packet.id,
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        l10n.packetClaimSuccess(amount),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              } on Object catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(friendlyRoomError(error)),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  Expanded(
+                    flex: 4,
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: ListView.builder(
+                        itemCount: session.messages.length,
+                        itemBuilder: (context, index) {
+                          final message = session.messages[index];
+                          final name =
+                              message.senderName ??
+                              (message.isSystem ? l10n.systemLabel : '…');
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '$name · ',
+                                    style: TextStyle(
+                                      color: message.isGift
+                                          ? AppColors.nightGold
+                                          : AppColors.nightTeal,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: message.body,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: Row(
+                      children: [
+                        IconButton.filledTonal(
+                          onPressed: () => unawaited(_showGiftSheet()),
+                          icon: const Icon(Icons.card_giftcard),
+                        ),
+                        IconButton.filledTonal(
+                          onPressed: () => unawaited(_showPacketSheet()),
+                          icon: const Icon(Icons.redeem),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _chatController,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: l10n.roomChatHint,
+                              hintStyle: const TextStyle(color: Colors.white54),
+                              filled: true,
+                              fillColor: Colors.white10,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(24),
+                                borderSide: BorderSide.none,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                            ),
+                            onSubmitted: (value) async {
+                              _chatController.clear();
+                              try {
+                                await controller.sendChat(value);
+                              } on Object catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(friendlyRoomError(error)),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: () async {
+                            final value = _chatController.text;
+                            _chatController.clear();
+                            try {
+                              await controller.sendChat(value);
+                            } on Object catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(friendlyRoomError(error)),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.send),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (session.giftBurst != null)
+                GiftBurstOverlay(
+                  gift: session.giftBurst!,
+                  onDone: controller.clearGiftBurst,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SeatTile extends StatelessWidget {
+  const _SeatTile({
+    required this.seat,
+    required this.isMine,
+    required this.canModerate,
+    required this.onTap,
+  });
+
+  final MicSeat seat;
+  final bool isMine;
+  final bool canModerate;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = !seat.isEmpty;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: filled
+              ? AppColors.coral.withValues(alpha: 0.28)
+              : Colors.white.withValues(alpha: 0.06),
+          border: Border.all(
+            color: isMine
+                ? AppColors.nightGold
+                : seat.isLocked
+                ? Colors.white24
+                : Colors.white12,
+            width: isMine ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: filled ? AppColors.coral : Colors.white24,
+              child: Icon(
+                seat.isLocked
+                    ? Icons.lock
+                    : filled
+                    ? Icons.person
+                    : Icons.mic_none,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              filled
+                  ? (seat.displayName ?? '#${seat.seatIndex + 1}')
+                  : '#${seat.seatIndex + 1}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
+            if (seat.isMuted)
+              const Icon(Icons.volume_off, size: 14, color: Colors.white70),
+            if (canModerate && filled)
+              const Icon(Icons.more_horiz, size: 14, color: Colors.white54),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -8,6 +8,9 @@ abstract final class AppRoutes {
   static const profile = '/app/profile';
   static const settings = '/settings';
   static const editProfile = '/app/profile/edit';
+  static const room = '/room/:roomId';
 
   static const appPrefix = '/app';
+
+  static String roomPath(String roomId) => '/room/$roomId';
 }
