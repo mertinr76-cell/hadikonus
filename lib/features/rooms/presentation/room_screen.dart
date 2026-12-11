@@ -12,6 +12,7 @@ import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
@@ -65,116 +66,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       return;
     }
 
-    GiftCatalogItem selectedGift = gifts.first;
-    RoomMember selectedReceiver = receivers.first;
-
-    final confirmed = await showModalBottomSheet<bool>(
+    final picked = await GiftPanelSheet.show(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModal) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                20 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.sendGiftTitle,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedReceiver.userId,
-                    decoration: InputDecoration(labelText: l10n.receiverLabel),
-                    items: [
-                      for (final member in receivers)
-                        DropdownMenuItem(
-                          value: member.userId,
-                          child: Text(member.displayName ?? member.userId),
-                        ),
-                    ],
-                    onChanged: (value) {
-                      final match = receivers.firstWhere(
-                        (member) => member.userId == value,
-                      );
-                      setModal(() => selectedReceiver = match);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 140,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: gifts.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemBuilder: (context, index) {
-                        final gift = gifts[index];
-                        final selected = gift.id == selectedGift.id;
-                        return InkWell(
-                          onTap: () => setModal(() => selectedGift = gift),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            width: 110,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: selected
-                                    ? AppColors.coral
-                                    : Theme.of(context).dividerColor,
-                                width: selected ? 2 : 1,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  gift.isFullscreen
-                                      ? Icons.auto_awesome
-                                      : Icons.card_giftcard,
-                                ),
-                                const Spacer(),
-                                Text(
-                                  gift.nameTr,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text('${gift.coinPrice}'),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(l10n.sendGiftAction),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      gifts: gifts,
+      receivers: receivers,
+      initialReceiver: receivers.first,
     );
-
-    if (confirmed != true || !mounted) {
+    if (picked == null || !mounted) {
       return;
     }
     try {
       await ref
           .read(roomSessionProvider(widget.roomId).notifier)
-          .sendGift(gift: selectedGift, receiverId: selectedReceiver.userId);
+          .sendGift(gift: picked.gift, receiverId: picked.receiver.userId);
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -562,36 +466,90 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
                     child: Row(
                       children: [
                         IconButton(
                           onPressed: () => unawaited(_leave()),
-                          icon: const Icon(Icons.arrow_back),
+                          icon: const Icon(Icons.power_settings_new),
                           color: Colors.white,
                         ),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                session.room?.title ?? l10n.roomTitleFallback,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: AppColors.gold.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        AppColors.coral,
+                                        AppColors.gold,
+                                      ],
                                     ),
-                              ),
-                              Text(
-                                session.voiceJoined
-                                    ? (session.voiceBroadcasting
-                                          ? l10n.voiceOnMic
-                                          : l10n.voiceListening)
-                                    : l10n.voiceOffline,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: AppColors.nightTeal),
-                              ),
-                            ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.graphic_eq,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        session.room?.title ??
+                                            l10n.roomTitleFallback,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      Text(
+                                        session.voiceJoined
+                                            ? (session.voiceBroadcasting
+                                                  ? l10n.voiceOnMic
+                                                  : l10n.voiceListening)
+                                            : l10n.voiceOffline,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: AppColors.nightTeal,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: Colors.black45,
+                          child: Text(
+                            '${session.members.length}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         IconButton(
@@ -1117,11 +1075,15 @@ class _SeatTile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             filled
-                ? (seat.displayName ?? '#${seat.seatIndex + 1}')
-                : '#${seat.seatIndex + 1}',
+                ? (seat.displayName ?? 'NO. ${seat.seatIndex + 1}')
+                : 'NO. ${seat.seatIndex + 1}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 11),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           if (seat.isMuted)
             const Icon(Icons.volume_off, size: 12, color: Colors.white70),
