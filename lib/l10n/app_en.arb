@@ -227,5 +227,10 @@
   "saveAction": "Save",
   "signOut": "Sign out",
   "levelLabel": "Level",
-  "luckyIdLabel": "Lucky ID"
+  "luckyIdLabel": "Lucky ID",
+  "coverPhotoLabel": "Cover photo",
+  "avatarPhotoLabel": "Profile photo",
+  "changeCoverPhoto": "Choose cover",
+  "changeAvatarPhoto": "Choose profile photo",
+  "profileIdHelp": "Numeric ID is public. A lucky short ID shows as a colored badge when set."
 }

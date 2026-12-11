@@ -227,5 +227,10 @@
   "saveAction": "Kaydet",
   "signOut": "Çıkış yap",
   "levelLabel": "Seviye",
-  "luckyIdLabel": "Özel numara"
+  "luckyIdLabel": "Özel numara",
+  "coverPhotoLabel": "Kapak fotoğrafı",
+  "avatarPhotoLabel": "Profil fotoğrafı",
+  "changeCoverPhoto": "Kapak seç",
+  "changeAvatarPhoto": "Profil fotoğrafı seç",
+  "profileIdHelp": "Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür."
 }

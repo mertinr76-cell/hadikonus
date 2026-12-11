@@ -5,8 +5,10 @@ class UserProfile {
     required this.level,
     required this.xp,
     required this.role,
+    required this.publicId,
     this.username,
     this.avatarUrl,
+    this.coverUrl,
     this.bio = '',
     this.luckyId,
     this.activeBubbleId,
@@ -15,9 +17,11 @@ class UserProfile {
   });
 
   final String id;
+  final int publicId;
   final String? username;
   final String displayName;
   final String? avatarUrl;
+  final String? coverUrl;
   final String bio;
   final int level;
   final int xp;
@@ -28,13 +32,16 @@ class UserProfile {
   final String? activeEntranceId;
 
   bool get isSuperAdmin => role == 'super_admin';
+  bool get hasLuckyId => luckyId != null && luckyId!.trim().isNotEmpty;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
       id: json['id'] as String,
+      publicId: (json['public_id'] as num?)?.toInt() ?? 0,
       username: json['username'] as String?,
       displayName: (json['display_name'] as String?) ?? 'Üye',
       avatarUrl: json['avatar_url'] as String?,
+      coverUrl: json['cover_url'] as String?,
       bio: (json['bio'] as String?) ?? '',
       level: (json['level'] as num?)?.toInt() ?? 1,
       xp: (json['xp'] as num?)?.toInt() ?? 0,
