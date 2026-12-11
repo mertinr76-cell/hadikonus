@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class ShellScreen extends StatelessWidget {
@@ -23,6 +24,8 @@ class ShellScreen extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _goBranch,
+        backgroundColor: AppColors.nightPanel,
+        indicatorColor: AppColors.coral.withValues(alpha: 0.28),
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),

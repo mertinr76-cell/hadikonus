@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Oda arka plan anahtarları ve renkleri.
+import 'package:hadikonus/core/theme/app_colors.dart';
+
+/// Oda arka plan anahtarları — Falla tarzı koyu salon paletleri.
 class RoomLook {
   const RoomLook._();
 
@@ -9,14 +11,18 @@ class RoomLook {
   static List<Color> colorsFor(String? key) {
     switch (key) {
       case 'shore':
-        return const [Color(0xFF0B3D4A), Color(0xFF145A63), Color(0xFF1B2E2A)];
+        return const [Color(0xFF071820), Color(0xFF0E3038), Color(0xFF0A1412)];
       case 'neon':
-        return const [Color(0xFF1A0B2E), Color(0xFF2A1550), Color(0xFF0E1A28)];
+        return const [Color(0xFF14081F), Color(0xFF2A0F3D), Color(0xFF0A1018)];
       case 'rose':
-        return const [Color(0xFF3A1424), Color(0xFF5A1E34), Color(0xFF1A1218)];
+        return const [Color(0xFF2A0A14), Color(0xFF4A1424), Color(0xFF12080C)];
       case 'night':
       default:
-        return const [Color(0xFF2A1520), Color(0xFF161116), Color(0xFF0E1A18)];
+        return const [
+          AppColors.night,
+          AppColors.nightPanel,
+          Color(0xFF12080A),
+        ];
     }
   }
 

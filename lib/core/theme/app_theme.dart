@@ -9,7 +9,7 @@ abstract final class AppTheme {
       brightness: Brightness.light,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       primary: AppColors.coral,
-      secondary: AppColors.gold,
+      secondary: AppColors.goldDeep,
       tertiary: AppColors.teal,
       surface: AppColors.paper,
     ),
@@ -24,6 +24,7 @@ abstract final class AppTheme {
       secondary: AppColors.nightGold,
       tertiary: AppColors.nightTeal,
       surface: AppColors.night,
+      surfaceContainerHigh: AppColors.nightPanel,
     ),
   );
 
@@ -49,10 +50,28 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: AppColors.coral,
+          foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(52),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: AppColors.gold.withValues(alpha: 0.35),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppColors.gold, width: 1.4),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
