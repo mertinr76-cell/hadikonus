@@ -232,5 +232,18 @@
   "avatarPhotoLabel": "Profile photo",
   "changeCoverPhoto": "Choose cover",
   "changeAvatarPhoto": "Choose profile photo",
-  "profileIdHelp": "Numeric ID is public. A lucky short ID shows as a colored badge when set."
+  "profileIdHelp": "Numeric ID is public. A lucky short ID shows as a colored badge when set.",
+  "partyFab": "+ PARTY",
+  "popularRoomsTab": "Popular",
+  "homeAnnounceBanner": "Hi {name} · join rooms, send gifts, climb the ranks",
+  "@homeAnnounceBanner": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "lockedRoomTag": "Locked",
+  "hubShop": "Shop",
+  "hubNoble": "Noble",
+  "hubLevel": "Level",
+  "hubFamily": "Family"
 }

@@ -232,5 +232,18 @@
   "avatarPhotoLabel": "Profil fotoğrafı",
   "changeCoverPhoto": "Kapak seç",
   "changeAvatarPhoto": "Profil fotoğrafı seç",
-  "profileIdHelp": "Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür."
+  "profileIdHelp": "Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür.",
+  "partyFab": "+ PARTİ",
+  "popularRoomsTab": "Popüler",
+  "homeAnnounceBanner": "Merhaba {name} · odalara katıl, hediye gönder, zirveye çık",
+  "@homeAnnounceBanner": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "lockedRoomTag": "Kilitli",
+  "hubShop": "Mağaza",
+  "hubNoble": "Noble",
+  "hubLevel": "Seviye",
+  "hubFamily": "Aile"
 }

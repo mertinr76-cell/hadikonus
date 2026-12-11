@@ -1174,6 +1174,54 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür.'**
   String get profileIdHelp;
+
+  /// No description provided for @partyFab.
+  ///
+  /// In tr, this message translates to:
+  /// **'+ PARTİ'**
+  String get partyFab;
+
+  /// No description provided for @popularRoomsTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Popüler'**
+  String get popularRoomsTab;
+
+  /// No description provided for @homeAnnounceBanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Merhaba {name} · odalara katıl, hediye gönder, zirveye çık'**
+  String homeAnnounceBanner(String name);
+
+  /// No description provided for @lockedRoomTag.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kilitli'**
+  String get lockedRoomTag;
+
+  /// No description provided for @hubShop.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza'**
+  String get hubShop;
+
+  /// No description provided for @hubNoble.
+  ///
+  /// In tr, this message translates to:
+  /// **'Noble'**
+  String get hubNoble;
+
+  /// No description provided for @hubLevel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye'**
+  String get hubLevel;
+
+  /// No description provided for @hubFamily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile'**
+  String get hubFamily;
 }
 
 class _AppLocalizationsDelegate
