@@ -1,0 +1,23 @@
+{
+  "@@locale": "tr",
+  "appName": "HadiKonuş",
+  "@appName": {"description": "Kısa uygulama adı"},
+  "appTagline": "Sesli Sohbet",
+  "@appTagline": {"description": "Açılış alt yazısı"},
+  "splashLoading": "Hazırlanıyor",
+  "homeTitle": "Ana sayfa",
+  "homeWelcome": "Hoş geldin",
+  "homeBody": "Canlı odalar birazdan açılacak. Şimdilik görünümü ayarlardan değiştirebilirsin.",
+  "openSettings": "Görünüm ayarları",
+  "settingsTitle": "Ayarlar",
+  "themeTitle": "Görünüm",
+  "themeHelp": "Seçimin bu telefonda hatırlanır.",
+  "themeSystem": "Sistem",
+  "themeLight": "Gündüz",
+  "themeDark": "Gece",
+  "serverReady": "Sunucu ayarları hazır.",
+  "serverMissing": "Sunucu henüz bağlanmadı. Bağlamak için proje notundaki adımları izle.",
+  "serverFailed": "Sunucu ayarları var ama bağlantı kurulamadı. Adresi ve anahtarı kontrol et.",
+  "voiceWaiting": "Sesli oda sıradaki aşamada açılacak.",
+  "voiceReady": "Ses anahtarı hazır. Odalar sıradaki aşamada açılacak."
+}

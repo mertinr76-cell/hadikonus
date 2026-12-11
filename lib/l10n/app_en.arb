@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "appName": "HadiKonuş",
+  "appTagline": "Voice Chat",
+  "splashLoading": "Getting ready",
+  "homeTitle": "Home",
+  "homeWelcome": "Welcome",
+  "homeBody": "Live rooms are coming next. For now, you can change the look from settings.",
+  "openSettings": "Appearance settings",
+  "settingsTitle": "Settings",
+  "themeTitle": "Appearance",
+  "themeHelp": "This choice is remembered on this phone.",
+  "themeSystem": "System",
+  "themeLight": "Day",
+  "themeDark": "Night",
+  "serverReady": "Server settings are ready.",
+  "serverMissing": "The server is not connected yet. Follow the steps in the project notes.",
+  "serverFailed": "Server settings exist, but the connection failed. Check the address and key.",
+  "voiceWaiting": "Voice rooms open in the next stage.",
+  "voiceReady": "The voice key is ready. Rooms open in the next stage."
+}
