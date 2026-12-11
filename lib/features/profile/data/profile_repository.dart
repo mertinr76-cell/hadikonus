@@ -70,12 +70,14 @@ class ProfileRepository {
     required String userId,
     required Uint8List bytes,
     required String ext,
+    String? mimeType,
   }) {
     return _uploadPublic(
       bucket: 'avatars',
       userId: userId,
       bytes: bytes,
       ext: ext,
+      mimeType: mimeType,
       prefix: 'avatar',
     );
   }
@@ -84,12 +86,14 @@ class ProfileRepository {
     required String userId,
     required Uint8List bytes,
     required String ext,
+    String? mimeType,
   }) {
     return _uploadPublic(
       bucket: 'covers',
       userId: userId,
       bytes: bytes,
       ext: ext,
+      mimeType: mimeType,
       prefix: 'cover',
     );
   }
@@ -100,19 +104,95 @@ class ProfileRepository {
     required Uint8List bytes,
     required String ext,
     required String prefix,
+    String? mimeType,
   }) async {
-    final cleanExt = ext.replaceAll('.', '').toLowerCase();
+    final session = _client.auth.currentSession;
+    if (session == null) {
+      throw StateError('Oturum yok. Tekrar giriş yap.');
+    }
+    final cleanExt = _normalizeExt(ext, mimeType);
     final path =
         '$userId/$prefix-${DateTime.now().millisecondsSinceEpoch}.$cleanExt';
-    await _client.storage.from(bucket).uploadBinary(
-      path,
-      bytes,
-      fileOptions: FileOptions(
-        upsert: true,
-        contentType: 'image/$cleanExt',
-      ),
-    );
-    return _client.storage.from(bucket).getPublicUrl(path);
+    final contentType = _contentType(cleanExt, mimeType);
+    try {
+      await _client.storage.from(bucket).uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(
+          upsert: true,
+          contentType: contentType,
+        ),
+      );
+    } on StorageException catch (error) {
+      throw StateError(_friendlyStorage(error));
+    }
+    final publicUrl = _client.storage.from(bucket).getPublicUrl(path);
+    // Cache bust so UI refreshes immediately.
+    return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  static String _normalizeExt(String ext, String? mimeType) {
+    var clean = ext.replaceAll('.', '').toLowerCase().trim();
+    if (clean.isEmpty || clean.length > 5 || clean.contains(' ')) {
+      clean = _extFromMime(mimeType) ?? 'jpg';
+    }
+    if (clean == 'jpeg') {
+      return 'jpg';
+    }
+    if (clean == 'heic' || clean == 'heif') {
+      return 'jpg';
+    }
+    return clean;
+  }
+
+  static String? _extFromMime(String? mime) {
+    switch (mime?.toLowerCase()) {
+      case 'image/jpeg':
+      case 'image/jpg':
+        return 'jpg';
+      case 'image/png':
+        return 'png';
+      case 'image/webp':
+        return 'webp';
+      case 'image/gif':
+        return 'gif';
+      default:
+        return null;
+    }
+  }
+
+  static String _contentType(String ext, String? mimeType) {
+    if (mimeType != null &&
+        mimeType.startsWith('image/') &&
+        mimeType != 'image/jpg') {
+      return mimeType;
+    }
+    switch (ext) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      case 'jpg':
+      case 'jpeg':
+      default:
+        return 'image/jpeg';
+    }
+  }
+
+  static String _friendlyStorage(StorageException error) {
+    final msg = error.message.toLowerCase();
+    if (msg.contains('row-level security') || msg.contains('policy')) {
+      return 'Fotoğraf yükleme izni yok. Çıkış yapıp tekrar giriş dene.';
+    }
+    if (msg.contains('bucket') && msg.contains('not found')) {
+      return 'Depolama kovası eksik. Yöneticiye bildir.';
+    }
+    if (msg.contains('payload') || msg.contains('too large')) {
+      return 'Dosya çok büyük. Daha küçük bir fotoğraf dene.';
+    }
+    return 'Yükleme başarısız: ${error.message}';
   }
 }
 

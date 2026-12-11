@@ -27,6 +27,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _bio;
   var _ready = false;
   var _busy = false;
+  String? _status;
   String? _avatarUrl;
   String? _coverUrl;
   int _publicId = 0;
@@ -63,85 +64,127 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _pickAvatar() async {
     final file = await _picker.pickImage(
       source: ImageSource.gallery,
-      maxWidth: 1024,
-      imageQuality: 85,
+      maxWidth: 1280,
+      imageQuality: 88,
     );
     if (file == null) {
       return;
     }
     final bytes = await file.readAsBytes();
-    setState(() => _avatarPreview = bytes);
-    await _uploadAvatar(bytes, file.name);
+    if (bytes.isEmpty) {
+      _toast('Dosya okunamadı');
+      return;
+    }
+    setState(() {
+      _avatarPreview = bytes;
+      _status = 'Profil fotoğrafı yükleniyor…';
+    });
+    await _uploadAndPersist(
+      kind: _MediaKind.avatar,
+      bytes: bytes,
+      name: file.name,
+      mimeType: file.mimeType,
+    );
   }
 
   Future<void> _pickCover() async {
     final file = await _picker.pickImage(
       source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
+      maxWidth: 1920,
+      imageQuality: 88,
     );
     if (file == null) {
       return;
     }
     final bytes = await file.readAsBytes();
-    setState(() => _coverPreview = bytes);
-    await _uploadCover(bytes, file.name);
+    if (bytes.isEmpty) {
+      _toast('Dosya okunamadı');
+      return;
+    }
+    setState(() {
+      _coverPreview = bytes;
+      _status = 'Kapak fotoğrafı yükleniyor…';
+    });
+    await _uploadAndPersist(
+      kind: _MediaKind.cover,
+      bytes: bytes,
+      name: file.name,
+      mimeType: file.mimeType,
+    );
   }
 
-  String _extOf(String name) {
+  String _extOf(String name, String? mime) {
     final parts = name.split('.');
-    if (parts.length < 2) {
-      return 'jpg';
+    if (parts.length >= 2) {
+      final ext = parts.last.toLowerCase();
+      if (ext.isNotEmpty && ext.length <= 5) {
+        return ext;
+      }
     }
-    return parts.last.toLowerCase();
+    if (mime == 'image/png') {
+      return 'png';
+    }
+    if (mime == 'image/webp') {
+      return 'webp';
+    }
+    return 'jpg';
   }
 
-  Future<void> _uploadAvatar(Uint8List bytes, String name) async {
+  Future<void> _uploadAndPersist({
+    required _MediaKind kind,
+    required Uint8List bytes,
+    required String name,
+    String? mimeType,
+  }) async {
     final user = ref.read(authUserProvider);
     final repo = ref.read(profileRepositoryProvider);
     if (user == null || repo == null) {
+      _toast('Oturum bulunamadı. Tekrar giriş yap.');
       return;
     }
     setState(() => _busy = true);
     try {
-      final url = await repo.uploadAvatar(
-        userId: user.id,
-        bytes: bytes,
-        ext: _extOf(name),
-      );
-      setState(() => _avatarUrl = url);
-    } on Object catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
+      final ext = _extOf(name, mimeType);
+      final url = kind == _MediaKind.avatar
+          ? await repo.uploadAvatar(
+              userId: user.id,
+              bytes: bytes,
+              ext: ext,
+              mimeType: mimeType,
+            )
+          : await repo.uploadCover(
+              userId: user.id,
+              bytes: bytes,
+              ext: ext,
+              mimeType: mimeType,
+            );
 
-  Future<void> _uploadCover(Uint8List bytes, String name) async {
-    final user = ref.read(authUserProvider);
-    final repo = ref.read(profileRepositoryProvider);
-    if (user == null || repo == null) {
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      final url = await repo.uploadCover(
+      if (kind == _MediaKind.avatar) {
+        _avatarUrl = url;
+      } else {
+        _coverUrl = url;
+      }
+
+      // Upload sonrası hemen profile yaz — “Kaydet” unutulmasın.
+      await repo.updateProfile(
         userId: user.id,
-        bytes: bytes,
-        ext: _extOf(name),
+        displayName: _name.text.trim().isEmpty ? 'Üye' : _name.text,
+        username: _username.text,
+        bio: _bio.text,
+        avatarUrl: _avatarUrl,
+        coverUrl: _coverUrl,
       );
-      setState(() => _coverUrl = url);
+      ref.invalidate(myProfileProvider);
+      if (mounted) {
+        setState(() => _status = kind == _MediaKind.avatar
+            ? 'Profil fotoğrafı kaydedildi'
+            : 'Kapak fotoğrafı kaydedildi');
+        _toast(_status!);
+      }
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        setState(() => _status = null);
+        _toast('$error');
       }
     } finally {
       if (mounted) {
@@ -175,15 +218,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
     } on Object catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        _toast('$error');
       }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
       }
     }
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -204,22 +249,37 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       );
     }
 
+    final ImageProvider? avatarImage = _avatarPreview != null
+        ? MemoryImage(_avatarPreview!)
+        : (_avatarUrl != null && _avatarUrl!.isNotEmpty
+              ? NetworkImage(_avatarUrl!)
+              : null);
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.editProfile)),
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        title: Text(l10n.editProfile),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          Text(l10n.coverPhotoLabel, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.coverPhotoLabel,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 8),
           InkWell(
             onTap: _busy ? null : () => unawaited(_pickCover()),
             borderRadius: BorderRadius.circular(18),
             child: Ink(
-              height: 140,
+              height: 150,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                color: AppColors.nightChip.withValues(alpha: 0.12),
-                border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
+                color: const Color(0xFFE8EAF0),
+                border: Border.all(color: AppColors.teal.withValues(alpha: 0.45)),
                 image: _coverPreview != null
                     ? DecorationImage(
                         image: MemoryImage(_coverPreview!),
@@ -232,40 +292,108 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             )
                           : null),
               ),
-              child: Center(
-                child: Text(
-                  l10n.changeCoverPhoto,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: Colors.black.withValues(alpha: 0.25),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.photo_camera, color: Colors.white, size: 28),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.changeCoverPhoto,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Text(l10n.avatarPhotoLabel, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
+          Text(
+            l10n.avatarPhotoLabel,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: AppColors.nightChip,
-                backgroundImage: _avatarPreview != null
-                    ? MemoryImage(_avatarPreview!)
-                    : (_avatarUrl != null && _avatarUrl!.isNotEmpty
-                          ? NetworkImage(_avatarUrl!)
-                          : null),
-                child: (_avatarPreview == null &&
-                        (_avatarUrl == null || _avatarUrl!.isEmpty))
-                    ? const Icon(Icons.person, size: 36)
-                    : null,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 44,
+                    backgroundColor: AppColors.teal.withValues(alpha: 0.2),
+                    backgroundImage: avatarImage,
+                    child: avatarImage == null
+                        ? const Icon(Icons.person, size: 40)
+                        : null,
+                  ),
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: Material(
+                      color: AppColors.coral,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _busy ? null : () => unawaited(_pickAvatar()),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.camera_alt,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 16),
-              FilledButton.tonal(
-                onPressed: _busy ? null : () => unawaited(_pickAvatar()),
-                child: Text(l10n.changeAvatarPhoto),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _busy ? null : () => unawaited(_pickAvatar()),
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text(l10n.changeAvatarPhoto),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Galeriden seç · yüklenince otomatik kaydedilir',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          if (_busy || _status != null) ...[
+            const SizedBox(height: 12),
+            if (_busy) const LinearProgressIndicator(),
+            if (_status != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _status!,
+                  style: const TextStyle(
+                    color: AppColors.tealDeep,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 14),
           UserIdBadges(publicId: _publicId, luckyId: _luckyId),
           const SizedBox(height: 4),
           Text(
@@ -317,3 +445,5 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
   }
 }
+
+enum _MediaKind { avatar, cover }
