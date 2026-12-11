@@ -1,4 +1,4 @@
-/// Sosyal duvar. Ekranlar 4. aşamada gelir.
+/// Özel mesaj, sosyal duvar, aile ve CP.
 abstract final class SocialFeature {
   static const phase = 4;
 }

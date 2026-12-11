@@ -12,6 +12,8 @@ import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart
 import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
 import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
+import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
+import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
 import 'package:hadikonus/features/wallet/presentation/wallet_screen.dart';
 
@@ -67,6 +69,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return RoomScreen(roomId: roomId);
         },
       ),
+      GoRoute(
+        path: AppRoutes.dm,
+        builder: (context, state) {
+          final userId = state.pathParameters['userId']!;
+          return DmThreadScreen(otherUserId: userId);
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return ShellScreen(navigationShell: navigationShell);
@@ -77,6 +86,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.social,
+                builder: (context, state) => const SocialHubScreen(),
               ),
             ],
           ),

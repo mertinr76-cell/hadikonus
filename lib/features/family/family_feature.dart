@@ -1,4 +1,4 @@
-/// Aile ve CP bağı. Ekranlar 4. aşamada gelir.
+/// Aile ve CP bağları. Ekranlar sosyal sekmesinde.
 abstract final class FamilyFeature {
   static const phase = 4;
 }

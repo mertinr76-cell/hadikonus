@@ -14,11 +14,11 @@ Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon 
 
 Üye e-posta ile hesap açar. Profilini düzenler. Jeton ve elmas cüzdanını görür. Mağazadan baloncuk, çerçeve, giriş efekti ve özel numara alır. Soylu olur. Her gün giriş ödülünü alır.
 
-## Aşama 3 — Sesli oda (bu aşama)
+## Aşama 3 — Sesli oda (bitti)
 
 8 veya 12 koltuklu oda. Şifre, koltuk kilidi, sessize alma, odadan atma ve oda yasağı. Oda sahibi oda admini atar. Hediye tam ekran gider. Şans paketi odada paylaşılır. Agora ile ses açılır, gürültü engelleme bu aşamada devreye girer.
 
-## Aşama 4 — Sohbet, duvar, PK, aile
+## Aşama 4 — Sohbet, duvar, PK, aile (bu aşama)
 
 Özel mesaj: yazı, resim ve ses kaydı. Satın alınan baloncuk hem özel mesajda hem odada görünür. Sosyal duvarda fotoğraf, yazı ve ses paylaşılır; beğeni, yorum ve hediye olur. Odada süreli PK ve skor çubuğu açılır. Aile kurulur. Özel hediye ile CP bağı kurulur.
 

@@ -30,6 +30,11 @@ class ShellScreen extends StatelessWidget {
             label: l10n.navHome,
           ),
           NavigationDestination(
+            icon: const Icon(Icons.forum_outlined),
+            selectedIcon: const Icon(Icons.forum_rounded),
+            label: l10n.navSocial,
+          ),
+          NavigationDestination(
             icon: const Icon(Icons.storefront_outlined),
             selectedIcon: const Icon(Icons.storefront_rounded),
             label: l10n.navMall,
