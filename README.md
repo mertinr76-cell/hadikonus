@@ -15,7 +15,8 @@
 - Web süper yönetici paneli: üye, oda, hediye/ürün, işlem günlüğü.
 - Veritabanı canlı Supabase projesine uygulanmıştır.
 
-Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).
+Yol haritası: [docs/plan.md](docs/plan.md). Tablolar: [docs/database.md](docs/database.md).  
+Görsel dil / Falla referans notu: [docs/falla_reference.md](docs/falla_reference.md).
 
 ## Bilgisayarında olması gereken
 

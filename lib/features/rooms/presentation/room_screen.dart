@@ -788,64 +788,86 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
                     child: Row(
                       children: [
-                        IconButton.filledTonal(
-                          onPressed: () => unawaited(_showGiftSheet()),
-                          icon: const Icon(Icons.card_giftcard),
+                        _RoomChromeButton(
+                          icon: Icons.card_giftcard,
+                          onTap: () => unawaited(_showGiftSheet()),
                         ),
-                        IconButton.filledTonal(
-                          onPressed: () => unawaited(_showPacketSheet()),
-                          icon: const Icon(Icons.redeem),
+                        _RoomChromeButton(
+                          icon: Icons.redeem,
+                          onTap: () => unawaited(_showPacketSheet()),
                         ),
-                        IconButton.filledTonal(
-                          onPressed: () => unawaited(
+                        _RoomChromeButton(
+                          icon: Icons.casino_outlined,
+                          onTap: () => unawaited(
                             showRoomGamesSheet(
                               context,
                               ref,
                               roomId: widget.roomId,
                             ),
                           ),
-                          icon: const Icon(Icons.casino_outlined),
                         ),
                         Expanded(
-                          child: TextField(
-                            controller: _chatController,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: l10n.roomChatHint,
-                              hintStyle: const TextStyle(color: Colors.white54),
-                              filled: true,
-                              fillColor: Colors.white10,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(24),
-                                borderSide: BorderSide.none,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(28),
+                              gradient: LinearGradient(
+                                colors: [
+                                  AppColors.amber.withValues(alpha: 0.92),
+                                  AppColors.nightChip.withValues(alpha: 0.95),
+                                ],
                               ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
+                              border: Border.all(
+                                color: AppColors.gold.withValues(alpha: 0.75),
+                                width: 1.2,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.gold.withValues(alpha: 0.18),
+                                  blurRadius: 10,
+                                ),
+                              ],
                             ),
-                            onSubmitted: (value) async {
-                              _chatController.clear();
-                              try {
-                                await controller.sendChat(value);
-                              } on Object catch (error) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(friendlyRoomError(error)),
-                                    ),
-                                  );
+                            child: TextField(
+                              controller: _chatController,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: InputDecoration(
+                                hintText: l10n.roomChatHint,
+                                hintStyle: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.55),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                              onSubmitted: (value) async {
+                                _chatController.clear();
+                                try {
+                                  await controller.sendChat(value);
+                                } on Object catch (error) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          friendlyRoomError(error),
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 }
-                              }
-                            },
+                              },
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          onPressed: () async {
+                        const SizedBox(width: 6),
+                        _RoomChromeButton(
+                          icon: Icons.send_rounded,
+                          filled: true,
+                          onTap: () async {
                             final value = _chatController.text;
                             _chatController.clear();
                             try {
@@ -860,7 +882,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               }
                             }
                           },
-                          icon: const Icon(Icons.send),
                         ),
                       ],
                     ),
@@ -972,6 +993,55 @@ class _PkBar extends StatelessWidget {
   }
 }
 
+class _RoomChromeButton extends StatelessWidget {
+  const _RoomChromeButton({
+    required this.icon,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Ink(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: filled
+                    ? const [AppColors.coral, Color(0xFF8A1020)]
+                    : const [Color(0xFF3A2418), AppColors.amber],
+              ),
+              border: Border.all(
+                color: AppColors.gold.withValues(alpha: 0.85),
+                width: 1.3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.gold.withValues(alpha: 0.22),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: Icon(icon, color: AppColors.nightGold, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SeatTile extends StatelessWidget {
   const _SeatTile({
     required this.seat,
@@ -988,55 +1058,70 @@ class _SeatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
+    final ring = isMine
+        ? AppColors.nightGold
+        : filled
+        ? AppColors.gold.withValues(alpha: 0.85)
+        : Colors.white24;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: filled
-              ? AppColors.coral.withValues(alpha: 0.28)
-              : Colors.white.withValues(alpha: 0.06),
-          border: Border.all(
-            color: isMine
-                ? AppColors.nightGold
-                : seat.isLocked
-                ? Colors.white24
-                : Colors.white12,
-            width: isMine ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: filled ? AppColors.coral : Colors.white24,
+      customBorder: const CircleBorder(),
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: 64,
+            height: 64,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: SweepGradient(
+                colors: [
+                  ring,
+                  AppColors.coral.withValues(alpha: filled ? 0.9 : 0.35),
+                  ring,
+                ],
+              ),
+              boxShadow: [
+                if (filled || isMine)
+                  BoxShadow(
+                    color: AppColors.gold.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                  ),
+              ],
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: filled ? AppColors.nightPanel : AppColors.nightChip,
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.35),
+                ),
+              ),
               child: Icon(
                 seat.isLocked
                     ? Icons.lock
                     : filled
                     ? Icons.person
                     : Icons.mic_none,
-                color: Colors.white,
+                color: seat.isMuted ? Colors.white54 : AppColors.nightGold,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              filled
-                  ? (seat.displayName ?? '#${seat.seatIndex + 1}')
-                  : '#${seat.seatIndex + 1}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
-            ),
-            if (seat.isMuted)
-              const Icon(Icons.volume_off, size: 14, color: Colors.white70),
-            if (canModerate && filled)
-              const Icon(Icons.more_horiz, size: 14, color: Colors.white54),
-          ],
-        ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            filled
+                ? (seat.displayName ?? '#${seat.seatIndex + 1}')
+                : '#${seat.seatIndex + 1}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 11),
+          ),
+          if (seat.isMuted)
+            const Icon(Icons.volume_off, size: 12, color: Colors.white70),
+          if (canModerate && filled)
+            const Icon(Icons.more_horiz, size: 12, color: Colors.white54),
+        ],
       ),
     );
   }
