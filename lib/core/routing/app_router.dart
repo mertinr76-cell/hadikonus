@@ -16,6 +16,7 @@ import 'package:hadikonus/features/games/presentation/leaderboard_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
+import 'package:hadikonus/features/social/presentation/dm_inbox_screen.dart';
 import 'package:hadikonus/features/wallet/presentation/wallet_screen.dart';
 
 final splashDelayProvider = Provider<Duration>(
@@ -81,6 +82,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.leaderboard,
         builder: (context, state) => const LeaderboardScreen(),
       ),
+      GoRoute(
+        path: '/wallet',
+        builder: (context, state) => const WalletScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return ShellScreen(navigationShell: navigationShell);
@@ -114,7 +119,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.wallet,
-                builder: (context, state) => const WalletScreen(),
+                builder: (context, state) => const DmInboxScreen(),
               ),
             ],
           ),

@@ -11,6 +11,7 @@ import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
@@ -788,47 +789,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                     child: Row(
                       children: [
-                        _RoomChromeButton(
-                          icon: Icons.card_giftcard,
-                          onTap: () => unawaited(_showGiftSheet()),
-                        ),
-                        _RoomChromeButton(
-                          icon: Icons.redeem,
-                          onTap: () => unawaited(_showPacketSheet()),
-                        ),
-                        _RoomChromeButton(
-                          icon: Icons.casino_outlined,
-                          onTap: () => unawaited(
-                            showRoomGamesSheet(
-                              context,
-                              ref,
-                              roomId: widget.roomId,
-                            ),
-                          ),
-                        ),
                         Expanded(
+                          flex: 5,
                           child: Container(
+                            height: 40,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColors.amber.withValues(alpha: 0.92),
-                                  AppColors.nightChip.withValues(alpha: 0.95),
-                                ],
-                              ),
+                              borderRadius: BorderRadius.circular(22),
+                              color: Colors.black.withValues(alpha: 0.35),
                               border: Border.all(
-                                color: AppColors.gold.withValues(alpha: 0.75),
-                                width: 1.2,
+                                color: Colors.white.withValues(alpha: 0.18),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.gold.withValues(alpha: 0.18),
-                                  blurRadius: 10,
-                                ),
-                              ],
                             ),
                             child: TextField(
                               controller: _chatController,
@@ -836,12 +809,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               decoration: InputDecoration(
                                 hintText: l10n.roomChatHint,
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.55),
+                                  color: Colors.white.withValues(alpha: 0.45),
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.chat_bubble_outline,
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  size: 18,
                                 ),
                                 border: InputBorder.none,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
+                                  vertical: 10,
                                 ),
                               ),
                               onSubmitted: (value) async {
@@ -865,29 +842,58 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                         const SizedBox(width: 6),
                         _RoomChromeButton(
-                          icon: Icons.send_rounded,
-                          filled: true,
-                          onTap: () async {
-                            final value = _chatController.text;
-                            _chatController.clear();
-                            try {
-                              await controller.sendChat(value);
-                            } on Object catch (error) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(friendlyRoomError(error)),
-                                  ),
-                                );
-                              }
-                            }
-                          },
+                          icon: Icons.casino_outlined,
+                          onTap: () => unawaited(
+                            showRoomGamesSheet(
+                              context,
+                              ref,
+                              roomId: widget.roomId,
+                            ),
+                          ),
+                        ),
+                        _RoomChromeButton(
+                          icon: Icons.redeem,
+                          onTap: () => unawaited(_showPacketSheet()),
+                        ),
+                        _RoomChromeButton(
+                          icon: Icons.more_horiz,
+                          onTap: () => unawaited(_showAdminSheet()),
+                        ),
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () => unawaited(_showGiftSheet()),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const SweepGradient(
+                                colors: [
+                                  AppColors.nightGold,
+                                  AppColors.coral,
+                                  AppColors.teal,
+                                  AppColors.nightGold,
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.coral.withValues(alpha: 0.45),
+                                  blurRadius: 14,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.card_giftcard_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
+              GiftFlyTray(gift: session.giftBurst),
               if (session.giftBurst != null)
                 GiftBurstOverlay(
                   gift: session.giftBurst!,

@@ -314,13 +314,13 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In tr, this message translates to:
-  /// **'Ana'**
+  /// **'Oda'**
   String get navHome;
 
   /// No description provided for @navSocial.
   ///
   /// In tr, this message translates to:
-  /// **'Sosyal'**
+  /// **'Anlar'**
   String get navSocial;
 
   /// No description provided for @navMall.
@@ -332,13 +332,13 @@ abstract class AppLocalizations {
   /// No description provided for @navWallet.
   ///
   /// In tr, this message translates to:
-  /// **'Cüzdan'**
+  /// **'Mesaj'**
   String get navWallet;
 
   /// No description provided for @navProfile.
   ///
   /// In tr, this message translates to:
-  /// **'Profil'**
+  /// **'Ben'**
   String get navProfile;
 
   /// No description provided for @socialTitle.
