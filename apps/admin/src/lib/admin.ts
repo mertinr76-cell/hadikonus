@@ -6,7 +6,7 @@ export type ProfileRow = {
   username: string | null;
   role: string;
   lucky_id: string | null;
-  account_standing: string;
+  standing: string;
   ban_reason: string | null;
 };
 
@@ -56,7 +56,7 @@ export async function requireSuperAdmin() {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, display_name, username, role, lucky_id, account_standing, ban_reason",
+      "id, display_name, username, role, lucky_id, standing, ban_reason",
     )
     .eq("id", user.id)
     .maybeSingle();

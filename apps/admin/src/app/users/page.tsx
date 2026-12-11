@@ -25,7 +25,7 @@ export default function UsersPage() {
     let request = supabase
       .from("profiles")
       .select(
-        "id, display_name, username, role, lucky_id, account_standing, ban_reason",
+        "id, display_name, username, role, lucky_id, standing, ban_reason",
       )
       .order("display_name")
       .limit(40);
@@ -131,7 +131,7 @@ export default function UsersPage() {
                   </td>
                   <td>
                     {row.role}
-                    <div className="muted">{row.account_standing}</div>
+                    <div className="muted">{row.standing}</div>
                   </td>
                   <td>
                     <div className="row">
