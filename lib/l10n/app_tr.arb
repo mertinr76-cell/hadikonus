@@ -1,13 +1,17 @@
 {
   "@@locale": "tr",
   "appName": "HadiKonuş",
-  "@appName": {"description": "Kısa uygulama adı"},
   "appTagline": "Sesli Sohbet",
-  "@appTagline": {"description": "Açılış alt yazısı"},
   "splashLoading": "Hazırlanıyor",
   "homeTitle": "Ana sayfa",
   "homeWelcome": "Hoş geldin",
-  "homeBody": "Canlı odalar birazdan açılacak. Şimdilik görünümü ayarlardan değiştirebilirsin.",
+  "homeHello": "Merhaba {name}",
+  "@homeHello": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "homeBody": "Canlı odalar sıradaki aşamada. Günlük ödülünü alabilir, mağazaya bakabilirsin.",
   "openSettings": "Görünüm ayarları",
   "settingsTitle": "Ayarlar",
   "themeTitle": "Görünüm",
@@ -19,5 +23,69 @@
   "serverMissing": "Sunucu henüz bağlanmadı. Bağlamak için proje notundaki adımları izle.",
   "serverFailed": "Sunucu ayarları var ama bağlantı kurulamadı. Adresi ve anahtarı kontrol et.",
   "voiceWaiting": "Sesli oda sıradaki aşamada açılacak.",
-  "voiceReady": "Ses anahtarı hazır. Odalar sıradaki aşamada açılacak."
+  "voiceReady": "Ses anahtarı hazır. Odalar sıradaki aşamada açılacak.",
+  "loginTitle": "Hesabına giriş yap",
+  "signupTitle": "Hesap oluştur",
+  "emailLabel": "E-posta",
+  "passwordLabel": "Şifre",
+  "passwordHint": "En az 8 karakter, büyük harf ve özel karakter önerilir",
+  "displayNameLabel": "Görünen ad",
+  "usernameLabel": "Kullanıcı adı",
+  "bioLabel": "Hakkında",
+  "emailInvalid": "Geçerli bir e-posta yaz",
+  "passwordTooShort": "Şifre en az 8 karakter olmalı",
+  "requiredField": "Bu alan zorunlu",
+  "loginAction": "Giriş yap",
+  "signupAction": "Kayıt ol",
+  "goToSignup": "Hesabın yok mu? Kayıt ol",
+  "goToLogin": "Zaten hesabın var mı? Giriş yap",
+  "pleaseWait": "Lütfen bekle",
+  "checkEmail": "Mailine onay linki gönderildi. Onaylayıp giriş yap.",
+  "navHome": "Ana",
+  "navMall": "Mağaza",
+  "navWallet": "Cüzdan",
+  "navProfile": "Profil",
+  "coinsLabel": "Jeton",
+  "diamondsLabel": "Elmas",
+  "claimDailyReward": "Günlük ödülü al",
+  "dailyRewardSuccess": "{coins} jeton kazandın",
+  "@dailyRewardSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "roomsComingSoon": "Sesli odalar 3. aşamada açılacak.",
+  "mallTitle": "Mağaza",
+  "mallProducts": "Ürünler",
+  "nobleTitle": "Soylu",
+  "buyAction": "Al",
+  "ownedLabel": "Sende var",
+  "freeLabel": "Ücretsiz",
+  "purchaseSuccess": "Satın alındı",
+  "nobleSuccess": "Soylu kartın aktif",
+  "daysLabel": "gün",
+  "seeVisitorsPerk": "Ziyaretçileri gör",
+  "kindBubble": "Baloncuk",
+  "kindFrame": "Çerçeve",
+  "kindEntrance": "Giriş efekti",
+  "kindTheme": "Oda teması",
+  "kindLuckyId": "Özel numara",
+  "walletTitle": "Cüzdan",
+  "convertTitle": "Elması jetona çevir",
+  "convertHelp": "Varsayılan kur: 10 elmas ≈ 1 jeton. Artan elmas cüzdanda kalır.",
+  "convertAction": "Çevir",
+  "convertSuccess": "{coins} jeton hesabına geçti",
+  "@convertSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "invalidAmount": "Geçerli bir miktar yaz",
+  "profileTitle": "Profil",
+  "profileMissing": "Profil bulunamadı",
+  "editProfile": "Profili düzenle",
+  "saveAction": "Kaydet",
+  "signOut": "Çıkış yap",
+  "levelLabel": "Seviye",
+  "luckyIdLabel": "Özel numara"
 }

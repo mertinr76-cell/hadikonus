@@ -1,0 +1,62 @@
+class UserProfile {
+  const UserProfile({
+    required this.id,
+    required this.displayName,
+    required this.level,
+    required this.xp,
+    required this.role,
+    this.username,
+    this.avatarUrl,
+    this.bio = '',
+    this.luckyId,
+    this.activeBubbleId,
+    this.activeFrameId,
+    this.activeEntranceId,
+  });
+
+  final String id;
+  final String? username;
+  final String displayName;
+  final String? avatarUrl;
+  final String bio;
+  final int level;
+  final int xp;
+  final String role;
+  final String? luckyId;
+  final String? activeBubbleId;
+  final String? activeFrameId;
+  final String? activeEntranceId;
+
+  bool get isSuperAdmin => role == 'super_admin';
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      id: json['id'] as String,
+      username: json['username'] as String?,
+      displayName: (json['display_name'] as String?) ?? 'Üye',
+      avatarUrl: json['avatar_url'] as String?,
+      bio: (json['bio'] as String?) ?? '',
+      level: (json['level'] as num?)?.toInt() ?? 1,
+      xp: (json['xp'] as num?)?.toInt() ?? 0,
+      role: (json['role'] as String?) ?? 'user',
+      luckyId: json['lucky_id'] as String?,
+      activeBubbleId: json['active_bubble_id'] as String?,
+      activeFrameId: json['active_frame_id'] as String?,
+      activeEntranceId: json['active_entrance_id'] as String?,
+    );
+  }
+}
+
+class WalletBalances {
+  const WalletBalances({required this.coins, required this.diamonds});
+
+  final int coins;
+  final int diamonds;
+
+  factory WalletBalances.fromJson(Map<String, dynamic> json) {
+    return WalletBalances(
+      coins: (json['coin_balance'] as num?)?.toInt() ?? 0,
+      diamonds: (json['diamond_balance'] as num?)?.toInt() ?? 0,
+    );
+  }
+}

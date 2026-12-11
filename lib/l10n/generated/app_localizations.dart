@@ -95,13 +95,13 @@ abstract class AppLocalizations {
     Locale('en'),
   ];
 
-  /// Kısa uygulama adı
+  /// No description provided for @appName.
   ///
   /// In tr, this message translates to:
   /// **'HadiKonuş'**
   String get appName;
 
-  /// Açılış alt yazısı
+  /// No description provided for @appTagline.
   ///
   /// In tr, this message translates to:
   /// **'Sesli Sohbet'**
@@ -125,10 +125,16 @@ abstract class AppLocalizations {
   /// **'Hoş geldin'**
   String get homeWelcome;
 
+  /// No description provided for @homeHello.
+  ///
+  /// In tr, this message translates to:
+  /// **'Merhaba {name}'**
+  String homeHello(String name);
+
   /// No description provided for @homeBody.
   ///
   /// In tr, this message translates to:
-  /// **'Canlı odalar birazdan açılacak. Şimdilik görünümü ayarlardan değiştirebilirsin.'**
+  /// **'Canlı odalar sıradaki aşamada. Günlük ödülünü alabilir, mağazaya bakabilirsin.'**
   String get homeBody;
 
   /// No description provided for @openSettings.
@@ -202,6 +208,330 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Ses anahtarı hazır. Odalar sıradaki aşamada açılacak.'**
   String get voiceReady;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabına giriş yap'**
+  String get loginTitle;
+
+  /// No description provided for @signupTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap oluştur'**
+  String get signupTitle;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'En az 8 karakter, büyük harf ve özel karakter önerilir'**
+  String get passwordHint;
+
+  /// No description provided for @displayNameLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görünen ad'**
+  String get displayNameLabel;
+
+  /// No description provided for @usernameLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullanıcı adı'**
+  String get usernameLabel;
+
+  /// No description provided for @bioLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hakkında'**
+  String get bioLabel;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir e-posta yaz'**
+  String get emailInvalid;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şifre en az 8 karakter olmalı'**
+  String get passwordTooShort;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu alan zorunlu'**
+  String get requiredField;
+
+  /// No description provided for @loginAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yap'**
+  String get loginAction;
+
+  /// No description provided for @signupAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıt ol'**
+  String get signupAction;
+
+  /// No description provided for @goToSignup.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabın yok mu? Kayıt ol'**
+  String get goToSignup;
+
+  /// No description provided for @goToLogin.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zaten hesabın var mı? Giriş yap'**
+  String get goToLogin;
+
+  /// No description provided for @pleaseWait.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lütfen bekle'**
+  String get pleaseWait;
+
+  /// No description provided for @checkEmail.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mailine onay linki gönderildi. Onaylayıp giriş yap.'**
+  String get checkEmail;
+
+  /// No description provided for @navHome.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ana'**
+  String get navHome;
+
+  /// No description provided for @navMall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza'**
+  String get navMall;
+
+  /// No description provided for @navWallet.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cüzdan'**
+  String get navWallet;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil'**
+  String get navProfile;
+
+  /// No description provided for @coinsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Jeton'**
+  String get coinsLabel;
+
+  /// No description provided for @diamondsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Elmas'**
+  String get diamondsLabel;
+
+  /// No description provided for @claimDailyReward.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük ödülü al'**
+  String get claimDailyReward;
+
+  /// No description provided for @dailyRewardSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'{coins} jeton kazandın'**
+  String dailyRewardSuccess(int coins);
+
+  /// No description provided for @roomsComingSoon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesli odalar 3. aşamada açılacak.'**
+  String get roomsComingSoon;
+
+  /// No description provided for @mallTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza'**
+  String get mallTitle;
+
+  /// No description provided for @mallProducts.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürünler'**
+  String get mallProducts;
+
+  /// No description provided for @nobleTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Soylu'**
+  String get nobleTitle;
+
+  /// No description provided for @buyAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Al'**
+  String get buyAction;
+
+  /// No description provided for @ownedLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sende var'**
+  String get ownedLabel;
+
+  /// No description provided for @freeLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ücretsiz'**
+  String get freeLabel;
+
+  /// No description provided for @purchaseSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın alındı'**
+  String get purchaseSuccess;
+
+  /// No description provided for @nobleSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'Soylu kartın aktif'**
+  String get nobleSuccess;
+
+  /// No description provided for @daysLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'gün'**
+  String get daysLabel;
+
+  /// No description provided for @seeVisitorsPerk.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ziyaretçileri gör'**
+  String get seeVisitorsPerk;
+
+  /// No description provided for @kindBubble.
+  ///
+  /// In tr, this message translates to:
+  /// **'Baloncuk'**
+  String get kindBubble;
+
+  /// No description provided for @kindFrame.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çerçeve'**
+  String get kindFrame;
+
+  /// No description provided for @kindEntrance.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş efekti'**
+  String get kindEntrance;
+
+  /// No description provided for @kindTheme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda teması'**
+  String get kindTheme;
+
+  /// No description provided for @kindLuckyId.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel numara'**
+  String get kindLuckyId;
+
+  /// No description provided for @walletTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cüzdan'**
+  String get walletTitle;
+
+  /// No description provided for @convertTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Elması jetona çevir'**
+  String get convertTitle;
+
+  /// No description provided for @convertHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Varsayılan kur: 10 elmas ≈ 1 jeton. Artan elmas cüzdanda kalır.'**
+  String get convertHelp;
+
+  /// No description provided for @convertAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çevir'**
+  String get convertAction;
+
+  /// No description provided for @convertSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'{coins} jeton hesabına geçti'**
+  String convertSuccess(int coins);
+
+  /// No description provided for @invalidAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir miktar yaz'**
+  String get invalidAmount;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil'**
+  String get profileTitle;
+
+  /// No description provided for @profileMissing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil bulunamadı'**
+  String get profileMissing;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profili düzenle'**
+  String get editProfile;
+
+  /// No description provided for @saveAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydet'**
+  String get saveAction;
+
+  /// No description provided for @signOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yap'**
+  String get signOut;
+
+  /// No description provided for @levelLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye'**
+  String get levelLabel;
+
+  /// No description provided for @luckyIdLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel numara'**
+  String get luckyIdLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -6,13 +6,11 @@ Uygulama Android ve iPhone için tek kodla yazılıyor (Flutter). Veriler Supaba
 
 Her aşama bitince durulur. Sonraki aşama sen onaylayınca başlar.
 
-## Aşama 1 — Temel (bu aşama)
+## Aşama 1 — Temel (bitti)
 
-Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon hatırlar. Veritabanında sonraki bütün işlerin rafları hazırdır: üyeler, cüzdan, odalar, hediyeler, mağaza, soyluluk, özel mesaj, duvar, aile, CP, PK, şans paketi, şikayet ve yasak. Para hareketi tek seferde ve eksiksiz yazılır; kimse başkasının cüzdanını göremez.
+Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon hatırlar. Veritabanında sonraki bütün işlerin rafları hazırdır.
 
-Henüz oda ekranı, giriş ekranı ve yönetim paneli yok.
-
-## Aşama 2 — Giriş, profil, mağaza
+## Aşama 2 — Giriş, profil, mağaza (bu aşama)
 
 Üye e-posta ile hesap açar. Profilini düzenler. Jeton ve elmas cüzdanını görür. Mağazadan baloncuk, çerçeve, giriş efekti ve özel numara alır. Soylu olur. Her gün giriş ödülünü alır.
 

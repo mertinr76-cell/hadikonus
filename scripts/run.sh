@@ -8,5 +8,5 @@ if [[ -f .env ]]; then
 fi
 
 echo "Uyarı: .env yok. Uygulama sunucusuz açılacak."
-echo "Bağlamak için: cp .env.example .env"
+echo "Bağlamak için gerçek anahtarları .env dosyasına yaz."
 exec flutter run "$@"

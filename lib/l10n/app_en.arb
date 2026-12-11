@@ -5,7 +5,13 @@
   "splashLoading": "Getting ready",
   "homeTitle": "Home",
   "homeWelcome": "Welcome",
-  "homeBody": "Live rooms are coming next. For now, you can change the look from settings.",
+  "homeHello": "Hello {name}",
+  "@homeHello": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "homeBody": "Live rooms come next. You can claim the daily reward and browse the mall.",
   "openSettings": "Appearance settings",
   "settingsTitle": "Settings",
   "themeTitle": "Appearance",
@@ -17,5 +23,69 @@
   "serverMissing": "The server is not connected yet. Follow the steps in the project notes.",
   "serverFailed": "Server settings exist, but the connection failed. Check the address and key.",
   "voiceWaiting": "Voice rooms open in the next stage.",
-  "voiceReady": "The voice key is ready. Rooms open in the next stage."
+  "voiceReady": "The voice key is ready. Rooms open in the next stage.",
+  "loginTitle": "Sign in to your account",
+  "signupTitle": "Create an account",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "passwordHint": "At least 8 characters; uppercase and a special character help",
+  "displayNameLabel": "Display name",
+  "usernameLabel": "Username",
+  "bioLabel": "About",
+  "emailInvalid": "Enter a valid email",
+  "passwordTooShort": "Password must be at least 8 characters",
+  "requiredField": "This field is required",
+  "loginAction": "Sign in",
+  "signupAction": "Sign up",
+  "goToSignup": "No account? Sign up",
+  "goToLogin": "Already have an account? Sign in",
+  "pleaseWait": "Please wait",
+  "checkEmail": "We sent a confirmation link. Confirm it, then sign in.",
+  "navHome": "Home",
+  "navMall": "Mall",
+  "navWallet": "Wallet",
+  "navProfile": "Profile",
+  "coinsLabel": "Coins",
+  "diamondsLabel": "Diamonds",
+  "claimDailyReward": "Claim daily reward",
+  "dailyRewardSuccess": "You earned {coins} coins",
+  "@dailyRewardSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "roomsComingSoon": "Voice rooms open in stage 3.",
+  "mallTitle": "Mall",
+  "mallProducts": "Products",
+  "nobleTitle": "Noble",
+  "buyAction": "Buy",
+  "ownedLabel": "Owned",
+  "freeLabel": "Free",
+  "purchaseSuccess": "Purchased",
+  "nobleSuccess": "Noble card is active",
+  "daysLabel": "days",
+  "seeVisitorsPerk": "See visitors",
+  "kindBubble": "Bubble",
+  "kindFrame": "Frame",
+  "kindEntrance": "Entrance",
+  "kindTheme": "Room theme",
+  "kindLuckyId": "Lucky ID",
+  "walletTitle": "Wallet",
+  "convertTitle": "Convert diamonds to coins",
+  "convertHelp": "Default rate: 10 diamonds ≈ 1 coin. Leftover diamonds stay in the wallet.",
+  "convertAction": "Convert",
+  "convertSuccess": "{coins} coins were added",
+  "@convertSuccess": {
+    "placeholders": {
+      "coins": {"type": "int"}
+    }
+  },
+  "invalidAmount": "Enter a valid amount",
+  "profileTitle": "Profile",
+  "profileMissing": "Profile not found",
+  "editProfile": "Edit profile",
+  "saveAction": "Save",
+  "signOut": "Sign out",
+  "levelLabel": "Level",
+  "luckyIdLabel": "Lucky ID"
 }

@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<SharedPreferences> openApp(
+  Future<void> openApp(
     WidgetTester tester, {
     Locale? locale,
     Locale? deviceLocale,
@@ -30,42 +30,53 @@ void main() {
         child: const HadiKonusApp(),
       ),
     );
-    return preferences;
   }
 
-  testWidgets('açılıştan ana sayfaya geçer ve gece görünümünü hatırlar', (
-    tester,
-  ) async {
-    final preferences = await openApp(tester, locale: const Locale('tr'));
-
-    expect(find.text('HadiKonuş'), findsOneWidget);
+  testWidgets('açılıştan giriş ekranına geçer', (tester) async {
+    await openApp(tester, locale: const Locale('tr'));
+    expect(find.text('HadiKonuş'), findsWidgets);
     await tester.pumpAndSettle();
+    expect(find.text('Giriş yap'), findsOneWidget);
+  });
 
-    expect(find.text('Hoş geldin'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('open-settings')));
+  testWidgets('kayıt ekranı açılır', (tester) async {
+    await openApp(tester, locale: const Locale('tr'));
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Gece'));
+    await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
     await tester.pumpAndSettle();
+    expect(find.text('Hesap oluştur'), findsOneWidget);
+  });
 
-    final context = tester.element(find.text('Görünüm'));
-    expect(Theme.of(context).brightness, Brightness.dark);
-    expect(preferences.getString(ThemeModeController.storageKey), 'dark');
+  testWidgets('ayarlar oturumsuz erişilmez, girişe düşer', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      ThemeModeController.storageKey: 'dark',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          splashDelayProvider.overrideWithValue(Duration.zero),
+          appLocaleOverrideProvider.overrideWithValue(const Locale('tr')),
+        ],
+        child: const HadiKonusApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Giriş yap'), findsOneWidget);
   });
 
   testWidgets('desteklenmeyen telefon dili Türkçeye düşer', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await openApp(tester, deviceLocale: const Locale('fr'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Hoş geldin'), findsOneWidget);
+    expect(find.text('Giriş yap'), findsOneWidget);
   });
 
   testWidgets('İngilizce telefon İngilizce görür', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await openApp(tester, deviceLocale: const Locale('en'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/routing/app_router.dart';
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/widgets/brand_mark.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -29,17 +30,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       duration: const Duration(milliseconds: 700),
     )..forward();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_openHome());
+      unawaited(_continue());
     });
   }
 
-  Future<void> _openHome() async {
+  Future<void> _continue() async {
     await Future<void>.delayed(ref.read(splashDelayProvider));
     if (!mounted || _left) {
       return;
     }
     _left = true;
-    context.go(AppRoutes.home);
+    final loggedIn = ref.read(authListenableProvider).isLoggedIn;
+    context.go(loggedIn ? AppRoutes.home : AppRoutes.login);
   }
 
   @override

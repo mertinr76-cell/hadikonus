@@ -2,29 +2,107 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/auth/presentation/login_screen.dart';
+import 'package:hadikonus/features/auth/presentation/signup_screen.dart';
 import 'package:hadikonus/features/home/presentation/home_screen.dart';
+import 'package:hadikonus/features/home/presentation/shell_screen.dart';
+import 'package:hadikonus/features/mall/presentation/mall_screen.dart';
+import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart';
+import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
+import 'package:hadikonus/features/wallet/presentation/wallet_screen.dart';
 
 final splashDelayProvider = Provider<Duration>(
   (ref) => const Duration(milliseconds: 900),
 );
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authListenableProvider);
+
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: auth,
+    redirect: (context, state) {
+      final loggedIn = auth.isLoggedIn;
+      final location = state.matchedLocation;
+      final isSplash = location == AppRoutes.splash;
+      final isAuthRoute =
+          location == AppRoutes.login || location == AppRoutes.signup;
+
+      if (isSplash) {
+        return null;
+      }
+      if (!loggedIn && !isAuthRoute) {
+        return AppRoutes.login;
+      }
+      if (loggedIn && isAuthRoute) {
+        return AppRoutes.home;
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signup,
+        builder: (context, state) => const SignupScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return ShellScreen(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.mall,
+                builder: (context, state) => const MallScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.wallet,
+                builder: (context, state) => const WalletScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (context, state) => const EditProfileScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );

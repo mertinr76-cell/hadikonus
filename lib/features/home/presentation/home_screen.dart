@@ -1,31 +1,47 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:hadikonus/core/agora/agora_config.dart';
-import 'package:hadikonus/core/config/env_provider.dart';
-import 'package:hadikonus/core/routing/routes.dart';
-import 'package:hadikonus/core/supabase/supabase_providers.dart';
 import 'package:hadikonus/core/widgets/brand_mark.dart';
-import 'package:hadikonus/core/widgets/status_card.dart';
+import 'package:hadikonus/features/mall/data/mall_repository.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  Future<void> _claimDaily(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final repo = ref.read(mallRepositoryProvider);
+    if (repo == null) {
+      return;
+    }
+    try {
+      final coins = await repo.claimDailyReward();
+      refreshEconomy(ref);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.dailyRewardSuccess(coins))),
+        );
+      }
+    } on Object catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRpcError(error))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final env = ref.watch(envConfigProvider);
-    final ready = ref.watch(supabaseReadyProvider);
-    final agora = ref.watch(agoraConfigProvider);
+    final profile = ref.watch(myProfileProvider);
+    final wallet = ref.watch(myWalletProvider);
     final scheme = Theme.of(context).colorScheme;
 
-    final serverMessage = switch ((env.isSupabaseConfigured, ready)) {
-      (false, _) => l10n.serverMissing,
-      (true, false) => l10n.serverFailed,
-      (true, true) => l10n.serverReady,
-    };
+    final name = profile.value?.displayName ?? l10n.homeWelcome;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.homeTitle)),
@@ -40,7 +56,8 @@ class HomeScreen extends ConsumerWidget {
                   const BrandMark(size: 72),
                   const SizedBox(height: 16),
                   Text(
-                    l10n.homeWelcome,
+                    l10n.homeHello(name),
+                    textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -65,25 +82,81 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            key: const Key('open-settings'),
-            onPressed: () => context.push(AppRoutes.settings),
-            icon: const Icon(Icons.palette_outlined),
-            label: Text(l10n.openSettings),
+          Row(
+            children: [
+              Expanded(
+                child: _BalanceChip(
+                  label: l10n.coinsLabel,
+                  value: '${wallet.value?.coins ?? 0}',
+                  icon: Icons.monetization_on_outlined,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _BalanceChip(
+                  label: l10n.diamondsLabel,
+                  value: '${wallet.value?.diamonds ?? 0}',
+                  icon: Icons.diamond_outlined,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          StatusCard(
-            title: 'Supabase',
-            message: serverMessage,
-            icon: Icons.cloud_outlined,
+          FilledButton.icon(
+            key: const Key('claim-daily'),
+            onPressed: () => unawaited(_claimDaily(context, ref)),
+            icon: const Icon(Icons.card_giftcard_rounded),
+            label: Text(l10n.claimDailyReward),
           ),
           const SizedBox(height: 12),
-          StatusCard(
-            title: 'Agora',
-            message: agora.isConfigured ? l10n.voiceReady : l10n.voiceWaiting,
-            icon: Icons.graphic_eq_rounded,
+          Text(
+            l10n.roomsComingSoon,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BalanceChip extends StatelessWidget {
+  const _BalanceChip({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: Theme.of(context).textTheme.labelMedium),
+                  Text(
+                    value,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
