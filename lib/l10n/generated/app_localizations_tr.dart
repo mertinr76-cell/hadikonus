@@ -126,19 +126,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Mailine onay linki gönderildi. Onaylayıp giriş yap.';
 
   @override
-  String get navHome => 'Ana';
+  String get navHome => 'Oda';
 
   @override
-  String get navSocial => 'Sosyal';
+  String get navSocial => 'Anlar';
 
   @override
   String get navMall => 'Mağaza';
 
   @override
-  String get navWallet => 'Cüzdan';
+  String get navWallet => 'Mesaj';
 
   @override
-  String get navProfile => 'Profil';
+  String get navProfile => 'Ben';
 
   @override
   String get socialTitle => 'Sosyal';

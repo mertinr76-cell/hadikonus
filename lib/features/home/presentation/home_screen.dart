@@ -14,6 +14,7 @@ import 'package:hadikonus/features/rooms/presentation/create_room_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
+/// Falla ana “Oda / Popüler” keşif ekranı — açık zemin, teal vurgu, parti kartları.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -108,7 +109,7 @@ class HomeScreen extends ConsumerWidget {
     final name = profile.value?.displayName ?? l10n.homeWelcome;
 
     return Scaffold(
-      backgroundColor: AppColors.night,
+      backgroundColor: AppColors.paper,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.coral,
         foregroundColor: Colors.white,
@@ -117,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
         label: Text(l10n.partyFab),
       ),
       body: RefreshIndicator(
-        color: AppColors.gold,
+        color: AppColors.tealDeep,
         onRefresh: () async {
           ref.invalidate(activeRoomsProvider);
           ref.invalidate(myWalletProvider);
@@ -128,10 +129,14 @@ class HomeScreen extends ConsumerWidget {
           slivers: [
             SliverAppBar(
               floating: true,
-              backgroundColor: AppColors.night,
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.ink,
               title: Text(
-                l10n.homeTitle,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                l10n.navHome,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.ink,
+                ),
               ),
               actions: [
                 IconButton(
@@ -141,30 +146,31 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            // Crown announcement strip (Falla style)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
-                    vertical: 10,
+                    vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF5B2C6F), Color(0xFFD4AF37)],
+                      colors: [Color(0xFF7C4DFF), Color(0xFFFFD54F)],
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.campaign_rounded, color: Colors.white),
+                      const Icon(Icons.workspace_premium, color: Colors.white),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           l10n.homeAnnounceBanner(name),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -179,24 +185,24 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: _WalletMini(
+                      child: _BalancePill(
                         label: l10n.coinsLabel,
                         value: '${wallet.value?.coins ?? 0}',
                         color: AppColors.gold,
                         icon: Icons.monetization_on,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: _WalletMini(
+                      child: _BalancePill(
                         label: l10n.diamondsLabel,
                         value: '${wallet.value?.diamonds ?? 0}',
-                        color: const Color(0xFFB388FF),
+                        color: const Color(0xFF7C4DFF),
                         icon: Icons.diamond,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    FilledButton.tonal(
+                    const SizedBox(width: 8),
+                    TextButton(
                       onPressed: () => unawaited(_claimDaily(context, ref)),
                       child: Text(l10n.claimDailyReward),
                     ),
@@ -206,22 +212,24 @@ class HomeScreen extends ConsumerWidget {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
                 child: Row(
                   children: [
                     Text(
                       l10n.popularRoomsTab,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.ink,
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      l10n.liveRoomsTitle,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 28,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: AppColors.teal,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ],
@@ -238,10 +246,7 @@ class HomeScreen extends ConsumerWidget {
               error: (error, _) => SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    friendlyRoomError(error),
-                    style: const TextStyle(color: Colors.white70),
-                  ),
+                  child: Text(friendlyRoomError(error)),
                 ),
               ),
               data: (items) {
@@ -249,12 +254,7 @@ class HomeScreen extends ConsumerWidget {
                   return SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text(
-                        l10n.noRoomsYet,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
+                      child: Text(l10n.noRoomsYet),
                     ),
                   );
                 }
@@ -265,7 +265,7 @@ class HomeScreen extends ConsumerWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final room = items[index];
-                      return _RoomPartyCard(
+                      return _FallaRoomRow(
                         room: room,
                         onTap: () => unawaited(
                           _joinRoom(
@@ -288,8 +288,8 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _WalletMini extends StatelessWidget {
-  const _WalletMini({
+class _BalancePill extends StatelessWidget {
+  const _BalancePill({
     required this.label,
     required this.value,
     required this.color,
@@ -304,35 +304,29 @@ class _WalletMini extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.nightPanel,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
           Icon(icon, color: color, size: 18),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    fontSize: 11,
-                  ),
+                  style: const TextStyle(fontSize: 10, color: Colors.black54),
                 ),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -343,8 +337,8 @@ class _WalletMini extends StatelessWidget {
   }
 }
 
-class _RoomPartyCard extends StatelessWidget {
-  const _RoomPartyCard({required this.room, required this.onTap});
+class _FallaRoomRow extends StatelessWidget {
+  const _FallaRoomRow({required this.room, required this.onTap});
 
   final VoiceRoom room;
   final VoidCallback onTap;
@@ -354,102 +348,89 @@ class _RoomPartyCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = RoomLook.colorsFor(room.backgroundKey);
     return Material(
-      color: Colors.transparent,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
-            ),
-            border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 78,
-                    height: 78,
-                    child: room.coverUrl != null && room.coverUrl!.isNotEmpty
-                        ? Image.network(room.coverUrl!, fit: BoxFit.cover)
-                        : ColoredBox(
-                            color: Colors.black26,
-                            child: Icon(
-                              room.isLocked
-                                  ? Icons.lock_rounded
-                                  : Icons.graphic_eq_rounded,
-                              color: Colors.white,
-                              size: 34,
-                            ),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: room.coverUrl != null && room.coverUrl!.isNotEmpty
+                      ? Image.network(room.coverUrl!, fit: BoxFit.cover)
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: colors),
                           ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        room.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
+                          child: Icon(
+                            room.isLocked
+                                ? Icons.lock_rounded
+                                : Icons.graphic_eq_rounded,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        room.announcement.isEmpty
-                            ? l10n.roomSeatSummary(room.micSeatCount)
-                            : room.announcement,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          _Tag(
-                            label: RoomLook.labelTr(room.backgroundKey),
-                            color: AppColors.nightTeal,
-                          ),
-                          _Tag(
-                            label: l10n.roomSeatSummary(room.micSeatCount),
-                            color: AppColors.nightGold,
-                          ),
-                          if (room.isLocked)
-                            _Tag(label: l10n.lockedRoomTag, color: AppColors.coral),
-                        ],
-                      ),
-                    ],
-                  ),
                 ),
-                Column(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.people_alt_rounded, color: Colors.white70),
                     Text(
-                      '${room.micSeatCount}',
+                      room.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: AppColors.ink,
                       ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      room.announcement.isEmpty
+                          ? l10n.homeBody
+                          : room.announcement,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.black54, fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        _Chip(
+                          RoomLook.labelTr(room.backgroundKey),
+                          AppColors.tealDeep,
+                        ),
+                        _Chip(
+                          l10n.roomSeatSummary(room.micSeatCount),
+                          AppColors.coral,
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Column(
+                children: [
+                  Icon(Icons.people_alt, color: Colors.grey.shade500, size: 18),
+                  Text(
+                    '${room.micSeatCount}',
+                    style: TextStyle(
+                      color: Colors.grey.shade700,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -457,8 +438,8 @@ class _RoomPartyCard extends StatelessWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.color});
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, this.color);
 
   final String label;
   final Color color;
@@ -466,11 +447,10 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.22),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.55)),
       ),
       child: Text(
         label,

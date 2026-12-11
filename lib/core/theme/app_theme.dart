@@ -5,24 +5,25 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 abstract final class AppTheme {
   static ThemeData get light => _build(
     ColorScheme.fromSeed(
-      seedColor: AppColors.coral,
+      seedColor: AppColors.teal,
       brightness: Brightness.light,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      primary: AppColors.coral,
-      secondary: AppColors.goldDeep,
-      tertiary: AppColors.teal,
+      primary: AppColors.tealDeep,
+      secondary: AppColors.coral,
+      tertiary: AppColors.goldDeep,
       surface: AppColors.paper,
+      onSurface: AppColors.ink,
     ),
   );
 
   static ThemeData get dark => _build(
     ColorScheme.fromSeed(
-      seedColor: AppColors.nightCoral,
+      seedColor: AppColors.nightTeal,
       brightness: Brightness.dark,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      primary: AppColors.nightCoral,
-      secondary: AppColors.nightGold,
-      tertiary: AppColors.nightTeal,
+      primary: AppColors.teal,
+      secondary: AppColors.coral,
+      tertiary: AppColors.nightGold,
       surface: AppColors.night,
       surfaceContainerHigh: AppColors.nightPanel,
     ),
@@ -30,7 +31,7 @@ abstract final class AppTheme {
 
   static ThemeData _build(ColorScheme scheme) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(18),
     );
     return ThemeData(
       useMaterial3: true,
@@ -44,7 +45,9 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surfaceContainerHigh,
+        color: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surfaceContainerHigh,
         shape: shape,
         margin: EdgeInsets.zero,
       ),
@@ -58,6 +61,23 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        indicatorColor: AppColors.teal.withValues(alpha: 0.2),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            color: selected ? AppColors.tealDeep : const Color(0xFF999999),
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? AppColors.tealDeep : const Color(0xFF999999),
+          );
+        }),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         border: OutlineInputBorder(
@@ -66,12 +86,12 @@ abstract final class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(
-            color: AppColors.gold.withValues(alpha: 0.35),
+            color: AppColors.teal.withValues(alpha: 0.35),
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.gold, width: 1.4),
+          borderSide: const BorderSide(color: AppColors.tealDeep, width: 1.4),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(

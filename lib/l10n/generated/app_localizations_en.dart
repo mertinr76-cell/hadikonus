@@ -125,19 +125,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'We sent a confirmation link. Confirm it, then sign in.';
 
   @override
-  String get navHome => 'Home';
+  String get navHome => 'Room';
 
   @override
-  String get navSocial => 'Social';
+  String get navSocial => 'Moments';
 
   @override
-  String get navMall => 'Mall';
+  String get navMall => 'Shop';
 
   @override
-  String get navWallet => 'Wallet';
+  String get navWallet => 'Chat';
 
   @override
-  String get navProfile => 'Profile';
+  String get navProfile => 'Me';
 
   @override
   String get socialTitle => 'Social';

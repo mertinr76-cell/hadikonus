@@ -24,8 +24,10 @@ class ShellScreen extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _goBranch,
-        backgroundColor: AppColors.nightPanel,
-        indicatorColor: AppColors.coral.withValues(alpha: 0.28),
+        backgroundColor: Colors.white,
+        elevation: 8,
+        shadowColor: Colors.black12,
+        indicatorColor: AppColors.teal.withValues(alpha: 0.18),
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
@@ -33,8 +35,8 @@ class ShellScreen extends StatelessWidget {
             label: l10n.navHome,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.forum_outlined),
-            selectedIcon: const Icon(Icons.forum_rounded),
+            icon: const Icon(Icons.auto_awesome_outlined),
+            selectedIcon: const Icon(Icons.auto_awesome),
             label: l10n.navSocial,
           ),
           NavigationDestination(
@@ -43,8 +45,8 @@ class ShellScreen extends StatelessWidget {
             label: l10n.navMall,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: const Icon(Icons.account_balance_wallet_rounded),
+            icon: const Icon(Icons.chat_bubble_outline),
+            selectedIcon: const Icon(Icons.chat_bubble),
             label: l10n.navWallet,
           ),
           NavigationDestination(
