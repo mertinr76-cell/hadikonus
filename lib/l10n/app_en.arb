@@ -93,6 +93,31 @@
     }
   },
   "startPkAction": "Start PK",
+  "leaderboardTitle": "Leaderboard",
+  "leaderboardEmpty": "No scores yet.",
+  "wealthDaily": "Wealth · day",
+  "wealthWeekly": "Wealth · week",
+  "popularityDaily": "Popularity · day",
+  "popularityWeekly": "Popularity · week",
+  "roomGamesTitle": "Room games",
+  "roomGamesHelp": "Dice 4-5 pays x2, 6 pays x4. Luck pays by score.",
+  "stakeLabel": "Stake",
+  "diceGame": "Dice",
+  "luckGame": "Luck",
+  "diceResult": "Dice {roll} · +{payout} coins",
+  "@diceResult": {
+    "placeholders": {
+      "roll": {"type": "int"},
+      "payout": {"type": "int"}
+    }
+  },
+  "luckResult": "Score {score} · +{payout} coins",
+  "@luckResult": {
+    "placeholders": {
+      "score": {"type": "int"},
+      "payout": {"type": "int"}
+    }
+  },
   "coinsLabel": "Coins",
   "diamondsLabel": "Diamonds",
   "claimDailyReward": "Claim daily reward",

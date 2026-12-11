@@ -93,6 +93,31 @@
     }
   },
   "startPkAction": "PK başlat",
+  "leaderboardTitle": "Sıralama",
+  "leaderboardEmpty": "Henüz skor yok.",
+  "wealthDaily": "Zenginlik · gün",
+  "wealthWeekly": "Zenginlik · hafta",
+  "popularityDaily": "Popülerlik · gün",
+  "popularityWeekly": "Popülerlik · hafta",
+  "roomGamesTitle": "Oda oyunları",
+  "roomGamesHelp": "Zar 4-5 x2, 6 x4 verir. Şans oyunu yüzdeye göre öder.",
+  "stakeLabel": "Bahis",
+  "diceGame": "Zar",
+  "luckGame": "Şans",
+  "diceResult": "Zar {roll} · +{payout} jeton",
+  "@diceResult": {
+    "placeholders": {
+      "roll": {"type": "int"},
+      "payout": {"type": "int"}
+    }
+  },
+  "luckResult": "Skor {score} · +{payout} jeton",
+  "@luckResult": {
+    "placeholders": {
+      "score": {"type": "int"},
+      "payout": {"type": "int"}
+    }
+  },
   "coinsLabel": "Jeton",
   "diamondsLabel": "Elmas",
   "claimDailyReward": "Günlük ödülü al",

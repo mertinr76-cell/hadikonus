@@ -18,11 +18,11 @@ Uygulama açılır. Gündüz ve gece görünümü ayarlardan değişir, telefon 
 
 8 veya 12 koltuklu oda. Şifre, koltuk kilidi, sessize alma, odadan atma ve oda yasağı. Oda sahibi oda admini atar. Hediye tam ekran gider. Şans paketi odada paylaşılır. Agora ile ses açılır, gürültü engelleme bu aşamada devreye girer.
 
-## Aşama 4 — Sohbet, duvar, PK, aile (bu aşama)
+## Aşama 4 — Sohbet, duvar, PK, aile (bitti)
 
 Özel mesaj: yazı, resim ve ses kaydı. Satın alınan baloncuk hem özel mesajda hem odada görünür. Sosyal duvarda fotoğraf, yazı ve ses paylaşılır; beğeni, yorum ve hediye olur. Odada süreli PK ve skor çubuğu açılır. Aile kurulur. Özel hediye ile CP bağı kurulur.
 
-## Aşama 5 — Oyunlar ve sıralamalar
+## Aşama 5 — Oyunlar ve sıralamalar (bu aşama)
 
 Oda içinde zar ve şans oyunu. Günlük ve haftalık zenginlik ile popülerlik listeleri ekrana gelir. Listelerin hesabı veritabanında hazır; bu aşama onları gösterir ve oyunu bağlar.
 

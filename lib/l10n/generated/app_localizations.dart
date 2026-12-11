@@ -557,6 +557,84 @@ abstract class AppLocalizations {
   /// **'PK başlat'**
   String get startPkAction;
 
+  /// No description provided for @leaderboardTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıralama'**
+  String get leaderboardTitle;
+
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz skor yok.'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @wealthDaily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zenginlik · gün'**
+  String get wealthDaily;
+
+  /// No description provided for @wealthWeekly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zenginlik · hafta'**
+  String get wealthWeekly;
+
+  /// No description provided for @popularityDaily.
+  ///
+  /// In tr, this message translates to:
+  /// **'Popülerlik · gün'**
+  String get popularityDaily;
+
+  /// No description provided for @popularityWeekly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Popülerlik · hafta'**
+  String get popularityWeekly;
+
+  /// No description provided for @roomGamesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda oyunları'**
+  String get roomGamesTitle;
+
+  /// No description provided for @roomGamesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zar 4-5 x2, 6 x4 verir. Şans oyunu yüzdeye göre öder.'**
+  String get roomGamesHelp;
+
+  /// No description provided for @stakeLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bahis'**
+  String get stakeLabel;
+
+  /// No description provided for @diceGame.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zar'**
+  String get diceGame;
+
+  /// No description provided for @luckGame.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şans'**
+  String get luckGame;
+
+  /// No description provided for @diceResult.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zar {roll} · +{payout} jeton'**
+  String diceResult(int roll, int payout);
+
+  /// No description provided for @luckResult.
+  ///
+  /// In tr, this message translates to:
+  /// **'Skor {score} · +{payout} jeton'**
+  String luckResult(int score, int payout);
+
   /// No description provided for @coinsLabel.
   ///
   /// In tr, this message translates to:
