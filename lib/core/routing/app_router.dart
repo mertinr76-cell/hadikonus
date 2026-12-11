@@ -12,6 +12,7 @@ import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart
 import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
 import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
+import 'package:hadikonus/features/games/presentation/leaderboard_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
@@ -75,6 +76,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final userId = state.pathParameters['userId']!;
           return DmThreadScreen(otherUserId: userId);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.leaderboard,
+        builder: (context, state) => const LeaderboardScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

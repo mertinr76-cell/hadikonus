@@ -252,6 +252,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startPkAction => 'Start PK';
 
   @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardEmpty => 'No scores yet.';
+
+  @override
+  String get wealthDaily => 'Wealth · day';
+
+  @override
+  String get wealthWeekly => 'Wealth · week';
+
+  @override
+  String get popularityDaily => 'Popularity · day';
+
+  @override
+  String get popularityWeekly => 'Popularity · week';
+
+  @override
+  String get roomGamesTitle => 'Room games';
+
+  @override
+  String get roomGamesHelp =>
+      'Dice 4-5 pays x2, 6 pays x4. Luck pays by score.';
+
+  @override
+  String get stakeLabel => 'Stake';
+
+  @override
+  String get diceGame => 'Dice';
+
+  @override
+  String get luckGame => 'Luck';
+
+  @override
+  String diceResult(int roll, int payout) {
+    return 'Dice $roll · +$payout coins';
+  }
+
+  @override
+  String luckResult(int score, int payout) {
+    return 'Score $score · +$payout coins';
+  }
+
+  @override
   String get coinsLabel => 'Coins';
 
   @override

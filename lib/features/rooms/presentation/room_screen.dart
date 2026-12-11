@@ -8,6 +8,7 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -698,6 +699,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         IconButton.filledTonal(
                           onPressed: () => unawaited(_showPacketSheet()),
                           icon: const Icon(Icons.redeem),
+                        ),
+                        IconButton.filledTonal(
+                          onPressed: () => unawaited(
+                            showRoomGamesSheet(
+                              context,
+                              ref,
+                              roomId: widget.roomId,
+                            ),
+                          ),
+                          icon: const Icon(Icons.casino_outlined),
                         ),
                         Expanded(
                           child: TextField(

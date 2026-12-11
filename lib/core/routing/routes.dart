@@ -11,6 +11,7 @@ abstract final class AppRoutes {
   static const editProfile = '/app/profile/edit';
   static const room = '/room/:roomId';
   static const dm = '/dm/:userId';
+  static const leaderboard = '/leaderboard';
 
   static const appPrefix = '/app';
 

@@ -191,6 +191,12 @@ class HomeScreen extends ConsumerWidget {
               icon: const Icon(Icons.card_giftcard_rounded),
               label: Text(l10n.claimDailyReward),
             ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.leaderboard),
+              icon: const Icon(Icons.emoji_events_outlined),
+              label: Text(l10n.leaderboardTitle),
+            ),
             const SizedBox(height: 24),
             Text(
               l10n.liveRoomsTitle,

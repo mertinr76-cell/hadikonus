@@ -253,6 +253,50 @@ class AppLocalizationsTr extends AppLocalizations {
   String get startPkAction => 'PK başlat';
 
   @override
+  String get leaderboardTitle => 'Sıralama';
+
+  @override
+  String get leaderboardEmpty => 'Henüz skor yok.';
+
+  @override
+  String get wealthDaily => 'Zenginlik · gün';
+
+  @override
+  String get wealthWeekly => 'Zenginlik · hafta';
+
+  @override
+  String get popularityDaily => 'Popülerlik · gün';
+
+  @override
+  String get popularityWeekly => 'Popülerlik · hafta';
+
+  @override
+  String get roomGamesTitle => 'Oda oyunları';
+
+  @override
+  String get roomGamesHelp =>
+      'Zar 4-5 x2, 6 x4 verir. Şans oyunu yüzdeye göre öder.';
+
+  @override
+  String get stakeLabel => 'Bahis';
+
+  @override
+  String get diceGame => 'Zar';
+
+  @override
+  String get luckGame => 'Şans';
+
+  @override
+  String diceResult(int roll, int payout) {
+    return 'Zar $roll · +$payout jeton';
+  }
+
+  @override
+  String luckResult(int score, int payout) {
+    return 'Skor $score · +$payout jeton';
+  }
+
+  @override
   String get coinsLabel => 'Jeton';
 
   @override
