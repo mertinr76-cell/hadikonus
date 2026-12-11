@@ -562,4 +562,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get luckyIdLabel => 'Özel numara';
+
+  @override
+  String get coverPhotoLabel => 'Kapak fotoğrafı';
+
+  @override
+  String get avatarPhotoLabel => 'Profil fotoğrafı';
+
+  @override
+  String get changeCoverPhoto => 'Kapak seç';
+
+  @override
+  String get changeAvatarPhoto => 'Profil fotoğrafı seç';
+
+  @override
+  String get profileIdHelp =>
+      'Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür.';
 }

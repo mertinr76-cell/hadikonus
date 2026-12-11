@@ -1144,6 +1144,36 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Özel numara'**
   String get luckyIdLabel;
+
+  /// No description provided for @coverPhotoLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapak fotoğrafı'**
+  String get coverPhotoLabel;
+
+  /// No description provided for @avatarPhotoLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil fotoğrafı'**
+  String get avatarPhotoLabel;
+
+  /// No description provided for @changeCoverPhoto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapak seç'**
+  String get changeCoverPhoto;
+
+  /// No description provided for @changeAvatarPhoto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil fotoğrafı seç'**
+  String get changeAvatarPhoto;
+
+  /// No description provided for @profileIdHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayısal ID herkese açıktır. Özel kısa numara (lucky id) varsa renkli rozet olarak görünür.'**
+  String get profileIdHelp;
 }
 
 class _AppLocalizationsDelegate

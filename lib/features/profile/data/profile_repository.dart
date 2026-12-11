@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -39,20 +41,78 @@ class ProfileRepository {
     required String displayName,
     String? username,
     String? bio,
+    String? avatarUrl,
+    String? coverUrl,
   }) async {
+    final payload = <String, dynamic>{
+      'display_name': displayName.trim(),
+      'username': username == null || username.trim().isEmpty
+          ? null
+          : username.trim(),
+      'bio': bio?.trim() ?? '',
+    };
+    if (avatarUrl != null) {
+      payload['avatar_url'] = avatarUrl;
+    }
+    if (coverUrl != null) {
+      payload['cover_url'] = coverUrl;
+    }
     final row = await _client
         .from('profiles')
-        .update({
-          'display_name': displayName.trim(),
-          'username': username == null || username.trim().isEmpty
-              ? null
-              : username.trim(),
-          'bio': bio?.trim() ?? '',
-        })
+        .update(payload)
         .eq('id', userId)
         .select()
         .single();
     return UserProfile.fromJson(row);
+  }
+
+  Future<String> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    required String ext,
+  }) {
+    return _uploadPublic(
+      bucket: 'avatars',
+      userId: userId,
+      bytes: bytes,
+      ext: ext,
+      prefix: 'avatar',
+    );
+  }
+
+  Future<String> uploadCover({
+    required String userId,
+    required Uint8List bytes,
+    required String ext,
+  }) {
+    return _uploadPublic(
+      bucket: 'covers',
+      userId: userId,
+      bytes: bytes,
+      ext: ext,
+      prefix: 'cover',
+    );
+  }
+
+  Future<String> _uploadPublic({
+    required String bucket,
+    required String userId,
+    required Uint8List bytes,
+    required String ext,
+    required String prefix,
+  }) async {
+    final cleanExt = ext.replaceAll('.', '').toLowerCase();
+    final path =
+        '$userId/$prefix-${DateTime.now().millisecondsSinceEpoch}.$cleanExt';
+    await _client.storage.from(bucket).uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(
+        upsert: true,
+        contentType: 'image/$cleanExt',
+      ),
+    );
+    return _client.storage.from(bucket).getPublicUrl(path);
   }
 }
 

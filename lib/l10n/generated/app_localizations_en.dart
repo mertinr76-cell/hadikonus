@@ -560,4 +560,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get luckyIdLabel => 'Lucky ID';
+
+  @override
+  String get coverPhotoLabel => 'Cover photo';
+
+  @override
+  String get avatarPhotoLabel => 'Profile photo';
+
+  @override
+  String get changeCoverPhoto => 'Choose cover';
+
+  @override
+  String get changeAvatarPhoto => 'Choose profile photo';
+
+  @override
+  String get profileIdHelp =>
+      'Numeric ID is public. A lucky short ID shows as a colored badge when set.';
 }

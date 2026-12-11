@@ -88,6 +88,7 @@ AGORA_APP_ID=
 8. `20261211120700_room_moderation.sql`
 9. `20261211120800_finish_pk.sql`
 10. `20261211120900_room_games.sql`
+11. `20261211121000_profile_media_and_ids.sql`
 
 7. dosya çay, gül, baklava gibi hediyeleri, bir altın baloncuğu, Şövalye ve Kont kademelerini ve 7 günlük ödülü ekler. 8. dosya oda atma, susturma, yasak ve odayı kapatma fonksiyonlarını ekler. 9. dosya PK bitirme fonksiyonunu ekler. 10. dosya zar/şans oyununu ekler.
 
