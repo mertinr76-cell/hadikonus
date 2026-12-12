@@ -37,6 +37,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   final _chatController = TextEditingController();
   final _chatFocus = FocusNode();
   String? _winnerShownFor;
+  int _chatTab = 0; // 0 tüm, 1 sohbet, 2 hediye
+  bool _composerOpen = false;
 
   @override
   void dispose() {
@@ -946,113 +948,169 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             children: [
               Column(
                 children: [
+                  // —— Falla tarzı üst bar ——
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 8, 0),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        IconButton(
-                          onPressed: () => unawaited(_showPowerSheet()),
-                          icon: const Icon(Icons.power_settings_new),
-                          color: Colors.white,
-                        ),
                         Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: AppColors.gold.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        AppColors.coral,
-                                        AppColors.gold,
-                                      ],
-                                    ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.2),
                                   ),
-                                  child: const Icon(
-                                    Icons.graphic_eq,
-                                    color: Colors.white,
-                                  ),
+                                  image: session.room?.coverUrl == null
+                                      ? null
+                                      : DecorationImage(
+                                          image: NetworkImage(
+                                            session.room!.coverUrl!,
+                                          ),
+                                          fit: BoxFit.cover,
+                                        ),
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
+                                child: session.room?.coverUrl == null
+                                    ? const Icon(
+                                        Icons.graphic_eq,
+                                        color: Colors.white70,
+                                        size: 22,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(8),
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFFB8860B),
+                                            Color(0xFFFFC94A),
+                                          ],
+                                        ),
+                                      ),
+                                      child: Text(
                                         session.room?.title ??
                                             l10n.roomTitleFallback,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           color: Colors.white,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 12,
                                         ),
                                       ),
-                                      Text(
-                                        session.room?.displayId != null
-                                            ? 'ID ${session.room!.displayId}'
-                                            : (session.voiceJoined
-                                                  ? (session.voiceBroadcasting
-                                                        ? l10n.voiceOnMic
-                                                        : l10n.voiceListening)
-                                                  : l10n.voiceOffline),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: AppColors.nightGold,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      session.room?.displayId != null
+                                          ? 'ID:${session.room!.displayId}'
+                                          : 'Oda',
+                                      style: TextStyle(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.85,
                                         ),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        CircleAvatar(
-                          radius: 16,
-                          backgroundColor: Colors.black45,
-                          child: Text(
-                            '${session.members.length}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _TopIconButton(
+                              icon: Icons.home_outlined,
+                              onTap: () => unawaited(_showPowerSheet()),
                             ),
+                            _TopIconButton(
+                              icon: Icons.ios_share_rounded,
+                              onTap: () {},
+                            ),
+                            _TopIconButton(
+                              icon: Icons.power_settings_new,
+                              onTap: () => unawaited(_showPowerSheet()),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.emoji_events,
+                          color: Color(0xFFFFC94A),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${session.members.length}',
+                          style: const TextStyle(
+                            color: Color(0xFFFFC94A),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
                           ),
                         ),
-                        if (myMember?.isStaff == true)
-                          IconButton(
-                            tooltip: 'Oda teması',
-                            onPressed: () => unawaited(_showThemeSheet()),
-                            icon: const Icon(
-                              Icons.wallpaper_rounded,
-                              color: AppColors.nightGold,
-                            ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
                           ),
-                        if (myMember?.isStaff == true)
-                          IconButton(
-                            onPressed: () => unawaited(_showAdminSheet()),
-                            icon: const Icon(
-                              Icons.admin_panel_settings_outlined,
-                              color: Colors.white,
-                            ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(99),
                           ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.person,
+                                color: Colors.white70,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${session.members.length}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (myMember?.isStaff == true) ...[
+                          const SizedBox(width: 4),
+                          _TopIconButton(
+                            icon: Icons.wallpaper_rounded,
+                            onTap: () => unawaited(_showThemeSheet()),
+                          ),
+                          _TopIconButton(
+                            icon: Icons.admin_panel_settings_outlined,
+                            onTap: () => unawaited(_showAdminSheet()),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1087,288 +1145,285 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             ),
                           ),
                   ),
-                  if (session.packets.isNotEmpty)
-                    SizedBox(
-                      height: 56,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: session.packets.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final packet = session.packets[index];
-                          return ActionChip(
-                            avatar: const Icon(Icons.redeem),
-                            label: Text(
-                              l10n.claimPacketChip(packet.remainingCount),
-                            ),
-                            onPressed: () async {
-                              try {
-                                final amount = await controller.claimPacket(
-                                  packet.id,
-                                );
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n.packetClaimSuccess(amount),
-                                      ),
-                                    ),
-                                  );
-                                }
-                              } on Object catch (error) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(friendlyRoomError(error)),
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                          );
-                        },
-                      ),
-                    ),
+                  // —— Sohbet sekmeleri + feed ——
                   Expanded(
                     flex: 4,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 72, 0),
-                      child: ListView(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 56, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              'HadiKonuş’a hoş geldiniz, lütfen medenice sohbet edin. '
-                              'Kaba, hileli, yasadışı mesajlar gönderenler banlanacaktır.',
-                              style: TextStyle(
-                                color: Color(0xFF69F0AE),
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                                height: 1.35,
-                              ),
-                            ),
+                          Row(
+                            children: [
+                              for (final entry in const [
+                                (0, 'Tüm'),
+                                (1, 'Sohbet'),
+                                (2, 'Hediye'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 14),
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        setState(() => _chatTab = entry.$1),
+                                    child: Text(
+                                      entry.$2,
+                                      style: TextStyle(
+                                        color: _chatTab == entry.$1
+                                            ? Colors.white
+                                            : Colors.white54,
+                                        fontWeight: _chatTab == entry.$1
+                                            ? FontWeight.w800
+                                            : FontWeight.w500,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (session.room?.announcement.isNotEmpty == true)
-                            _ChatBubble(
-                              child: Text.rich(
-                                TextSpan(
-                                  children: [
-                                    const TextSpan(
-                                      text: 'Duyuru:\n',
+                          const SizedBox(height: 6),
+                          Expanded(
+                            child: ListView(
+                              padding: EdgeInsets.zero,
+                              children: [
+                                if (_chatTab != 2)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      'HadiKonuş’a hoş geldiniz, lütfen medenice sohbet edin. '
+                                      'Kaba, hileli, yasadışı mesajlar gönderenler banlanacaktır.',
                                       style: TextStyle(
                                         color: Color(0xFF69F0AE),
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11,
+                                        height: 1.35,
                                       ),
                                     ),
-                                    TextSpan(
-                                      text: session.room!.announcement,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        height: 1.3,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          if (myMember?.displayName != null || me != null)
-                            _ChatBubble(
-                              child: Text.rich(
-                                TextSpan(
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
                                   ),
-                                  children: [
-                                    TextSpan(
-                                      text: myMember?.displayName ?? 'Sen',
-                                      style: const TextStyle(
-                                        color: Color(0xFF69F0AE),
-                                        fontWeight: FontWeight.w800,
+                                if (_chatTab != 2 &&
+                                    session.room?.announcement.isNotEmpty ==
+                                        true)
+                                  _ChatBubble(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          const TextSpan(
+                                            text: 'Duyuru:\n',
+                                            style: TextStyle(
+                                              color: Color(0xFF69F0AE),
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: session.room!.announcement,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              height: 1.3,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    const TextSpan(text: ' odaya hoş geldiniz'),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                if (_chatTab != 2 &&
+                                    (myMember?.displayName != null ||
+                                        me != null))
+                                  _ChatBubble(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text:
+                                                myMember?.displayName ?? 'Sen',
+                                            style: const TextStyle(
+                                              color: Color(0xFF69F0AE),
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const TextSpan(
+                                            text: ' odaya hoş geldiniz',
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                for (final message in session.messages)
+                                  if (!(message.isSystem &&
+                                      message.body.endsWith(
+                                        ' odaya hoş geldiniz',
+                                      ) &&
+                                      message.senderId == me))
+                                    if (_chatTab == 0 ||
+                                        (_chatTab == 1 &&
+                                            !message.isGift &&
+                                            !message.isSystem) ||
+                                        (_chatTab == 2 && message.isGift))
+                                      _roomChatLine(
+                                        message: message,
+                                        systemLabel: l10n.systemLabel,
+                                      ),
+                              ],
                             ),
-                          for (final message in session.messages)
-                            if (!(message.isSystem &&
-                                message.body.endsWith(' odaya hoş geldiniz') &&
-                                message.senderId == me))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _roomChatLine(
-                                message: message,
-                                systemLabel: l10n.systemLabel,
-                              ),
-                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Container(
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(22),
-                                        color: Colors.black.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                        border: Border.all(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.18,
-                                          ),
-                                        ),
-                                      ),
-                                      child: TextField(
-                                        controller: _chatController,
-                                        focusNode: _chatFocus,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                        decoration: InputDecoration(
-                                          hintText: l10n.roomChatHint,
-                                          hintStyle: TextStyle(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.45,
-                                            ),
-                                          ),
-                                          prefixIcon: Icon(
-                                            Icons.chat_bubble_outline,
-                                            color: Colors.white.withValues(
-                                              alpha: 0.7,
-                                            ),
-                                            size: 18,
-                                          ),
-                                          border: InputBorder.none,
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                            vertical: 10,
-                                          ),
-                                        ),
-                                        onSubmitted: (value) async {
-                                          _chatController.clear();
-                                          try {
-                                            await controller.sendChat(value);
-                                          } on Object catch (error) {
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(context)
-                                                  .showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    friendlyRoomError(error),
-                                                  ),
-                                                ),
-                                              );
-                                            }
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _GlassCircleButton(
-                                    icon: session.localMuted
-                                        ? Icons.mic_off
-                                        : Icons.mic,
-                                    onTap: () => unawaited(
-                                      controller.toggleLocalMute(),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  _GlassCircleButton(
-                                    icon: Icons.chat_bubble_outline,
-                                    onTap: () => _chatFocus.requestFocus(),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _GlassCircleButton(
-                                    icon: Icons.volume_up_outlined,
-                                    onTap: () {},
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _GlassCircleButton(
-                                    icon: Icons.emoji_emotions_outlined,
-                                    onTap: () {},
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _GlassCircleButton(
-                                    icon: Icons.notifications_none,
-                                    onTap: () =>
-                                        unawaited(_showPacketSheet()),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _GlassCircleButton(
-                                    icon: Icons.apps,
-                                    onTap: () =>
-                                        unawaited(_showToolsSheet()),
-                                  ),
-                                ],
-                              ),
-                            ],
+                  if (_composerOpen)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      child: Container(
+                        height: 40,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                          color: Colors.black.withValues(alpha: 0.4),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _AccentCircleButton(
-                              onTap: () => unawaited(
-                                showRoomGamesSheet(
-                                  context,
-                                  ref,
-                                  roomId: widget.roomId,
-                                ),
-                              ),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF9C27B0), Color(0xFFE91E63)],
-                              ),
-                              child: const Icon(
-                                Icons.sports_esports,
-                                color: Colors.white,
-                                size: 26,
-                              ),
+                        child: TextField(
+                          controller: _chatController,
+                          focusNode: _chatFocus,
+                          autofocus: true,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText: l10n.roomChatHint,
+                            hintStyle: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.45),
                             ),
-                            const SizedBox(height: 10),
-                            _AccentCircleButton(
-                              onTap: () => unawaited(_showGiftSheet()),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF26C6DA), Color(0xFF00897B)],
-                              ),
-                              child: const Icon(
-                                Icons.card_giftcard_rounded,
-                                color: Colors.white,
-                                size: 26,
-                              ),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
                             ),
-                          ],
+                          ),
+                          onSubmitted: (value) async {
+                            _chatController.clear();
+                            setState(() => _composerOpen = false);
+                            try {
+                              await controller.sendChat(value);
+                            } on Object catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(friendlyRoomError(error)),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  // —— Alt glass bar (Falla) ——
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                    child: Row(
+                      children: [
+                        _GlassCircleButton(
+                          icon: Icons.chat_bubble_outline,
+                          onTap: () {
+                            setState(() => _composerOpen = !_composerOpen);
+                            if (_composerOpen) {
+                              _chatFocus.requestFocus();
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        _GlassCircleButton(
+                          icon: Icons.volume_up_outlined,
+                          onTap: () {},
+                        ),
+                        const SizedBox(width: 8),
+                        _GlassCircleButton(
+                          icon: session.localMuted
+                              ? Icons.mic_off
+                              : Icons.mic,
+                          onTap: () =>
+                              unawaited(controller.toggleLocalMute()),
+                        ),
+                        const SizedBox(width: 8),
+                        _GlassCircleButton(
+                          icon: Icons.emoji_emotions_outlined,
+                          onTap: () {},
+                        ),
+                        const SizedBox(width: 8),
+                        _GlassCircleButton(
+                          icon: Icons.notifications_none,
+                          onTap: () => unawaited(_showPacketSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        _GlassCircleButton(
+                          icon: Icons.apps,
+                          onTap: () => unawaited(_showToolsSheet()),
+                        ),
+                        const Spacer(),
+                        _AccentCircleButton(
+                          onTap: () => unawaited(_showGiftSheet()),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF26C6DA), Color(0xFF00897B)],
+                          ),
+                          child: const Icon(
+                            Icons.card_giftcard_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
+              ),
+              // Sağ yan oyun kısayolu
+              Positioned(
+                right: 10,
+                bottom: 86,
+                child: Column(
+                  children: [
+                    if (session.packets.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _AccentCircleButton(
+                          onTap: () => unawaited(_showPacketSheet()),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFB300), Color(0xFFF57C00)],
+                          ),
+                          child: const Icon(
+                            Icons.redeem,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    _AccentCircleButton(
+                      onTap: () => unawaited(
+                        showRoomGamesSheet(
+                          context,
+                          ref,
+                          roomId: widget.roomId,
+                        ),
+                      ),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF9C27B0), Color(0xFFE91E63)],
+                      ),
+                      child: const Icon(
+                        Icons.sports_esports,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (pk != null)
                 PkOverlay(
@@ -1485,13 +1540,32 @@ class _ChatBubble extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.black.withValues(alpha: 0.32),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: child,
+      ),
+    );
+  }
+}
+
+class _TopIconButton extends StatelessWidget {
+  const _TopIconButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Icon(icon, color: Colors.white, size: 22),
       ),
     );
   }
@@ -1511,12 +1585,12 @@ class _GlassCircleButton extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Ink(
-          width: 42,
-          height: 42,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: 0.45),
-            border: Border.all(color: Colors.white24),
+            color: Colors.white.withValues(alpha: 0.14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
           ),
           child: Icon(icon, color: Colors.white, size: 20),
         ),

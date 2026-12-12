@@ -141,33 +141,24 @@ class SeatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
-    final size = isThrone ? 72.0 : 56.0;
-    final ring = seat.isLocked
-        ? Colors.white24
-        : isMine
-            ? AppColors.nightGold
-            : isThrone
-                ? const Color(0xFFFFC107)
-                : filled
-                    ? AppColors.gold.withValues(alpha: 0.85)
-                    : Colors.white24;
+    final size = isThrone ? 68.0 : 52.0;
 
     Widget avatar;
     if (seat.isLocked) {
-      avatar = const Icon(Icons.lock, color: Colors.white70, size: 22);
+      avatar = Icon(Icons.lock, color: Colors.white.withValues(alpha: 0.92), size: 22);
     } else if (filled) {
       avatar = Icon(
         Icons.person,
-        color: isMutedColor,
-        size: isThrone ? 30 : 24,
+        color: seat.isMuted ? Colors.white54 : Colors.white,
+        size: isThrone ? 28 : 24,
       );
     } else if (isThrone) {
-      avatar = ThroneSeatArt(size: size - 8);
+      avatar = ThroneSeatArt(size: size - 10);
     } else {
       avatar = Icon(
-        Icons.mic_none,
-        color: AppColors.nightGold,
-        size: isThrone ? 28 : 22,
+        Icons.mic,
+        color: Colors.white.withValues(alpha: 0.92),
+        size: 22,
       );
     }
 
@@ -177,55 +168,25 @@ class SeatTile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+          Container(
             width: size,
             height: size,
-            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: SweepGradient(
-                colors: seat.isLocked
-                    ? const [
-                        Color(0xFF546E7A),
-                        Color(0xFF37474F),
-                        Color(0xFF546E7A),
-                      ]
-                    : [
-                        ring,
-                        isThrone
-                            ? const Color(0xFFFF80AB)
-                            : AppColors.coral.withValues(
-                                alpha: filled ? 0.9 : 0.35,
-                              ),
-                        ring,
-                      ],
+              color: Colors.white.withValues(alpha: isThrone ? 0.16 : 0.14),
+              border: Border.all(
+                color: isMine
+                    ? AppColors.gold.withValues(alpha: 0.85)
+                    : isThrone
+                        ? const Color(0xFFFFC107).withValues(alpha: 0.7)
+                        : Colors.white.withValues(alpha: 0.22),
+                width: isMine || isThrone ? 1.6 : 1,
               ),
-              boxShadow: [
-                if ((filled || isMine || isThrone) && !seat.isLocked)
-                  BoxShadow(
-                    color: (isThrone ? const Color(0xFFFFC107) : AppColors.gold)
-                        .withValues(alpha: 0.4),
-                    blurRadius: isThrone ? 16 : 10,
-                  ),
-              ],
             ),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: seat.isLocked
-                    ? const Color(0xFF37474F)
-                    : filled
-                        ? AppColors.nightPanel
-                        : isThrone
-                            ? const Color(0xFF3E2723)
-                            : AppColors.nightChip,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Center(child: avatar),
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: Center(child: avatar),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             filled
                 ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
@@ -234,20 +195,15 @@ class SeatTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: isThrone ? const Color(0xFFFFC107) : Colors.white,
-              fontSize: isThrone ? 11 : 10,
-              fontWeight: FontWeight.w700,
+              color: Colors.white.withValues(alpha: 0.95),
+              fontSize: isThrone ? 10 : 9,
+              fontWeight: FontWeight.w600,
             ),
           ),
           if (seat.isMuted)
-            const Icon(Icons.volume_off, size: 11, color: Colors.white70),
-          if (canModerate && filled)
-            const Icon(Icons.more_horiz, size: 11, color: Colors.white54),
+            const Icon(Icons.mic_off, size: 10, color: Colors.white70),
         ],
       ),
     );
   }
-
-  Color get isMutedColor =>
-      seat.isMuted ? Colors.white54 : AppColors.nightGold;
 }
