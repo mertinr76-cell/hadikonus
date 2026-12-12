@@ -430,14 +430,16 @@ class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
                                       ),
                                       if (win && _winBurst.value > 0)
                                         _CoinRain(progress: _winBurst.value),
-                                      if (win && !_busy)
+                                      if (_result != null && !_busy)
                                         Align(
                                           alignment: Alignment.topCenter,
-                                          child: _JackpotBanner(
-                                            payout: _result!.payout,
-                                            neon: meta.neon,
-                                            pulse: _ambient.value,
-                                          ),
+                                          child: win
+                                              ? _JackpotBanner(
+                                                  payout: _result!.payout,
+                                                  neon: meta.neon,
+                                                  pulse: _ambient.value,
+                                                )
+                                              : _LoseBanner(pulse: _ambient.value),
                                         ),
                                     ],
                                   ),
@@ -1229,6 +1231,37 @@ class _JackpotBanner extends StatelessWidget {
             'KAZANDIN +$payout ALTIN',
             style: TextStyle(
               color: neon,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoseBanner extends StatelessWidget {
+  const _LoseBanner({required this.pulse});
+  final double pulse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Opacity(
+        opacity: 0.85 + pulse * 0.1,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: Colors.white38),
+          ),
+          child: const Text(
+            'KAYBETTİN — TEKRAR DENE',
+            style: TextStyle(
+              color: Colors.white70,
               fontWeight: FontWeight.w900,
               letterSpacing: 1,
             ),
