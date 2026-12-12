@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 
@@ -79,6 +80,7 @@ class _DailyRewardDialogState extends State<_DailyRewardDialog> {
       return (day: n, coins: 20 + i * 10);
     });
 
+    final s = AppSurfaces.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 22),
@@ -86,10 +88,12 @@ class _DailyRewardDialogState extends State<_DailyRewardDialog> {
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFF8E1), Color(0xFFFFFFFF)],
+            colors: s.isDark
+                ? const [Color(0xFF2A2210), Color(0xFF171B22)]
+                : const [Color(0xFFFFF8E1), Color(0xFFFFFFFF)],
           ),
           boxShadow: [
             BoxShadow(
@@ -101,12 +105,12 @@ class _DailyRewardDialogState extends State<_DailyRewardDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Günlük ödül',
               style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 20,
-                color: AppColors.ink,
+                color: s.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -114,7 +118,7 @@ class _DailyRewardDialogState extends State<_DailyRewardDialog> {
               '7 gün üst üste giriş yap, artan altın kazan',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.black.withValues(alpha: 0.55),
+                color: s.muted,
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),

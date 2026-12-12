@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 import 'package:hadikonus/features/mall/presentation/widgets/cosmetic_art.dart';
@@ -123,8 +124,9 @@ class _MallScreenState extends ConsumerState<MallScreen> {
     final has = selected != null &&
         (owned.contains(selected.id) || selected.isFree);
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: s.page,
       body: Column(
         children: [
           _ShopHeader(
@@ -134,58 +136,61 @@ class _MallScreenState extends ConsumerState<MallScreen> {
             onBagTap: () => context.push(AppRoutes.bag),
             preview: selected,
           ),
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: _tabs.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 18),
-              itemBuilder: (context, i) {
-                final selectedTab = i == _tab;
-                return GestureDetector(
-                  onTap: () => setState(() {
-                    _tab = i;
-                    _selected = null;
-                  }),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        _tabs[i].$2,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: selectedTab
-                              ? const Color(0xFF00897B)
-                              : Colors.black54,
+          ColoredBox(
+            color: s.card,
+            child: SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _tabs.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 18),
+                itemBuilder: (context, i) {
+                  final selectedTab = i == _tab;
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _tab = i;
+                      _selected = null;
+                    }),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          _tabs[i].$2,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: selectedTab
+                                ? const Color(0xFF26A69A)
+                                : s.muted,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 28,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: selectedTab
-                              ? const Color(0xFF26A69A)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(99),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: 28,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: selectedTab
+                                ? const Color(0xFF26A69A)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: s.divider),
           Expanded(
             child: products.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : tiles.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'Bu kategoride ürün yok',
-                          style: TextStyle(color: Colors.black45),
+                          style: TextStyle(color: s.muted),
                         ),
                       )
                     : GridView.builder(
@@ -218,7 +223,7 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                                 : () => setState(() => _selected = p),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF3F5F7),
+                                color: s.panel,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSel
@@ -243,9 +248,10 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                                     tile.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
+                                      color: s.ink,
                                     ),
                                   ),
                                   Text(
@@ -260,7 +266,7 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       color: ownedItem
-                                          ? Colors.black45
+                                          ? s.muted
                                           : const Color(0xFFB8860B),
                                     ),
                                   ),
@@ -276,10 +282,10 @@ class _MallScreenState extends ConsumerState<MallScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: s.card,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
+                    color: Colors.black.withValues(alpha: s.isDark ? 0.35 : 0.06),
                     blurRadius: 10,
                     offset: const Offset(0, -2),
                   ),
@@ -296,9 +302,9 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                             : '${selected.coinPrice} altın /7 gün · bakiye ${wallet.value?.coins ?? 0}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: Colors.black87,
+                      color: s.ink,
                     ),
                   ),
                   const SizedBox(height: 8),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 import 'package:hadikonus/features/mall/presentation/widgets/cosmetic_art.dart';
@@ -78,67 +79,72 @@ class _BagScreenState extends ConsumerState<BagScreen> {
             selected.kind == 'frame' ||
             selected.kind == 'entrance');
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: s.page,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: s.card,
+        foregroundColor: s.ink,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Çanta',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w900, color: s.ink),
         ),
       ),
       body: Column(
         children: [
-          SizedBox(
-            height: 42,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: _tabs.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 16),
-              itemBuilder: (context, i) {
-                final on = i == _tab;
-                return GestureDetector(
-                  onTap: () => setState(() {
-                    _tab = i;
-                    _selected = null;
-                  }),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        _tabs[i].$2,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: on ? const Color(0xFF00897B) : Colors.black54,
+          ColoredBox(
+            color: s.card,
+            child: SizedBox(
+              height: 42,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _tabs.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
+                itemBuilder: (context, i) {
+                  final on = i == _tab;
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _tab = i;
+                      _selected = null;
+                    }),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          _tabs[i].$2,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: on ? const Color(0xFF26A69A) : s.muted,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 26,
-                        height: 3,
-                        color: on ? const Color(0xFF26A69A) : Colors.transparent,
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        const SizedBox(height: 6),
+                        Container(
+                          width: 26,
+                          height: 3,
+                          color:
+                              on ? const Color(0xFF26A69A) : Colors.transparent,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: s.divider),
           Expanded(
             child: inventory.isLoading || products.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : owned.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24),
                           child: Text(
                             'Bu sekmede eşya yok.\nÖğe Dükkanı’ndan alabilirsin.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.black54),
+                            style: TextStyle(color: s.muted),
                           ),
                         ),
                       )
@@ -160,7 +166,7 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                             onTap: () => setState(() => _selected = p),
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF5F6F8),
+                                color: s.panel,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSel
@@ -173,7 +179,8 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                                 children: [
                                   Center(
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         CosmeticArt(
                                           kind: p.kind,
@@ -190,9 +197,10 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                                             p.nameTr,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w800,
                                               fontSize: 12,
+                                              color: s.ink,
                                             ),
                                           ),
                                         ),
@@ -237,10 +245,11 @@ class _BagScreenState extends ConsumerState<BagScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: s.card,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
+                    color: Colors.black
+                        .withValues(alpha: s.isDark ? 0.35 : 0.06),
                     blurRadius: 8,
                     offset: const Offset(0, -2),
                   ),
@@ -251,10 +260,10 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.hourglass_empty,
                         size: 18,
-                        color: Colors.black45,
+                        color: s.muted,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -264,7 +273,7 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                               : '${selected.nameTr} · süresiz',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.black54),
+                          style: TextStyle(color: s.muted),
                         ),
                       ),
                     ],

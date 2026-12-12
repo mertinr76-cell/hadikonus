@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
@@ -296,10 +297,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ? NetworkImage(_avatarUrl!)
               : null);
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: s.page,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: s.card,
+        foregroundColor: s.ink,
         title: Text(l10n.editProfile),
       ),
       body: ListView(

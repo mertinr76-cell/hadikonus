@@ -170,8 +170,13 @@ class _DmThreadScreenState extends ConsumerState<DmThreadScreen> {
     final me = ref.watch(authUserProvider)?.id;
     final repo = ref.watch(socialRepositoryProvider);
 
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.directMessageTitle)),
+      backgroundColor: scheme.surface,
+      appBar: AppBar(
+        backgroundColor: scheme.surfaceContainerHigh,
+        title: Text(l10n.directMessageTitle),
+      ),
       body: Column(
         children: [
           Expanded(

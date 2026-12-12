@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/home/data/room_history_store.dart';
 import 'package:hadikonus/features/home/presentation/daily_reward_dialog.dart';
@@ -185,9 +186,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final s = AppSurfaces.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F5F8),
+      backgroundColor: s.page,
       body: RefreshIndicator(
         color: AppColors.tealDeep,
         onRefresh: _reload,
@@ -196,13 +198,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           slivers: [
             SliverAppBar(
               floating: true,
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.ink,
+              backgroundColor: s.card,
+              foregroundColor: s.ink,
               title: Text(
                 l10n.navHome,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
-                  color: AppColors.ink,
+                  color: s.ink,
                 ),
               ),
               actions: [
@@ -255,11 +257,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Odam',
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
+                          color: s.ink,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -394,8 +397,11 @@ class _HomeTabChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppSurfaces.of(context);
     return Material(
-      color: selected ? AppColors.teal.withValues(alpha: 0.16) : Colors.white,
+      color: selected
+          ? AppColors.teal.withValues(alpha: s.isDark ? 0.28 : 0.16)
+          : s.card,
       borderRadius: BorderRadius.circular(99),
       child: InkWell(
         onTap: onTap,
@@ -410,7 +416,9 @@ class _HomeTabChip extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 12,
-              color: selected ? AppColors.tealDeep : Colors.black54,
+              color: selected
+                  ? (s.isDark ? AppColors.teal : AppColors.tealDeep)
+                  : s.muted,
             ),
           ),
         ),
@@ -435,9 +443,10 @@ class _FallaRoomRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final s = AppSurfaces.of(context);
     final colors = RoomLook.colorsFor(room.backgroundKey);
     return Material(
-      color: Colors.white,
+      color: s.card,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -484,10 +493,10 @@ class _FallaRoomRow extends StatelessWidget {
                       room.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: AppColors.ink,
+                        color: s.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -497,7 +506,7 @@ class _FallaRoomRow extends StatelessWidget {
                           : room.announcement,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.black54, fontSize: 12),
+                      style: TextStyle(color: s.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 8),
                     Wrap(

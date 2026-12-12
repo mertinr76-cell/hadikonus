@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -83,17 +84,37 @@ class DmInboxScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final threads = ref.watch(dmThreadsProvider);
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
+      backgroundColor: s.page,
+      appBar: AppBar(
+        backgroundColor: s.card,
+        foregroundColor: s.ink,
+        title: Text(
+          l10n.navWallet,
+          style: TextStyle(fontWeight: FontWeight.w900, color: s.ink),
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => unawaited(_startChat(context, ref)),
         child: const Icon(Icons.message),
       ),
       body: threads.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlySocialError(error))),
+        error: (error, _) => Center(
+          child: Text(
+            friendlySocialError(error),
+            style: TextStyle(color: s.ink),
+          ),
+        ),
         data: (items) {
           if (items.isEmpty) {
-            return Center(child: Text(l10n.noMessagesYet));
+            return Center(
+              child: Text(
+                l10n.noMessagesYet,
+                style: TextStyle(color: s.muted),
+              ),
+            );
           }
           return RefreshIndicator(
             onRefresh: () async {
@@ -102,21 +123,37 @@ class DmInboxScreen extends ConsumerWidget {
             },
             child: ListView.separated(
               itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
+              separatorBuilder: (_, _) => Divider(height: 1, color: s.divider),
               itemBuilder: (context, index) {
                 final thread = items[index];
-                return ListTile(
-                  leading: CircleAvatar(
-                    child: Text(
-                      thread.otherDisplayName.isEmpty
-                          ? '?'
-                          : thread.otherDisplayName.substring(0, 1).toUpperCase(),
+                return Material(
+                  color: s.card,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: s.panel,
+                      child: Text(
+                        thread.otherDisplayName.isEmpty
+                            ? '?'
+                            : thread.otherDisplayName
+                                .substring(0, 1)
+                                .toUpperCase(),
+                        style: TextStyle(color: s.ink),
+                      ),
                     ),
-                  ),
-                  title: Text(thread.otherDisplayName),
-                  subtitle: Text(thread.lastBody ?? ''),
-                  onTap: () => context.push(
-                    AppRoutes.dmPath(thread.otherUserId),
+                    title: Text(
+                      thread.otherDisplayName,
+                      style: TextStyle(
+                        color: s.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      thread.lastBody ?? '',
+                      style: TextStyle(color: s.muted),
+                    ),
+                    onTap: () => context.push(
+                      AppRoutes.dmPath(thread.otherUserId),
+                    ),
                   ),
                 );
               },

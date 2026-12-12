@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -120,8 +121,9 @@ class MomentsScreen extends ConsumerWidget {
     final moments = ref.watch(momentsProvider);
     final user = ref.watch(authUserProvider);
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: s.page,
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.tealDeep,
         onPressed: () => unawaited(_compose(context, ref)),
@@ -129,7 +131,12 @@ class MomentsScreen extends ConsumerWidget {
       ),
       body: moments.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(friendlySocialError(error))),
+        error: (error, _) => Center(
+          child: Text(
+            friendlySocialError(error),
+            style: TextStyle(color: s.ink),
+          ),
+        ),
         data: (items) {
           if (items.isEmpty) {
             return Center(
@@ -142,7 +149,10 @@ class MomentsScreen extends ConsumerWidget {
                     color: AppColors.teal.withValues(alpha: 0.5),
                   ),
                   const SizedBox(height: 12),
-                  Text(l10n.noMomentsYet),
+                  Text(
+                    l10n.noMomentsYet,
+                    style: TextStyle(color: s.muted),
+                  ),
                 ],
               ),
             );
@@ -162,7 +172,7 @@ class MomentsScreen extends ConsumerWidget {
                 final initial = (post.authorName ?? '?').substring(0, 1);
                 return Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: s.card,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -177,8 +187,10 @@ class MomentsScreen extends ConsumerWidget {
                             ),
                             child: Text(
                               initial.toUpperCase(),
-                              style: const TextStyle(
-                                color: AppColors.tealDeep,
+                              style: TextStyle(
+                                color: s.isDark
+                                    ? AppColors.teal
+                                    : AppColors.tealDeep,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -190,9 +202,9 @@ class MomentsScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   post.authorName ?? 'Üye',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.ink,
+                                    color: s.ink,
                                   ),
                                 ),
                                 const SizedBox(height: 4),

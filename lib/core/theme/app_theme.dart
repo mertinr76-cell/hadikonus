@@ -24,30 +24,49 @@ abstract final class AppTheme {
       primary: AppColors.teal,
       secondary: AppColors.coral,
       tertiary: AppColors.nightGold,
-      surface: AppColors.night,
-      surfaceContainerHigh: AppColors.nightPanel,
+      surface: const Color(0xFF0E1116),
+      onSurface: Colors.white,
+      surfaceContainerHighest: const Color(0xFF1E242E),
+      surfaceContainerHigh: const Color(0xFF171B22),
+      surfaceContainer: const Color(0xFF141820),
     ),
   );
 
   static ThemeData _build(ColorScheme scheme) {
+    final dark = scheme.brightness == Brightness.dark;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
     );
+    final selectedNav = dark ? AppColors.teal : AppColors.tealDeep;
+    final mutedNav = dark ? const Color(0xFF9AA3B2) : const Color(0xFF999999);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
+      dialogTheme: DialogThemeData(
+        backgroundColor: dark ? const Color(0xFF1A1F27) : Colors.white,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dark ? const Color(0xFF1A1F27) : Colors.white,
+        modalBackgroundColor: dark ? const Color(0xFF1A1F27) : Colors.white,
+      ),
+      dividerTheme: DividerThemeData(
+        color: dark ? Colors.white12 : Colors.black12,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: dark ? Colors.white70 : null,
+        textColor: dark ? Colors.white : null,
+      ),
       appBarTheme: AppBarThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: dark ? const Color(0xFF171B22) : Colors.white,
         foregroundColor: scheme.onSurface,
         centerTitle: true,
         elevation: 0,
+        surfaceTintColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.brightness == Brightness.light
-            ? Colors.white
-            : scheme.surfaceContainerHigh,
+        color: dark ? const Color(0xFF171B22) : Colors.white,
         shape: shape,
         margin: EdgeInsets.zero,
       ),
@@ -62,24 +81,26 @@ abstract final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        indicatorColor: AppColors.teal.withValues(alpha: 0.2),
+        backgroundColor: dark ? const Color(0xFF12161C) : Colors.white,
+        indicatorColor: AppColors.teal.withValues(alpha: dark ? 0.28 : 0.2),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-            color: selected ? AppColors.tealDeep : const Color(0xFF999999),
+            color: selected ? selectedNav : mutedNav,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? AppColors.tealDeep : const Color(0xFF999999),
+            color: selected ? selectedNav : mutedNav,
           );
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        fillColor: dark ? const Color(0xFF1E242E) : null,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
         ),

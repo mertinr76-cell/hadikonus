@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -29,18 +30,20 @@ class GamesHubScreen extends ConsumerWidget {
     final wallet = ref.watch(myWalletProvider);
     final rooms = ref.watch(activeRoomsProvider);
 
+    final s = AppSurfaces.of(context);
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: s.page,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             floating: true,
-            backgroundColor: Colors.white,
+            backgroundColor: s.card,
+            foregroundColor: s.ink,
             title: Text(
               l10n.navGames,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: AppColors.ink,
+                color: s.ink,
               ),
             ),
             actions: [
@@ -53,7 +56,9 @@ class GamesHubScreen extends ConsumerWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF3E0),
+                      color: s.isDark
+                          ? const Color(0xFF3A3010)
+                          : const Color(0xFFFFF3E0),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -66,7 +71,10 @@ class GamesHubScreen extends ConsumerWidget {
                         const SizedBox(width: 4),
                         Text(
                           '${wallet.value?.coins ?? 0}',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: s.ink,
+                          ),
                         ),
                         const SizedBox(width: 4),
                         InkWell(
@@ -93,10 +101,10 @@ class GamesHubScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Text(
                 l10n.popularGamesTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
-                  color: AppColors.ink,
+                  color: s.ink,
                 ),
               ),
             ),
@@ -152,10 +160,10 @@ class GamesHubScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
               child: Text(
                 l10n.gameRoomsTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
-                  color: AppColors.ink,
+                  color: s.ink,
                 ),
               ),
             ),
@@ -185,7 +193,7 @@ class GamesHubScreen extends ConsumerWidget {
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Material(
-                      color: Colors.white,
+                      color: s.card,
                       borderRadius: BorderRadius.circular(16),
                       child: ListTile(
                         onTap: () => unawaited(() async {
@@ -209,9 +217,15 @@ class GamesHubScreen extends ConsumerWidget {
                         ),
                         title: Text(
                           room.title,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: s.ink,
+                          ),
                         ),
-                        subtitle: Text(l10n.roomSeatSummary(room.micSeatCount)),
+                        subtitle: Text(
+                          l10n.roomSeatSummary(room.micSeatCount),
+                          style: TextStyle(color: s.muted),
+                        ),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
