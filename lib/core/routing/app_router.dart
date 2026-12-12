@@ -106,7 +106,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const VipPrivilegesScreen(),
       ),
       GoRoute(
-        path: '/mall',
+        path: AppRoutes.mall,
         builder: (context, state) => const MallScreen(),
       ),
       StatefulShellRoute.indexedStack(

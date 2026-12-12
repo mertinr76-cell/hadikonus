@@ -3,50 +3,32 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
+import 'package:hadikonus/features/mall/presentation/widgets/cosmetic_art.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 
-/// Çanta: sahip olunan kozmetikler + kuşan.
-class BagScreen extends ConsumerWidget {
+/// Çanta — kayıttaki sekme + grid + “Kullanılıyor” rozeti.
+class BagScreen extends ConsumerStatefulWidget {
   const BagScreen({super.key});
 
-  IconData _iconFor(String kind) {
-    switch (kind) {
-      case 'bubble':
-        return Icons.chat_bubble;
-      case 'frame':
-        return Icons.crop_square;
-      case 'entrance':
-        return Icons.auto_awesome;
-      case 'lucky_id':
-        return Icons.badge;
-      default:
-        return Icons.inventory_2;
-    }
-  }
+  @override
+  ConsumerState<BagScreen> createState() => _BagScreenState();
+}
 
-  String _kindLabel(String kind) {
-    switch (kind) {
-      case 'bubble':
-        return 'Sohbet balonu';
-      case 'frame':
-        return 'Çerçeve';
-      case 'entrance':
-        return 'Giriş efekti';
-      case 'lucky_id':
-        return 'Özel ID';
-      default:
-        return kind;
-    }
-  }
+class _BagScreenState extends ConsumerState<BagScreen> {
+  static const _tabs = <(String?, String)>[
+    (null, 'Tümü'),
+    ('bubble', 'Sohbet efekti'),
+    ('frame', 'Çerçeve'),
+    ('entrance', 'Araç'),
+    ('lucky_id', 'Özel ID'),
+  ];
 
-  Future<void> _equip(
-    BuildContext context,
-    WidgetRef ref,
-    ShopProduct product,
-  ) async {
+  var _tab = 0;
+  ShopProduct? _selected;
+
+  Future<void> _equip(ShopProduct product) async {
     final repo = ref.read(mallRepositoryProvider);
     if (repo == null) {
       return;
@@ -54,13 +36,13 @@ class BagScreen extends ConsumerWidget {
     try {
       await repo.equipCosmetic(product.id);
       refreshEconomy(ref);
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${product.nameTr} kuşandı')),
         );
       }
     } on Object catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(friendlyRpcError(error))),
         );
@@ -69,7 +51,7 @@ class BagScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final products = ref.watch(productsProvider);
     final inventory = ref.watch(myInventoryProvider);
     final profile = ref.watch(myProfileProvider);
@@ -77,132 +59,228 @@ class BagScreen extends ConsumerWidget {
       for (final i in inventory.value ?? const <InventoryItem>[]) i.productId,
     };
     final all = products.value ?? const <ShopProduct>[];
-    final owned = all.where((p) => ownedIds.contains(p.id)).toList();
+    var owned = all.where((p) => ownedIds.contains(p.id)).toList();
+    final kind = _tabs[_tab].$1;
+    if (kind != null) {
+      owned = owned.where((p) => p.kind == kind).toList();
+    }
     final active = {
       profile.value?.activeBubbleId,
       profile.value?.activeFrameId,
       profile.value?.activeEntranceId,
     };
+    final selected = _selected != null && owned.any((p) => p.id == _selected!.id)
+        ? owned.firstWhere((p) => p.id == _selected!.id)
+        : (owned.isEmpty ? null : owned.first);
+    final equipped = selected != null && active.contains(selected.id);
+    final canEquip = selected != null &&
+        (selected.kind == 'bubble' ||
+            selected.kind == 'frame' ||
+            selected.kind == 'entrance');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F0F4),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2A1030),
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0,
         title: const Text(
           'Çanta',
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
-      body: inventory.isLoading || products.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : owned.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Çantan boş.\nDükkândan sohbet balonu, çerçeve veya giriş efekti al.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black54),
-                    ),
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                  itemCount: owned.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final p = owned[index];
-                    final equipped = active.contains(p.id);
-                    final canEquip = p.kind == 'bubble' ||
-                        p.kind == 'frame' ||
-                        p.kind == 'entrance';
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: equipped
-                            ? Border.all(
-                                color: AppColors.coral.withValues(alpha: 0.7),
-                                width: 1.4,
-                              )
-                            : null,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+      body: Column(
+        children: [
+          SizedBox(
+            height: 42,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: _tabs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 16),
+              itemBuilder: (context, i) {
+                final on = i == _tab;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _tab = i;
+                    _selected = null;
+                  }),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        _tabs[i].$2,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: on ? const Color(0xFF00897B) : Colors.black54,
+                        ),
                       ),
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColors.coral.withValues(alpha: 0.85),
-                                  const Color(0xFFFFD54F),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 26,
+                        height: 3,
+                        color: on ? const Color(0xFF26A69A) : Colors.transparent,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: inventory.isLoading || products.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : owned.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Bu sekmede eşya yok.\nÖğe Dükkanı’ndan alabilirsin.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1.05,
+                        ),
+                        itemCount: owned.length,
+                        itemBuilder: (context, index) {
+                          final p = owned[index];
+                          final isOn = active.contains(p.id);
+                          final isSel = selected?.id == p.id;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selected = p),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF5F6F8),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isSel
+                                      ? const Color(0xFF26A69A)
+                                      : Colors.transparent,
+                                  width: 1.6,
+                                ),
+                              ),
+                              child: Stack(
+                                children: [
+                                  Center(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        CosmeticArt(
+                                          kind: p.kind,
+                                          assetKey: p.assetKey ?? p.code,
+                                          label: p.nameTr,
+                                          size: 92,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          child: Text(
+                                            p.nameTr,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isOn)
+                                    Positioned(
+                                      left: 0,
+                                      top: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFFF7043),
+                                          borderRadius: BorderRadius.only(
+                                            topLeft: Radius.circular(13),
+                                            bottomRight: Radius.circular(10),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Kullanılıyor',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
-                            child: Icon(_iconFor(p.kind), color: Colors.white),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  p.nameTr,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  _kindLabel(p.kind),
-                                  style: const TextStyle(
-                                    color: Colors.black54,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (canEquip)
-                            FilledButton(
-                              onPressed: equipped
-                                  ? null
-                                  : () => unawaited(_equip(context, ref, p)),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.coral,
-                                minimumSize: const Size(88, 36),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                              ),
-                              child: Text(equipped ? 'Kuşanlı' : 'Kuşan'),
-                            )
-                          else
-                            const Text(
-                              'Sahip',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black45,
-                              ),
-                            ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.hourglass_empty, size: 18, color: Colors.black45),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'Süresiz',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: (!canEquip || equipped)
+                        ? null
+                        : () => unawaited(_equip(selected)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF26A69A),
+                      disabledBackgroundColor: const Color(0xFFB2DFDB),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    child: Text(
+                      equipped
+                          ? 'Kullanılıyor'
+                          : canEquip
+                              ? 'Kuşan'
+                              : 'Sahip',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -4,7 +4,7 @@ abstract final class AppRoutes {
   static const signup = '/signup';
   static const home = '/app/home';
   static const social = '/app/social';
-  static const mall = '/app/mall';
+  static const mall = '/mall';
   static const games = '/app/games';
   static const wallet = '/app/wallet';
   static const profile = '/app/profile';

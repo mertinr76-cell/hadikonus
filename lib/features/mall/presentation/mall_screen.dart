@@ -1,28 +1,51 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
+import 'package:hadikonus/features/mall/presentation/widgets/cosmetic_art.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
-class MallScreen extends ConsumerWidget {
+/// Öğe Dükkanı — kayıtta gösterilen yeşil üst + sekme + 3’lü grid + alt bar.
+class MallScreen extends ConsumerStatefulWidget {
   const MallScreen({super.key});
 
-  Future<void> _buy(
-    BuildContext context,
-    WidgetRef ref,
-    ShopProduct product,
-  ) async {
+  @override
+  ConsumerState<MallScreen> createState() => _MallScreenState();
+}
+
+class _MallScreenState extends ConsumerState<MallScreen> {
+  static const _tabs = <(String, String)>[
+    ('frame', 'Çerçeve'),
+    ('entrance', 'Araç'),
+    ('bubble', 'Sohbet efekti'),
+    ('room_theme', 'Tema'),
+  ];
+
+  var _tab = 0;
+  ShopProduct? _selected;
+  var _busy = false;
+
+  List<ShopProduct> _forTab(List<ShopProduct> all) {
+    final kind = _tabs[_tab].$1;
+    return all.where((p) => p.kind == kind).toList();
+  }
+
+  Future<void> _buy(ShopProduct product) async {
     final repo = ref.read(mallRepositoryProvider);
-    if (repo == null) {
+    if (repo == null || _busy) {
       return;
     }
-    final payWith = product.diamondPrice > 0 && product.coinPrice == 0
-        ? 'diamond'
-        : 'coin';
+    setState(() => _busy = true);
     try {
+      final payWith = product.diamondPrice > 0 && product.coinPrice == 0
+          ? 'diamond'
+          : 'coin';
       await repo.purchaseProduct(productId: product.id, payWith: payWith);
       if (product.kind == 'bubble' ||
           product.kind == 'frame' ||
@@ -30,123 +53,361 @@ class MallScreen extends ConsumerWidget {
         await repo.equipCosmetic(product.id);
       }
       refreshEconomy(ref);
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context).purchaseSuccess)),
         );
       }
     } on Object catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyRpcError(error))));
-      }
-    }
-  }
-
-  Future<void> _buyNoble(
-    BuildContext context,
-    WidgetRef ref,
-    NobleTier tier,
-  ) async {
-    final repo = ref.read(mallRepositoryProvider);
-    if (repo == null) {
-      return;
-    }
-    try {
-      await repo.purchaseNoble(tier.code);
-      refreshEconomy(ref);
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).nobleSuccess)),
+          SnackBar(content: Text(friendlyRpcError(error))),
         );
       }
-    } on Object catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(friendlyRpcError(error))));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
       }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+  Widget build(BuildContext context) {
     final products = ref.watch(productsProvider);
-    final nobles = ref.watch(nobleTiersProvider);
     final inventory = ref.watch(myInventoryProvider);
+    final profile = ref.watch(myProfileProvider);
+    final wallet = ref.watch(myWalletProvider);
     final owned = {
       for (final item in inventory.value ?? const <InventoryItem>[])
         item.productId,
     };
+    final all = products.value ?? const <ShopProduct>[];
+    final list = _forTab(all);
+    final selected = _selected != null && list.any((p) => p.id == _selected!.id)
+        ? list.firstWhere((p) => p.id == _selected!.id)
+        : (list.isEmpty ? null : list.first);
+    final has = selected != null &&
+        (owned.contains(selected.id) || selected.isFree);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.mallTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      backgroundColor: Colors.white,
+      body: Column(
         children: [
-          Text(l10n.mallProducts, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          ...products.when(
-            data: (items) => items.map((product) {
-              final has = owned.contains(product.id) || product.isFree;
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(product.nameTr),
-                  subtitle: Text(
-                    '${_kindLabel(l10n, product.kind)} · '
-                    '${product.isFree ? l10n.freeLabel : '${product.coinPrice} ${l10n.coinsLabel}'}',
+          _ShopHeader(
+            avatarUrl: profile.value?.avatarUrl,
+            displayName: profile.value?.displayName ?? '?',
+            onBack: () => context.pop(),
+            onBagTap: () => context.push(AppRoutes.bag),
+            preview: selected,
+          ),
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: _tabs.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 18),
+              itemBuilder: (context, i) {
+                final selectedTab = i == _tab;
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _tab = i;
+                    _selected = null;
+                  }),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        _tabs[i].$2,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: selectedTab
+                              ? const Color(0xFF00897B)
+                              : Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 28,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: selectedTab
+                              ? const Color(0xFF26A69A)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ],
                   ),
-                  trailing: FilledButton(
-                    onPressed: has
+                );
+              },
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: products.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : list.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Bu kategoride ürün yok',
+                          style: TextStyle(color: Colors.black45),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.78,
+                        ),
+                        itemCount: list.length,
+                        itemBuilder: (context, index) {
+                          final p = list[index];
+                          final isSel = selected?.id == p.id;
+                          final ownedItem = owned.contains(p.id) || p.isFree;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selected = p),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF3F5F7),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isSel
+                                      ? const Color(0xFF26A69A)
+                                      : Colors.transparent,
+                                  width: 1.6,
+                                ),
+                              ),
+                              padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: CosmeticArt(
+                                      kind: p.kind,
+                                      assetKey: p.assetKey ?? p.code,
+                                      label: p.nameTr,
+                                      size: 78,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    p.nameTr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    ownedItem
+                                        ? 'Sende'
+                                        : p.isFree
+                                            ? 'Ücretsiz'
+                                            : '${p.coinPrice}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: ownedItem
+                                          ? Colors.black45
+                                          : const Color(0xFFB8860B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      selected == null
+                          ? 'Ürün seç'
+                          : has
+                              ? 'Sende var'
+                              : '${selected.coinPrice} altın /7 gün',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Hediye etme yakında'),
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF00897B),
+                      side: const BorderSide(color: Color(0xFF26A69A)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    child: const Text('Hediye et'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: (selected == null || has || _busy)
                         ? null
-                        : () => unawaited(_buy(context, ref, product)),
-                    child: Text(has ? l10n.ownedLabel : l10n.buyAction),
+                        : () => unawaited(_buy(selected)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF26A69A),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    child: Text(_busy ? '…' : 'Satın al'),
                   ),
-                ),
-              );
-            }),
-            loading: () => [const Center(child: CircularProgressIndicator())],
-            error: (error, _) => [Text(friendlyRpcError(error))],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 20),
-          Text(l10n.nobleTitle, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          ...nobles.when(
-            data: (items) => items.map((tier) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(tier.nameTr),
-                  subtitle: Text(
-                    '${tier.coinPrice} ${l10n.coinsLabel} · ${tier.durationDays} ${l10n.daysLabel}'
-                    '${tier.seeVisitors ? ' · ${l10n.seeVisitorsPerk}' : ''}',
-                  ),
-                  trailing: FilledButton(
-                    onPressed: () => unawaited(_buyNoble(context, ref, tier)),
-                    child: Text(l10n.buyAction),
-                  ),
-                ),
-              );
-            }),
-            loading: () => [const SizedBox.shrink()],
-            error: (error, _) => [Text(friendlyRpcError(error))],
-          ),
+          if (wallet.value != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                'Bakiye: ${wallet.value!.coins} altın',
+                style: const TextStyle(fontSize: 11, color: Colors.black45),
+              ),
+            ),
         ],
       ),
     );
   }
+}
 
-  String _kindLabel(AppLocalizations l10n, String kind) {
-    return switch (kind) {
-      'bubble' => l10n.kindBubble,
-      'frame' => l10n.kindFrame,
-      'entrance' => l10n.kindEntrance,
-      'room_theme' => l10n.kindTheme,
-      'lucky_id' => l10n.kindLuckyId,
-      _ => kind,
-    };
+class _ShopHeader extends StatelessWidget {
+  const _ShopHeader({
+    required this.avatarUrl,
+    required this.displayName,
+    required this.onBack,
+    required this.onBagTap,
+    required this.preview,
+  });
+
+  final String? avatarUrl;
+  final String displayName;
+  final VoidCallback onBack;
+  final VoidCallback onBagTap;
+  final ShopProduct? preview;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top + 4,
+        bottom: 16,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF66BB6A), Color(0xFFE8F5E9)],
+        ),
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                ),
+                const Expanded(
+                  child: Text(
+                    'Öğe Dükkanı',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onBagTap,
+                  child: const Text(
+                    'Çanta',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF00695C),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              if (preview != null)
+                CosmeticArt(
+                  kind: preview!.kind == 'frame' ? 'frame' : 'frame',
+                  assetKey: preview!.assetKey ?? preview!.code,
+                  size: 118,
+                ),
+              Container(
+                width: 78,
+                height: 78,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 12,
+                    ),
+                  ],
+                  image: avatarUrl != null && avatarUrl!.isNotEmpty
+                      ? DecorationImage(
+                          image: NetworkImage(avatarUrl!),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                  color: Colors.white,
+                ),
+                child: avatarUrl == null || avatarUrl!.isEmpty
+                    ? Center(
+                        child: Text(
+                          displayName.isEmpty
+                              ? '?'
+                              : displayName.substring(0, 1).toUpperCase(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 28,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

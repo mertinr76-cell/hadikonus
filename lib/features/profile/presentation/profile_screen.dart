@@ -300,9 +300,9 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                         _HubTile(
                           icon: Icons.shopping_bag,
-                          label: l10n.hubShop,
+                          label: 'Öğe Dükkanı',
                           color: const Color(0xFF66BB6A),
-                          onTap: () => context.push('/mall'),
+                          onTap: () => context.push(AppRoutes.mall),
                         ),
                         _HubTile(
                           icon: Icons.badge,

@@ -6,10 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
-import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
-/// Marketten özel ID — parıltılı vitrin.
+/// Özel ID Merkezi — kayıt: siyah-altın, L sekmeleri, Rakam/Harf, 2’li grid.
 class SpecialIdScreen extends ConsumerStatefulWidget {
   const SpecialIdScreen({super.key});
 
@@ -18,12 +17,15 @@ class SpecialIdScreen extends ConsumerStatefulWidget {
 }
 
 class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
-  final _custom = TextEditingController();
+  final _search = TextEditingController();
   var _busy = false;
+  var _level = 0; // L1..
+  var _letterMode = false; // false=Rakam, true=Harf
+  ShopProduct? _selected;
 
   @override
   void dispose() {
-    _custom.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -57,7 +59,7 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
 
   Future<void> _buyCustom() async {
     final repo = ref.read(mallRepositoryProvider);
-    final id = _custom.text.trim();
+    final id = _search.text.trim();
     if (repo == null || id.isEmpty) {
       return;
     }
@@ -84,218 +86,459 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
     }
   }
 
+  List<ShopProduct> _filter(List<ShopProduct> lucky) {
+    final q = _search.text.trim().toLowerCase();
+    return lucky.where((p) {
+      final id = (p.luckyId ?? '').trim();
+      if (id.isEmpty) {
+        return false;
+      }
+      final isLetter = RegExp(r'[A-Za-z]').hasMatch(id);
+      if (_letterMode != isLetter) {
+        return false;
+      }
+      if (q.isNotEmpty && !id.toLowerCase().contains(q) && !p.nameTr.toLowerCase().contains(q)) {
+        return false;
+      }
+      // level bands by price rough tiers
+      final band = p.coinPrice < 1000
+          ? 0
+          : p.coinPrice < 100000
+              ? 1
+              : p.coinPrice < 5000000
+                  ? 2
+                  : p.coinPrice < 50000000
+                      ? 3
+                      : 4;
+      return band == _level || (_level == 0 && band <= 1);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final products = ref.watch(productsProvider);
     final profile = ref.watch(myProfileProvider);
     final wallet = ref.watch(myWalletProvider);
-    final luckyProducts = (products.value ?? const <ShopProduct>[])
+    final lucky = (products.value ?? const <ShopProduct>[])
         .where((p) => p.kind == 'lucky_id')
         .toList();
+    final list = _filter(lucky);
+    final selected = _selected != null && list.any((p) => p.id == _selected!.id)
+        ? list.firstWhere((p) => p.id == _selected!.id)
+        : (list.isEmpty ? null : list.first);
+    final coins = wallet.value?.coins ?? 0;
+    final need = 500; // soft progress flavor
+    final progress = (coins / (coins + need)).clamp(0.0, 1.0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF12081A),
+      backgroundColor: const Color(0xFF0A0A0C),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF12081A),
-        foregroundColor: Colors.white,
-        title: Text(
-          l10n.specialIdTitle,
-          style: const TextStyle(fontWeight: FontWeight.w900),
+        backgroundColor: Colors.transparent,
+        foregroundColor: const Color(0xFFFFD54F),
+        title: const Text(
+          'Özel ID Merkezi',
+          style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      floatingActionButton: FloatingActionButton(
+        mini: true,
+        backgroundColor: const Color(0xFFFFD54F),
+        foregroundColor: Colors.black,
+        onPressed: () => setState(() {}),
+        child: const Icon(Icons.refresh),
+      ),
+      body: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF3D1A5C), Color(0xFF1A1030)],
-              ),
-              border: Border.all(
-                color: const Color(0xFFFFD54F).withValues(alpha: 0.4),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFFF2D95).withValues(alpha: 0.25),
-                  blurRadius: 18,
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.specialIdCurrent,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                UserIdBadges(
-                  publicId: profile.value?.publicId ?? 0,
-                  luckyId: profile.value?.luckyId,
-                  onDark: true,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '${l10n.coinsLabel}: ${wallet.value?.coins ?? 0}',
-                  style: const TextStyle(
-                    color: Color(0xFFFFD54F),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            l10n.specialIdCatalog,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...luckyProducts.map((product) {
-            final owned = profile.value?.luckyId != null &&
-                profile.value!.luckyId!.toLowerCase() ==
-                    (product.luckyId ?? '').toLowerCase();
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  colors: owned
-                      ? const [Color(0xFF004D40), Color(0xFF1B5E20)]
-                      : const [Color(0xFF4A148C), Color(0xFF880E4F)],
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2A2114), Color(0xFF15120C)],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFFD54F).withValues(alpha: 0.2),
-                    blurRadius: 12,
-                  ),
-                ],
+                border: Border.all(
+                  color: const Color(0xFFFFD54F).withValues(alpha: 0.35),
+                ),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD54F), Color(0xFFFF6F00)],
-                          ),
-                        ),
-                        child: Text(
-                          product.luckyId ?? 'ID',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              product.nameTr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                            const Text(
+                              'Mevcut ID',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 12,
                               ),
                             ),
+                            const SizedBox(height: 4),
                             Text(
-                              '${product.coinPrice} ${l10n.coinsLabel}',
-                              style: const TextStyle(color: Colors.white70),
+                              profile.value?.luckyId ??
+                                  'ID:${profile.value?.publicId ?? 0}',
+                              style: const TextStyle(
+                                color: Color(0xFFFFD54F),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 18,
+                              ),
                             ),
                           ],
                         ),
                       ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Mevcut seviye',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Text(
+                            'L$_level',
+                            style: const TextStyle(
+                              color: Color(0xFFFFD54F),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: (_busy || owned)
-                        ? null
-                        : () => unawaited(_buyCatalog(product)),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: owned
-                          ? Colors.white.withValues(alpha: 0.18)
-                          : const Color(0xFFFFD54F),
-                      foregroundColor:
-                          owned ? Colors.white : Colors.black,
-                      disabledBackgroundColor:
-                          Colors.white.withValues(alpha: 0.18),
-                      disabledForegroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(40),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 7,
+                      backgroundColor: Colors.white12,
+                      color: const Color(0xFFFFD54F),
                     ),
-                    child: Text(owned ? l10n.ownedLabel : l10n.buyAction),
+                  ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Jeton: $coins',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            );
-          }),
-          const SizedBox(height: 12),
-          Text(
-            l10n.specialIdCustomTitle,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _search,
+              style: const TextStyle(color: Colors.white),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Kullanmak istediğiniz Özel ID\'yi girin',
+                hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                filled: true,
+                fillColor: Colors.white.withValues(alpha: 0.08),
+                suffixIcon: IconButton(
+                  onPressed: _busy ? null : () => unawaited(_buyCustom()),
+                  icon: const Icon(Icons.search, color: Color(0xFFFFD54F)),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: 5,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, i) {
+                final on = _level == i;
+                return GestureDetector(
+                  onTap: () => setState(() => _level = i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      color: on
+                          ? const Color(0xFFFFD54F).withValues(alpha: 0.2)
+                          : Colors.white10,
+                      border: Border.all(
+                        color: on
+                            ? const Color(0xFFFFD54F)
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          'L$i',
+                          style: TextStyle(
+                            color: on
+                                ? const Color(0xFFFFD54F)
+                                : Colors.white70,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (i > 1) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.lock,
+                            size: 12,
+                            color: on
+                                ? const Color(0xFFFFD54F)
+                                : Colors.white38,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ModeChip(
+                    label: 'Rakam',
+                    selected: !_letterMode,
+                    onTap: () => setState(() => _letterMode = false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _ModeChip(
+                    label: 'Harf',
+                    selected: _letterMode,
+                    locked: false,
+                    onTap: () => setState(() => _letterMode = true),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
-          TextField(
-            controller: _custom,
-            style: const TextStyle(color: Colors.white),
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(
-              labelText: l10n.specialIdCustomHint,
-              labelStyle: const TextStyle(color: Colors.white54),
-              hintText: 'KING',
-              hintStyle: const TextStyle(color: Colors.white30),
-              filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.08),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-            ),
+          Expanded(
+            child: products.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : list.isEmpty
+                    ? Center(
+                        child: Text(
+                          _letterMode
+                              ? 'Harfli ID yok — ara ile özel iste'
+                              : 'Bu seviyede rakam ID yok',
+                          style: const TextStyle(color: Colors.white54),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1.55,
+                        ),
+                        itemCount: list.length,
+                        itemBuilder: (context, index) {
+                          final p = list[index];
+                          final owned = profile.value?.luckyId != null &&
+                              profile.value!.luckyId!.toLowerCase() ==
+                                  (p.luckyId ?? '').toLowerCase();
+                          final on = selected?.id == p.id;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selected = p),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                gradient: LinearGradient(
+                                  colors: owned
+                                      ? const [
+                                          Color(0xFF1B3A2A),
+                                          Color(0xFF0E1A12),
+                                        ]
+                                      : const [
+                                          Color(0xFF2A2118),
+                                          Color(0xFF12100C),
+                                        ],
+                                ),
+                                border: Border.all(
+                                  color: on
+                                      ? const Color(0xFFFFD54F)
+                                      : const Color(0xFFFFD54F)
+                                          .withValues(alpha: 0.25),
+                                  width: on ? 1.6 : 1,
+                                ),
+                              ),
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        alignment: Alignment.center,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Color(0xFFFFD54F),
+                                              Color(0xFFFF8F00),
+                                            ],
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'ID',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Text(
+                                        owned ? 'Sende' : '${p.coinPrice}',
+                                        style: TextStyle(
+                                          color: owned
+                                              ? Colors.white70
+                                              : const Color(0xFFFFD54F),
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    p.luckyId ?? '—',
+                                    style: const TextStyle(
+                                      color: Color(0xFFFFB300),
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 22,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: FilledButton(
-              onPressed: _busy ? null : () => unawaited(_buyCustom()),
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFF2D95),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: (_busy || selected == null)
+                      ? null
+                      : () {
+                          final owned = profile.value?.luckyId != null &&
+                              profile.value!.luckyId!.toLowerCase() ==
+                                  (selected.luckyId ?? '').toLowerCase();
+                          if (owned) {
+                            return;
+                          }
+                          unawaited(_buyCatalog(selected));
+                        },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFD54F),
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    _busy
+                        ? l10n.pleaseWait
+                        : selected == null
+                            ? 'ID seç'
+                            : 'Satın al · ${selected.luckyId}',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
                 ),
-              ),
-              child: Text(
-                _busy ? l10n.pleaseWait : l10n.specialIdBuyCustom,
-                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.locked = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: selected
+              ? const Color(0xFF8D6E3F)
+              : Colors.white.withValues(alpha: 0.08),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFFFFD54F)
+                : Colors.white24,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.white70,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            if (locked) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.lock, size: 14, color: Colors.white54),
+            ],
+          ],
+        ),
       ),
     );
   }
