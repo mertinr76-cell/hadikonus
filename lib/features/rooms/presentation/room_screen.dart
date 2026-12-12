@@ -10,6 +10,7 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
+import 'package:hadikonus/features/profile/data/profile_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
@@ -727,7 +728,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (room == null || me == null || room.ownerId != me) {
       return;
     }
-    final wallet = ref.read(myWalletProvider).value;
+    // Güncel bakiye — stale/null FutureProvider.value 0 göstermesin.
+    ref.invalidate(myWalletProvider);
+    WalletBalances? wallet;
+    try {
+      wallet = await ref.read(myWalletProvider.future);
+    } on Object {
+      wallet = ref.read(myWalletProvider).value;
+    }
+    if (!mounted) {
+      return;
+    }
     final picked = await MicLayoutSheet.show(
       context: context,
       current: room.micLayout,
