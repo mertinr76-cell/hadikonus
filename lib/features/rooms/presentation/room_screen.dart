@@ -1401,10 +1401,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ),
                 ],
               ),
-              // Sağ yan oyun kısayolu (mik ile sohbet arası)
+              // Sağ yan oyun kısayolu (sohbet alanı sağında, miklerin altında)
               Positioned(
                 right: 8,
-                top: 210,
+                bottom: 108,
                 child: Column(
                   children: [
                     if (session.packets.isNotEmpty)
