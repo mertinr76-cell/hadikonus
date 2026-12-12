@@ -35,6 +35,7 @@ class _CasinoTab {
 }
 
 const _tabs = <_CasinoTab>[
+  _CasinoTab(code: 'plane', label: 'Uçak Oyunu', color: Color(0xFF29B6F6)),
   _CasinoTab(code: 'fruit', label: 'Fruit Game', color: Color(0xFF7C4DFF)),
   _CasinoTab(code: 'jackpot', label: 'JACKPOT', color: Color(0xFFFF6D00)),
   _CasinoTab(code: 'sphinx', label: 'SPHINX', color: Color(0xFFFFC107)),
@@ -132,6 +133,10 @@ class _RoomCasinoPanelState extends ConsumerState<RoomCasinoPanel> {
               ),
               Expanded(
                 child: switch (_tabs[_tab].code) {
+                  'plane' => _PlaneCrashGame(
+                      roomId: widget.roomId,
+                      onClose: widget.onClose,
+                    ),
                   'fruit' => _FruitBoardGame(
                       roomId: widget.roomId,
                       onClose: widget.onClose,
@@ -169,6 +174,7 @@ class _RoomCasinoPanelState extends ConsumerState<RoomCasinoPanel> {
   }
 
   IconData _iconFor(String code) => switch (code) {
+        'plane' => Icons.flight_takeoff,
         'fruit' => Icons.spa,
         'jackpot' => Icons.emoji_events,
         'sphinx' => Icons.temple_buddhist,
@@ -1418,4 +1424,466 @@ class _HistoryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+// ─── Uçak Oyunu (Aviator crash) ───────────────────────────────────
+
+const _planeChips = <int>[10, 100, 1000, 10000, 100000];
+
+class _PlaneCrashGame extends ConsumerStatefulWidget {
+  const _PlaneCrashGame({required this.roomId, required this.onClose});
+  final String roomId;
+  final VoidCallback onClose;
+
+  @override
+  ConsumerState<_PlaneCrashGame> createState() => _PlaneCrashGameState();
+}
+
+class _PlaneCrashGameState extends ConsumerState<_PlaneCrashGame>
+    with SingleTickerProviderStateMixin {
+  var _stake = 100;
+  var _busy = false;
+  var _flying = false;
+  var _today = 0;
+  var _mult = 1.0;
+  var _growth = 0.55;
+  String? _roundId;
+  String? _status;
+  String? _seedHash;
+  final _history = <double>[];
+  DateTime? _startedAt;
+  Timer? _tick;
+  Timer? _sync;
+  late final AnimationController _bob;
+
+  @override
+  void initState() {
+    super.initState();
+    _bob = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+    unawaited(_loadOdds());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _sync?.cancel();
+    _bob.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadOdds() async {
+    final repo = ref.read(gamesRepositoryProvider);
+    final odds = await repo?.planeOdds();
+    if (!mounted || odds == null) {
+      return;
+    }
+    setState(() {
+      _growth = odds.growthPerSec;
+      if (_stake < odds.minStake) {
+        _stake = odds.minStake;
+      }
+      if (_stake > odds.maxStake) {
+        _stake = odds.maxStake;
+      }
+      if (!odds.enabled) {
+        _status = 'Uçak oyunu kapalı';
+      }
+    });
+  }
+
+  void _stopTimers() {
+    _tick?.cancel();
+    _sync?.cancel();
+    _tick = null;
+    _sync = null;
+  }
+
+  Future<void> _takeOff() async {
+    if (_busy || _flying) {
+      return;
+    }
+    final bal = ref.read(myWalletProvider).asData?.value?.coins ?? 0;
+    if (bal < _stake) {
+      setState(() => _status = 'Yetersiz altın');
+      return;
+    }
+    final repo = ref.read(gamesRepositoryProvider);
+    if (repo == null) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _status = 'Kalkış…';
+      _mult = 1.0;
+    });
+    try {
+      final start = await repo.startPlane(roomId: widget.roomId, stake: _stake);
+      ref.invalidate(myWalletProvider);
+      if (!mounted) {
+        return;
+      }
+      _roundId = start.roundId;
+      _seedHash = start.seedHash;
+      _growth = start.growthPerSec;
+      _startedAt = start.startedAt;
+      setState(() {
+        _flying = true;
+        _busy = false;
+        _status = 'Uçuyor — çekilmeden önce kaç!';
+      });
+      _tick = Timer.periodic(const Duration(milliseconds: 50), (_) {
+        if (!mounted || !_flying || _startedAt == null) {
+          return;
+        }
+        final elapsed =
+            DateTime.now().toUtc().difference(_startedAt!).inMilliseconds /
+                1000.0;
+        setState(() {
+          _mult = 1 + elapsed * _growth;
+        });
+      });
+      _sync = Timer.periodic(const Duration(milliseconds: 280), (_) {
+        unawaited(_pollSync());
+      });
+    } on Object catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _flying = false;
+        _status = friendlyRoomError(e);
+      });
+    }
+  }
+
+  Future<void> _pollSync() async {
+    final id = _roundId;
+    final repo = ref.read(gamesRepositoryProvider);
+    if (id == null || repo == null || !_flying) {
+      return;
+    }
+    try {
+      final sync = await repo.syncPlane(id);
+      if (!mounted) {
+        return;
+      }
+      if (sync.status == 'crashed') {
+        _finishCrash(sync);
+      } else if (sync.status == 'cashed') {
+        _finishCash(sync);
+      } else if (sync.mult != null) {
+        setState(() => _mult = sync.mult!);
+      }
+    } on Object {
+      // senkron hatası — bir sonraki tick dener
+    }
+  }
+
+  void _finishCrash(PlaneRoundSync sync) {
+    _stopTimers();
+    final crash = sync.crashPoint ?? sync.mult ?? _mult;
+    setState(() {
+      _flying = false;
+      _busy = false;
+      _roundId = null;
+      _mult = crash;
+      _status = 'DÜŞTÜ x${crash.toStringAsFixed(2)} — ${_fmt(_stake)} kayıp';
+      _history.insert(0, crash);
+      if (_history.length > 14) {
+        _history.removeLast();
+      }
+    });
+    ref.invalidate(myWalletProvider);
+  }
+
+  void _finishCash(PlaneRoundSync sync) {
+    _stopTimers();
+    final mult = sync.cashoutMult ?? sync.mult ?? _mult;
+    final payout = sync.payout ?? 0;
+    setState(() {
+      _flying = false;
+      _busy = false;
+      _roundId = null;
+      _mult = mult;
+      _today += payout;
+      _status = 'ÇEKİLDİ x${mult.toStringAsFixed(2)} → +${_fmt(payout)}';
+      _history.insert(0, mult);
+      if (_history.length > 14) {
+        _history.removeLast();
+      }
+    });
+    ref.invalidate(myWalletProvider);
+  }
+
+  Future<void> _cashOut() async {
+    final id = _roundId;
+    final repo = ref.read(gamesRepositoryProvider);
+    if (!_flying || id == null || repo == null || _busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final claim = ( _mult * 100).floor() / 100;
+      final sync = await repo.cashoutPlane(roundId: id, cashoutMult: claim);
+      if (!mounted) {
+        return;
+      }
+      if (sync.status == 'crashed') {
+        _finishCrash(sync);
+      } else {
+        _finishCash(sync);
+      }
+    } on Object catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _status = friendlyRoomError(e);
+      });
+      unawaited(_pollSync());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = const Color(0xFF29B6F6);
+    final flyingColor = _flying
+        ? Color.lerp(const Color(0xFF69F0AE), const Color(0xFFFF5252),
+            ((_mult - 1) / 12).clamp(0.0, 1.0))!
+        : accent;
+    return _PanelChrome(
+      title: 'UÇAK OYUNU',
+      accent: accent,
+      onClose: widget.onClose,
+      todayWon: _today,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              children: [
+                for (final h in _history)
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: h >= 2 ? const Color(0xFF1B5E20) : const Color(0xFF4A148C),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'x${h.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(
+                  begin: Alignment.bottomLeft,
+                  end: Alignment.topRight,
+                  colors: [
+                    Color(0xFF0A1628),
+                    Color(0xFF12324A),
+                    Color(0xFF1A4A6B),
+                  ],
+                ),
+                border: Border.all(color: accent.withValues(alpha: 0.55)),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _PlaneSkyPainter(progress: _flying ? _mult : 1),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment(
+                      -0.55 + ((_mult - 1) / 20).clamp(0.0, 1.1),
+                      0.55 - ((_mult - 1) / 14).clamp(0.0, 1.2),
+                    ),
+                    child: AnimatedBuilder(
+                      animation: _bob,
+                      builder: (context, child) {
+                        final lift = _flying ? (_bob.value - 0.5) * 10 : 0.0;
+                        return Transform.translate(
+                          offset: Offset(0, lift),
+                          child: child,
+                        );
+                      },
+                      child: Icon(
+                        _flying ? Icons.flight : Icons.flight_takeoff,
+                        color: flyingColor,
+                        size: 44,
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'x${_mult.toStringAsFixed(2)}',
+                          style: TextStyle(
+                            color: flyingColor,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 42,
+                            letterSpacing: 1,
+                            shadows: const [
+                              Shadow(color: Colors.black54, blurRadius: 8),
+                            ],
+                          ),
+                        ),
+                        if (_status != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              _status!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        if (_seedHash != null && _seedHash!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              'hash ${_seedHash!.substring(0, 10)}…',
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+            child: Row(
+              children: [
+                for (final c in _planeChips)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: ChoiceChip(
+                        label: Text(
+                          _fmt(c),
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                        selected: _stake == c,
+                        onSelected: _flying || _busy
+                            ? null
+                            : (_) => setState(() => _stake = c),
+                        visualDensity: VisualDensity.compact,
+                        selectedColor: accent,
+                        labelStyle: TextStyle(
+                          color: _stake == c ? Colors.black : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        backgroundColor: Colors.black45,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _flying || _busy ? null : () => unawaited(_takeOff()),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF00C853),
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: Text(
+                      _busy && !_flying ? '…' : 'BAHİS ${_fmt(_stake)}',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _flying && !_busy ? () => unawaited(_cashOut()) : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD600),
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: Text(
+                      _flying
+                          ? 'ÇEK x${_mult.toStringAsFixed(2)}'
+                          : 'ÇEKİL',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaneSkyPainter extends CustomPainter {
+  _PlaneSkyPainter({required this.progress});
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = const Color(0x3329B6F6)
+      ..strokeWidth = 1;
+    for (var i = 0; i < 8; i++) {
+      final y = size.height * (0.2 + i * 0.1);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    final trail = Paint()
+      ..color = const Color(0x66FF5252)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final path = Path();
+    path.moveTo(size.width * 0.08, size.height * 0.78);
+    final t = ((progress - 1) / 16).clamp(0.0, 1.0);
+    path.quadraticBezierTo(
+      size.width * (0.2 + t * 0.35),
+      size.height * (0.7 - t * 0.55),
+      size.width * (0.25 + t * 0.55),
+      size.height * (0.65 - t * 0.7),
+    );
+    canvas.drawPath(path, trail);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlaneSkyPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

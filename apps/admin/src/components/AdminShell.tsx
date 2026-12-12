@@ -10,6 +10,7 @@ const links = [
   { href: "/bans", label: "Yasaklar" },
   { href: "/rooms", label: "Odalar" },
   { href: "/catalog", label: "Hediye & ürün" },
+  { href: "/games", label: "Oyun oranları" },
   { href: "/settings", label: "Ekonomi" },
   { href: "/audit", label: "İşlem günlüğü" },
 ];
