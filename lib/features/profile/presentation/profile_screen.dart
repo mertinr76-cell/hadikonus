@@ -53,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
-                expandedHeight: 168,
+                expandedHeight: 148,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: cardBg,
@@ -109,6 +109,7 @@ class ProfileScreen extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
@@ -180,29 +181,6 @@ class ProfileScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              LevelPillsRow(
-                                wealthLevel:
-                                    card.value?.wealthLevel ?? 1,
-                                charmLevel: card.value?.charmLevel ?? 1,
-                                activityLevel:
-                                    card.value?.activityLevel ?? 1,
-                                compact: true,
-                                onTap: () =>
-                                    context.push(AppRoutes.levelInfo),
-                              ),
-                              if (value.bio.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  value.bio,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
@@ -211,15 +189,54 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Seviye rozetleri app bar dışında — taşma şeridi olmasın.
               SliverToBoxAdapter(
                 child: Container(
                   color: cardBg,
+                  width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _StatChip(label: 'Ziyaretçi', value: '0', dark: isDark),
-                      _StatChip(label: 'Takipçi', value: '0', dark: isDark),
-                      _StatChip(label: 'Takip', value: '0', dark: isDark),
+                      LevelPillsRow(
+                        wealthLevel: card.value?.wealthLevel ?? 1,
+                        charmLevel: card.value?.charmLevel ?? 1,
+                        activityLevel: card.value?.activityLevel ?? 1,
+                        compact: true,
+                        onTap: () => context.push(AppRoutes.levelInfo),
+                      ),
+                      if (value.bio.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          value.bio,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _StatChip(
+                            label: 'Ziyaretçi',
+                            value: '0',
+                            dark: isDark,
+                          ),
+                          _StatChip(
+                            label: 'Takipçi',
+                            value: '0',
+                            dark: isDark,
+                          ),
+                          _StatChip(
+                            label: 'Takip',
+                            value: '0',
+                            dark: isDark,
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
