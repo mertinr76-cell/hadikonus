@@ -549,6 +549,113 @@ class SocialRepository {
     );
   }
 
+  Future<void> followUser(String userId) async {
+    final me = _client.auth.currentUser?.id;
+    if (me == null || me == userId) {
+      return;
+    }
+    await _client.from('follows').upsert({
+      'follower_id': me,
+      'following_id': userId,
+    });
+  }
+
+  Future<void> unfollowUser(String userId) async {
+    final me = _client.auth.currentUser?.id;
+    if (me == null) {
+      return;
+    }
+    await _client
+        .from('follows')
+        .delete()
+        .eq('follower_id', me)
+        .eq('following_id', userId);
+  }
+
+  Future<bool> isFollowing(String userId) async {
+    final me = _client.auth.currentUser?.id;
+    if (me == null) {
+      return false;
+    }
+    final row = await _client
+        .from('follows')
+        .select('follower_id')
+        .eq('follower_id', me)
+        .eq('following_id', userId)
+        .maybeSingle();
+    return row != null;
+  }
+
+  Future<({int followers, int following, int visitors})> socialCounts(
+    String userId,
+  ) async {
+    final followers = await _client
+        .from('follows')
+        .select('follower_id')
+        .eq('following_id', userId);
+    final following = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId);
+    var visitors = 0;
+    try {
+      final visits = await _client
+          .from('profile_visits')
+          .select('visitor_id')
+          .eq('profile_id', userId);
+      visitors = (visits as List).length;
+    } on Object {
+      visitors = 0;
+    }
+    return (
+      followers: (followers as List).length,
+      following: (following as List).length,
+      visitors: visitors,
+    );
+  }
+
+  Future<void> recordProfileVisit(String profileId) {
+    return _client.rpc(
+      'record_profile_visit',
+      params: {'p_profile_id': profileId},
+    );
+  }
+
+  Future<List<ProfileSearchHit>> listFollowers(String userId) async {
+    final rows = await _client
+        .from('follows')
+        .select('follower_id')
+        .eq('following_id', userId)
+        .limit(100);
+    final ids = [
+      for (final row in rows) row['follower_id'] as String,
+    ];
+    return _profilesByIds(ids);
+  }
+
+  Future<List<ProfileSearchHit>> listFollowing(String userId) async {
+    final rows = await _client
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId)
+        .limit(100);
+    final ids = [
+      for (final row in rows) row['following_id'] as String,
+    ];
+    return _profilesByIds(ids);
+  }
+
+  Future<List<ProfileSearchHit>> _profilesByIds(List<String> ids) async {
+    if (ids.isEmpty) {
+      return const [];
+    }
+    final profiles = await _client
+        .from('profiles')
+        .select('id, display_name, username, avatar_url')
+        .inFilter('id', ids);
+    return profiles.map(ProfileSearchHit.fromJson).toList();
+  }
+
   Future<List<ProfileSearchHit>> listFriends() async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) {
@@ -720,6 +827,16 @@ final myCpProvider = FutureProvider<CpBond?>((ref) async {
     return null;
   }
   return repo.myCp(user.id);
+});
+
+final mySocialCountsProvider =
+    FutureProvider<({int followers, int following, int visitors})>((ref) async {
+  final user = ref.watch(authUserProvider);
+  final repo = ref.watch(socialRepositoryProvider);
+  if (user == null || repo == null) {
+    return (followers: 0, following: 0, visitors: 0);
+  }
+  return repo.socialCounts(user.id);
 });
 
 String friendlySocialError(Object error) {

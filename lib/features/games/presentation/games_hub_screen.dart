@@ -122,65 +122,86 @@ class GamesHubScreen extends ConsumerWidget {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final game = _games[index];
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColoredBox(color: game.color),
-                        Image.asset(
-                          game.asset,
-                          fit: BoxFit.cover,
-                          opacity: const AlwaysStoppedAnimation(0.55),
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Image.asset(
-                                game.asset,
-                                width: 28,
-                                height: 28,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.sports_esports,
-                                  color: Colors.white,
+                  final isDice = game.title == 'Zar';
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: isDice
+                          ? () => context.push(AppRoutes.socialDice)
+                          : () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${game.title} yakında — şimdilik Zar oyna',
+                                  ),
                                 ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                game.title,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 15,
-                                  shadows: [
-                                    Shadow(
-                                      blurRadius: 6,
-                                      color: Colors.black54,
+                              );
+                            },
+                      borderRadius: BorderRadius.circular(16),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ColoredBox(color: game.color),
+                            Image.asset(
+                              game.asset,
+                              fit: BoxFit.cover,
+                              opacity: const AlwaysStoppedAnimation(0.55),
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Image.asset(
+                                    game.asset,
+                                    width: 28,
+                                    height: 28,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.sports_esports,
+                                      color: Colors.white,
                                     ),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                game.subtitle,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  fontSize: 11,
-                                  shadows: const [
-                                    Shadow(
-                                      blurRadius: 6,
-                                      color: Colors.black54,
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    game.title,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                      shadows: [
+                                        Shadow(
+                                          blurRadius: 6,
+                                          color: Colors.black54,
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  Text(
+                                    isDice ? 'Şimdi oyna' : game.subtitle,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      fontSize: 11,
+                                      shadows: const [
+                                        Shadow(
+                                          blurRadius: 6,
+                                          color: Colors.black54,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   );
                 },

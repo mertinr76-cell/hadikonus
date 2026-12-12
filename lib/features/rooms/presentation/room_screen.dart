@@ -2124,10 +2124,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   roomId: widget.roomId,
                   onClose: () => setState(() => _casinoOpen = false),
                 ),
-              GiftFlyTray(gift: session.giftBurst),
-              if (session.giftBurst != null && session.giftBurst!.isFullscreen)
+              GiftFlyTray(event: session.giftBurst),
+              if (session.giftBurst != null &&
+                  session.giftBurst!.gift.isFullscreen)
                 GiftBurstOverlay(
-                  gift: session.giftBurst!,
+                  gift: session.giftBurst!.gift,
                   onDone: controller.clearGiftBurst,
                 ),
             ],

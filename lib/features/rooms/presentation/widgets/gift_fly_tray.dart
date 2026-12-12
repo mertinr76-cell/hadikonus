@@ -4,11 +4,11 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 
-/// Falla `FlyGiftLayout` benzeri sol şerit hediye tepsisi.
+/// Falla `FlyGiftLayout` benzeri sol şerit hediye tepsisi + combo.
 class GiftFlyTray extends StatefulWidget {
-  const GiftFlyTray({super.key, this.gift});
+  const GiftFlyTray({super.key, this.event});
 
-  final GiftCatalogItem? gift;
+  final GiftBurstEvent? event;
 
   @override
   State<GiftFlyTray> createState() => _GiftFlyTrayState();
@@ -17,7 +17,7 @@ class GiftFlyTray extends StatefulWidget {
 class _GiftFlyTrayState extends State<GiftFlyTray>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
-  GiftCatalogItem? _shown;
+  GiftBurstEvent? _shown;
 
   @override
   void initState() {
@@ -26,23 +26,27 @@ class _GiftFlyTrayState extends State<GiftFlyTray>
       vsync: this,
       duration: const Duration(milliseconds: 420),
     );
-    _sync(widget.gift);
+    _sync(widget.event);
   }
 
   @override
   void didUpdateWidget(covariant GiftFlyTray oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.gift?.id != oldWidget.gift?.id) {
-      _sync(widget.gift);
+    final next = widget.event;
+    final prev = oldWidget.event;
+    if (next?.gift.id != prev?.gift.id ||
+        next?.combo != prev?.combo ||
+        next?.quantity != prev?.quantity) {
+      _sync(next);
     }
   }
 
-  void _sync(GiftCatalogItem? gift) {
-    if (gift == null) {
+  void _sync(GiftBurstEvent? event) {
+    if (event == null) {
       _ctrl.reverse();
       return;
     }
-    setState(() => _shown = gift);
+    setState(() => _shown = event);
     _ctrl.forward(from: 0);
   }
 
@@ -54,8 +58,8 @@ class _GiftFlyTrayState extends State<GiftFlyTray>
 
   @override
   Widget build(BuildContext context) {
-    final gift = _shown;
-    if (gift == null && _ctrl.isDismissed) {
+    final event = _shown;
+    if (event == null && _ctrl.isDismissed) {
       return const SizedBox.shrink();
     }
     return Positioned(
@@ -71,7 +75,7 @@ class _GiftFlyTrayState extends State<GiftFlyTray>
           child: Material(
             color: Colors.transparent,
             child: Container(
-              width: 188,
+              width: 200,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
@@ -93,18 +97,33 @@ class _GiftFlyTrayState extends State<GiftFlyTray>
               ),
               child: Row(
                 children: [
-                  GiftArt(assetKey: gift?.assetKey, size: 40),
+                  GiftArt(assetKey: event?.gift.assetKey, size: 40),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      gift?.nameTr ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          event?.trayLabel ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if ((event?.combo ?? 0) > 1)
+                          Text(
+                            'COMBO x${event!.combo}',
+                            style: const TextStyle(
+                              color: Color(0xFFFFC94A),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 11,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],

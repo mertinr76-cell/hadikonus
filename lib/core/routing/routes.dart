@@ -15,6 +15,8 @@ abstract final class AppRoutes {
   static const vip = '/vip';
   static const svip = '/svip';
   static const levelInfo = '/level-info';
+  static const notifications = '/notifications';
+  static const socialDice = '/games/dice';
   static const room = '/room/:roomId';
   static const dm = '/dm/:userId';
   static const familyDetail = '/family/:familyId';

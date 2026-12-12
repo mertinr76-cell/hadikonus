@@ -16,9 +16,11 @@ import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
 import 'package:hadikonus/features/games/presentation/games_hub_screen.dart';
 import 'package:hadikonus/features/games/presentation/leaderboard_screen.dart';
+import 'package:hadikonus/features/games/presentation/social_dice_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
 import 'package:hadikonus/features/social/presentation/family_chat_screen.dart';
 import 'package:hadikonus/features/social/presentation/family_detail_screen.dart';
+import 'package:hadikonus/features/social/presentation/notifications_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_inbox_screen.dart';
@@ -75,6 +77,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.levelInfo,
         builder: (context, state) => const LevelInfoScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.socialDice,
+        builder: (context, state) => const SocialDiceScreen(),
       ),
       GoRoute(
         path: AppRoutes.room,

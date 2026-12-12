@@ -80,9 +80,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (_section == 1) {
           list = await repo.listActiveRooms();
           int score(VoiceRoom r) =>
+              r.giftHeat ~/ 1000 +
+              r.liveMemberCount * 10 +
               (r.coverUrl != null && r.coverUrl!.isNotEmpty ? 2 : 0) +
-              (r.announcement.isNotEmpty ? 1 : 0) +
-              (r.title.trim().length > 4 ? 1 : 0);
+              (r.announcement.isNotEmpty ? 1 : 0);
           list = [...list]..sort((a, b) => score(b).compareTo(score(a)));
         } else if (_section == 2) {
           list = await repo.listActiveRooms();
@@ -699,6 +700,24 @@ class _FallaRoomRow extends StatelessWidget {
                           l10n.roomSeatSummary(room.micSeatCount),
                           AppColors.coral,
                         ),
+                        if (room.liveMemberCount > 0)
+                          _Chip(
+                            '${room.liveMemberCount} canlı',
+                            const Color(0xFF43A047),
+                          ),
+                        if (room.heatLevel > 0)
+                          _Chip(
+                            room.heatLevel >= 3
+                                ? 'Ateş'
+                                : room.heatLevel >= 2
+                                    ? 'Sıcak'
+                                    : 'Isınıyor',
+                            room.heatLevel >= 3
+                                ? const Color(0xFFFF1744)
+                                : room.heatLevel >= 2
+                                    ? const Color(0xFFFF6D00)
+                                    : AppColors.goldDeep,
+                          ),
                         if (room.displayId != null)
                           _Chip('ID ${room.displayId}', AppColors.goldDeep),
                       ],
@@ -715,11 +734,17 @@ class _FallaRoomRow extends StatelessWidget {
               else
                 Column(
                   children: [
-                    Icon(Icons.people_alt, color: Colors.grey.shade500, size: 18),
+                    Icon(
+                      Icons.local_fire_department,
+                      color: room.heatLevel >= 2
+                          ? const Color(0xFFFF6D00)
+                          : Colors.grey.shade500,
+                      size: 18,
+                    ),
                     Text(
-                      '${room.micSeatCount}',
+                      '${room.liveMemberCount}',
                       style: TextStyle(
-                        color: Colors.grey.shade700,
+                        color: s.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

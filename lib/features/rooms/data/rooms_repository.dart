@@ -18,7 +18,62 @@ class RoomsRepository {
         .select()
         .eq('is_active', true)
         .order('created_at', ascending: false);
-    return rows.map(VoiceRoom.fromJson).toList();
+    final rooms = rows.map(VoiceRoom.fromJson).toList();
+    return _enrichLobbyHeat(rooms);
+  }
+
+  /// Canlı üye + 24s hediye ısısı (lobi kartları).
+  Future<List<VoiceRoom>> _enrichLobbyHeat(List<VoiceRoom> rooms) async {
+    if (rooms.isEmpty) {
+      return rooms;
+    }
+    final ids = rooms.map((r) => r.id).toList();
+    final memberCounts = <String, int>{};
+    final giftHeat = <String, int>{};
+    try {
+      final members = await _client
+          .from('room_members')
+          .select('room_id')
+          .inFilter('room_id', ids)
+          .isFilter('left_at', null);
+      for (final row in members) {
+        final id = row['room_id'] as String?;
+        if (id == null) {
+          continue;
+        }
+        memberCounts[id] = (memberCounts[id] ?? 0) + 1;
+      }
+    } on Object {
+      // RLS/şema — ısı olmadan devam.
+    }
+    try {
+      final since = DateTime.now()
+          .toUtc()
+          .subtract(const Duration(hours: 24))
+          .toIso8601String();
+      final gifts = await _client
+          .from('gift_transactions')
+          .select('room_id, coin_amount')
+          .inFilter('room_id', ids)
+          .gte('created_at', since);
+      for (final row in gifts) {
+        final id = row['room_id'] as String?;
+        if (id == null) {
+          continue;
+        }
+        final coins = (row['coin_amount'] as num?)?.toInt() ?? 0;
+        giftHeat[id] = (giftHeat[id] ?? 0) + coins;
+      }
+    } on Object {
+      // Hediye ısı opsiyonel.
+    }
+    return [
+      for (final room in rooms)
+        room.copyWith(
+          liveMemberCount: memberCounts[room.id] ?? 0,
+          giftHeat: giftHeat[room.id] ?? 0,
+        ),
+    ];
   }
 
   Future<VoiceRoom?> fetchMyActiveRoom(String ownerId) async {

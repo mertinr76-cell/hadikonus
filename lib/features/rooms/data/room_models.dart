@@ -19,6 +19,8 @@ class VoiceRoom {
     this.specialUnlocked = false,
     this.inviteCode,
     this.createdAt,
+    this.liveMemberCount = 0,
+    this.giftHeat = 0,
   });
 
   final String id;
@@ -39,9 +41,56 @@ class VoiceRoom {
   final String? inviteCode;
   final DateTime? createdAt;
 
+  /// Odada şu an bulunan üye (left_at null).
+  final int liveMemberCount;
+
+  /// Son 24s hediye altını toplamı (lobi ısı).
+  final int giftHeat;
+
   bool get hasThrones => micLayout == 'throne';
   bool get isVipLayout => micLayout == 'vip';
   bool get isSpecialLayout => micLayout == 'special';
+
+  /// 0–3 ısı seviyesi (lobi chip rengi).
+  int get heatLevel {
+    if (giftHeat >= 500000 || liveMemberCount >= 20) {
+      return 3;
+    }
+    if (giftHeat >= 50000 || liveMemberCount >= 8) {
+      return 2;
+    }
+    if (giftHeat > 0 || liveMemberCount >= 2) {
+      return 1;
+    }
+    return 0;
+  }
+
+  VoiceRoom copyWith({
+    int? liveMemberCount,
+    int? giftHeat,
+  }) {
+    return VoiceRoom(
+      id: id,
+      ownerId: ownerId,
+      title: title,
+      coverUrl: coverUrl,
+      announcement: announcement,
+      micSeatCount: micSeatCount,
+      isLocked: isLocked,
+      isActive: isActive,
+      backgroundKey: backgroundKey,
+      musicUrl: musicUrl,
+      displayId: displayId,
+      micLayout: micLayout,
+      throneUnlocked: throneUnlocked,
+      vipUnlocked: vipUnlocked,
+      specialUnlocked: specialUnlocked,
+      inviteCode: inviteCode,
+      createdAt: createdAt,
+      liveMemberCount: liveMemberCount ?? this.liveMemberCount,
+      giftHeat: giftHeat ?? this.giftHeat,
+    );
+  }
 
   factory VoiceRoom.fromJson(Map<String, dynamic> json) {
     return VoiceRoom(
@@ -64,7 +113,35 @@ class VoiceRoom {
       createdAt: json['created_at'] == null
           ? null
           : DateTime.tryParse(json['created_at'] as String),
+      liveMemberCount: (json['live_member_count'] as num?)?.toInt() ?? 0,
+      giftHeat: (json['gift_heat'] as num?)?.toInt() ?? 0,
     );
+  }
+}
+
+/// Oda hediye tepsisi / burst için combo durumu.
+class GiftBurstEvent {
+  const GiftBurstEvent({
+    required this.gift,
+    required this.quantity,
+    required this.combo,
+    this.receiverName,
+  });
+
+  final GiftCatalogItem gift;
+  final int quantity;
+  final int combo;
+  final String? receiverName;
+
+  String get trayLabel {
+    final base = gift.nameTr;
+    if (combo > 1) {
+      return '$base  x$combo';
+    }
+    if (quantity > 1) {
+      return '$base  x$quantity';
+    }
+    return base;
   }
 }
 

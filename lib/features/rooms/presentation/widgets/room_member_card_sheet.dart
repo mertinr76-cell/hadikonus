@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/profile_card_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/gender_badge.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/level_pills.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/social/data/social_repository.dart';
 
 Future<void> showRoomMemberCardSheet({
   required BuildContext context,
@@ -40,7 +42,7 @@ Future<void> showRoomMemberCardSheet({
   );
 }
 
-class _RoomMemberCardBody extends ConsumerWidget {
+class _RoomMemberCardBody extends ConsumerStatefulWidget {
   const _RoomMemberCardBody({
     required this.userId,
     this.fallbackName,
@@ -62,12 +64,57 @@ class _RoomMemberCardBody extends ConsumerWidget {
   final VoidCallback? onMute;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RoomMemberCardBody> createState() =>
+      _RoomMemberCardBodyState();
+}
+
+class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
+  var _following = false;
+  var _visitSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final me = ref.read(authUserProvider)?.id;
+      final social = ref.read(socialRepositoryProvider);
+      if (social == null || me == null || me == widget.userId) {
+        return;
+      }
+      if (!_visitSent) {
+        _visitSent = true;
+        try {
+          await social.recordProfileVisit(widget.userId);
+        } on Object {
+          // ignore
+        }
+      }
+      try {
+        final ok = await social.isFollowing(widget.userId);
+        if (mounted) {
+          setState(() => _following = ok);
+        }
+      } on Object {
+        // ignore
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1A1F2A) : Colors.white;
     final ink = isDark ? Colors.white : const Color(0xFF1A1A1A);
     final muted = isDark ? Colors.white60 : Colors.black45;
-    final async = ref.watch(profileCardProvider(userId));
+    final async = ref.watch(profileCardProvider(widget.userId));
+    final onGift = widget.onGift;
+    final onFollowRoom = widget.onFollowRoom;
+    final onMention = widget.onMention;
+    final onInviteMic = widget.onInviteMic;
+    final onMute = widget.onMute;
+    final userId = widget.userId;
+    final fallbackName = widget.fallbackName;
+    final fallbackAvatar = widget.fallbackAvatar;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -240,15 +287,37 @@ class _RoomMemberCardBody extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _ActionBtn(
-                            label: 'Takip oda',
+                            label: _following ? 'Takiptesin' : 'Takip et',
                             icon: Icons.favorite,
                             gradient: const [
                               Color(0xFF7C4DFF),
                               Color(0xFF00E5FF),
                             ],
-                            onTap: () {
-                              Navigator.pop(context);
-                              onFollowRoom?.call();
+                            onTap: () async {
+                              final social = ref.read(socialRepositoryProvider);
+                              final me = ref.read(authUserProvider)?.id;
+                              if (social == null || me == null || me == userId) {
+                                onFollowRoom?.call();
+                                return;
+                              }
+                              try {
+                                if (_following) {
+                                  await social.unfollowUser(userId);
+                                  setState(() => _following = false);
+                                } else {
+                                  await social.followUser(userId);
+                                  setState(() => _following = true);
+                                }
+                                ref.invalidate(mySocialCountsProvider);
+                              } on Object catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(friendlySocialError(e)),
+                                    ),
+                                  );
+                                }
+                              }
                             },
                           ),
                         ),

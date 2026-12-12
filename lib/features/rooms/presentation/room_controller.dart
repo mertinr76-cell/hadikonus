@@ -40,7 +40,7 @@ class RoomSessionState {
   final List<LuckyPacket> packets;
   final bool loading;
   final String? error;
-  final GiftCatalogItem? giftBurst;
+  final GiftBurstEvent? giftBurst;
   final bool voiceJoined;
   final bool voiceBroadcasting;
   final bool localMuted;
@@ -71,7 +71,7 @@ class RoomSessionState {
     bool? loading,
     String? error,
     bool clearError = false,
-    GiftCatalogItem? giftBurst,
+    GiftBurstEvent? giftBurst,
     bool clearGiftBurst = false,
     bool? voiceJoined,
     bool? voiceBroadcasting,
@@ -116,6 +116,9 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   RealtimeChannel? _channel;
   Timer? _poll;
   dynamic _keepAlive;
+  String? _giftComboKey;
+  DateTime? _giftComboAt;
+  int _giftCombo = 0;
   bool _bootstrapped = false;
 
   /// Bu oturumda odaya girildiği an — eski sohbetler gösterilmez.
@@ -237,16 +240,21 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         for (final message in state.messages)
           if (message.isGift) message.id,
       };
-      GiftCatalogItem? burst = state.giftBurst;
+      GiftBurstEvent? burst = state.giftBurst;
       for (final message in messages.reversed) {
         if (message.isGift && !previousGiftIds.contains(message.id)) {
           final gifts =
               ref.read(giftCatalogProvider).value ?? await repo.fetchGifts();
           for (final gift in gifts) {
             if (message.body.startsWith(gift.nameTr)) {
-              if (gift.isFullscreen) {
-                burst = gift;
-              }
+              final qtyMatch = RegExp(r'x(\d+)').firstMatch(message.body);
+              final qty = int.tryParse(qtyMatch?.group(1) ?? '') ?? 1;
+              burst = GiftBurstEvent(
+                gift: gift,
+                quantity: qty,
+                combo: qty > 1 ? qty : 1,
+                receiverName: null,
+              );
               break;
             }
           }
@@ -330,11 +338,26 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     if (me != null) {
       ref.invalidate(profileCardProvider(me));
     }
-    // Tepsi her hediyede; fullscreen burst ayrı.
-    state = state.copyWith(giftBurst: gift);
+    final now = DateTime.now();
+    final comboKey = '${gift.id}:$receiverId';
+    if (_giftComboKey == comboKey &&
+        _giftComboAt != null &&
+        now.difference(_giftComboAt!) < const Duration(seconds: 3)) {
+      _giftCombo += 1;
+    } else {
+      _giftCombo = 1;
+    }
+    _giftComboKey = comboKey;
+    _giftComboAt = now;
+    final event = GiftBurstEvent(
+      gift: gift,
+      quantity: quantity,
+      combo: _giftCombo,
+    );
+    state = state.copyWith(giftBurst: event);
     if (!gift.isFullscreen) {
-      Future<void>.delayed(const Duration(milliseconds: 2200), () {
-        if (state.giftBurst?.id == gift.id) {
+      Future<void>.delayed(const Duration(milliseconds: 2400), () {
+        if (state.giftBurst?.gift.id == gift.id) {
           clearGiftBurst();
         }
       });
