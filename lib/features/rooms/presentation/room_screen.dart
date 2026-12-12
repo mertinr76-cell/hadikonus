@@ -16,6 +16,7 @@ import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
@@ -30,10 +31,12 @@ class RoomScreen extends ConsumerStatefulWidget {
 
 class _RoomScreenState extends ConsumerState<RoomScreen> {
   final _chatController = TextEditingController();
+  final _chatFocus = FocusNode();
 
   @override
   void dispose() {
     _chatController.dispose();
+    _chatFocus.dispose();
     super.dispose();
   }
 
@@ -456,11 +459,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               if (myRole.isOwner) ...[
                 const Divider(),
                 ListTile(
+                  leading: const Icon(Icons.grid_view_rounded),
+                  title: const Text('Mik düzeni'),
+                  subtitle: const Text('5 / 5+5 / 10+10 / taht'),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _showMicLayoutSheet();
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.palette_outlined),
                   title: Text(l10n.changeRoomLook),
                   onTap: () async {
                     Navigator.pop(context);
-                    await _editRoomLook();
+                    await _showThemeSheet();
                   },
                 ),
                 ListTile(
@@ -537,92 +549,29 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
   }
 
-  Future<void> _editRoomLook() async {
-    final l10n = AppLocalizations.of(context);
-    final current = ref.read(roomSessionProvider(widget.roomId)).room;
-    var selected = current?.backgroundKey ?? 'night';
-    final music = TextEditingController(text: current?.musicUrl ?? '');
-    final ok = await showModalBottomSheet<bool>(
+  Future<void> _showThemeSheet() async {
+    final room = ref.read(roomSessionProvider(widget.roomId)).room;
+    final picked = await RoomThemeSheet.show(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModal) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                8,
-                20,
-                20 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.changeRoomLook,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(l10n.roomLookLabel),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final key in RoomLook.keys)
-                        ChoiceChip(
-                          label: Text(_lookLabel(l10n, key)),
-                          selected: selected == key,
-                          onSelected: (_) => setModal(() => selected = key),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: music,
-                    decoration: InputDecoration(
-                      labelText: l10n.roomMusicOptional,
-                      helperText: l10n.roomMusicHelp,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(l10n.saveAction),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      current: room?.backgroundKey ?? 'raven',
     );
-    final musicUrl = music.text.trim();
-    music.dispose();
-    if (ok == true) {
-      try {
-        await ref
-            .read(roomSessionProvider(widget.roomId).notifier)
-            .updateLook(backgroundKey: selected, musicUrl: musicUrl);
-      } on Object catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(friendlyRoomError(error))));
-        }
+    if (picked == null || !mounted) {
+      return;
+    }
+    try {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .updateLook(
+            backgroundKey: picked,
+            musicUrl: room?.musicUrl,
+          );
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRoomError(error))),
+        );
       }
     }
-  }
-
-  String _lookLabel(AppLocalizations l10n, String key) {
-    return switch (key) {
-      'shore' => l10n.bgShore,
-      'neon' => l10n.bgNeon,
-      'rose' => l10n.bgRose,
-      _ => l10n.bgNight,
-    };
   }
 
   String _roleLabel(AppLocalizations l10n, String role) {
@@ -646,6 +595,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     final lookColors = RoomLook.colorsFor(session.room?.backgroundKey);
+    final themeAsset = RoomLook.assetFor(session.room?.backgroundKey);
 
     return Scaffold(
       body: DecoratedBox(
@@ -655,6 +605,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             end: Alignment.bottomCenter,
             colors: lookColors,
           ),
+          image: themeAsset == null
+              ? null
+              : DecorationImage(
+                  image: AssetImage(themeAsset),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withValues(alpha: 0.35),
+                    BlendMode.darken,
+                  ),
+                ),
         ),
         child: SafeArea(
           child: Stack(
@@ -751,20 +711,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () =>
-                              unawaited(controller.toggleLocalMute()),
-                          icon: Icon(
-                            session.localMuted ? Icons.mic_off : Icons.mic,
-                            color: Colors.white,
-                          ),
-                        ),
-                        if (session.room?.ownerId == me)
+                        if (myMember?.isStaff == true)
                           IconButton(
-                            tooltip: 'Mik düzeni',
-                            onPressed: () => unawaited(_showMicLayoutSheet()),
+                            tooltip: 'Oda teması',
+                            onPressed: () => unawaited(_showThemeSheet()),
                             icon: const Icon(
-                              Icons.grid_view_rounded,
+                              Icons.wallpaper_rounded,
                               color: AppColors.nightGold,
                             ),
                           ),
@@ -928,102 +880,157 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
-                          flex: 5,
-                          child: Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
-                              color: Colors.black.withValues(alpha: 0.35),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.18),
-                              ),
-                            ),
-                            child: TextField(
-                              controller: _chatController,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: InputDecoration(
-                                hintText: l10n.roomChatHint,
-                                hintStyle: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.45),
-                                ),
-                                prefixIcon: Icon(
-                                  Icons.chat_bubble_outline,
-                                  color: Colors.white.withValues(alpha: 0.7),
-                                  size: 18,
-                                ),
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                              ),
-                              onSubmitted: (value) async {
-                                _chatController.clear();
-                                try {
-                                  await controller.sendChat(value);
-                                } on Object catch (error) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          friendlyRoomError(error),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(22),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.18,
+                                          ),
                                         ),
                                       ),
-                                    );
-                                  }
-                                }
-                              },
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _RoomChromeButton(
-                          icon: Icons.casino_outlined,
-                          onTap: () => unawaited(
-                            showRoomGamesSheet(
-                              context,
-                              ref,
-                              roomId: widget.roomId,
-                            ),
-                          ),
-                        ),
-                        _RoomChromeButton(
-                          icon: Icons.redeem,
-                          onTap: () => unawaited(_showPacketSheet()),
-                        ),
-                        _RoomChromeButton(
-                          icon: Icons.more_horiz,
-                          onTap: () => unawaited(_showAdminSheet()),
-                        ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () => unawaited(_showGiftSheet()),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const SweepGradient(
-                                colors: [
-                                  AppColors.nightGold,
-                                  AppColors.coral,
-                                  AppColors.teal,
-                                  AppColors.nightGold,
+                                      child: TextField(
+                                        controller: _chatController,
+                                        focusNode: _chatFocus,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: l10n.roomChatHint,
+                                          hintStyle: TextStyle(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.45,
+                                            ),
+                                          ),
+                                          prefixIcon: Icon(
+                                            Icons.chat_bubble_outline,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.7,
+                                            ),
+                                            size: 18,
+                                          ),
+                                          border: InputBorder.none,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                        onSubmitted: (value) async {
+                                          _chatController.clear();
+                                          try {
+                                            await controller.sendChat(value);
+                                          } on Object catch (error) {
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    friendlyRoomError(error),
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GlassCircleButton(
+                                    icon: session.localMuted
+                                        ? Icons.mic_off
+                                        : Icons.mic,
+                                    onTap: () => unawaited(
+                                      controller.toggleLocalMute(),
+                                    ),
+                                  ),
                                 ],
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.coral.withValues(alpha: 0.45),
-                                  blurRadius: 14,
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.card_giftcard_rounded,
-                              color: Colors.white,
-                            ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  _GlassCircleButton(
+                                    icon: Icons.chat_bubble_outline,
+                                    onTap: () => _chatFocus.requestFocus(),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GlassCircleButton(
+                                    icon: Icons.volume_up_outlined,
+                                    onTap: () {},
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GlassCircleButton(
+                                    icon: Icons.emoji_emotions_outlined,
+                                    onTap: () {},
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GlassCircleButton(
+                                    icon: Icons.notifications_none,
+                                    onTap: () =>
+                                        unawaited(_showPacketSheet()),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _GlassCircleButton(
+                                    icon: Icons.apps,
+                                    onTap: () =>
+                                        unawaited(_showAdminSheet()),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _AccentCircleButton(
+                              onTap: () => unawaited(
+                                showRoomGamesSheet(
+                                  context,
+                                  ref,
+                                  roomId: widget.roomId,
+                                ),
+                              ),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF9C27B0), Color(0xFFE91E63)],
+                              ),
+                              child: const Icon(
+                                Icons.sports_esports,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            _AccentCircleButton(
+                              onTap: () => unawaited(_showGiftSheet()),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFF26C6DA), Color(0xFF00897B)],
+                              ),
+                              child: const Icon(
+                                Icons.card_giftcard_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -1136,49 +1143,66 @@ class _PkBar extends StatelessWidget {
   }
 }
 
-class _RoomChromeButton extends StatelessWidget {
-  const _RoomChromeButton({
-    required this.icon,
-    required this.onTap,
-    this.filled = false,
-  });
+class _GlassCircleButton extends StatelessWidget {
+  const _GlassCircleButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Ink(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: filled
-                    ? const [AppColors.coral, Color(0xFF8A1020)]
-                    : const [Color(0xFF3A2418), AppColors.amber],
-              ),
-              border: Border.all(
-                color: AppColors.gold.withValues(alpha: 0.85),
-                width: 1.3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.gold.withValues(alpha: 0.22),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-            child: Icon(icon, color: AppColors.nightGold, size: 22),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black.withValues(alpha: 0.45),
+            border: Border.all(color: Colors.white24),
           ),
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccentCircleButton extends StatelessWidget {
+  const _AccentCircleButton({
+    required this.onTap,
+    required this.gradient,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final Gradient gradient;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: gradient,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: Center(child: child),
         ),
       ),
     );

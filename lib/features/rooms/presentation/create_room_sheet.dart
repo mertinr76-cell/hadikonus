@@ -30,7 +30,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
   final _title = TextEditingController();
   final _password = TextEditingController();
   final _announcement = TextEditingController();
-  String _backgroundKey = 'night';
+  String _backgroundKey = 'raven';
   bool _busy = false;
 
   @override
@@ -126,7 +126,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
             children: [
               for (final key in RoomLook.keys)
                 ChoiceChip(
-                  label: Text(_lookLabel(l10n, key)),
+                  label: Text(RoomLook.labelTr(key)),
                   selected: _backgroundKey == key,
                   onSelected: (_) => setState(() => _backgroundKey = key),
                 ),
@@ -149,14 +149,5 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
         ],
       ),
     );
-  }
-
-  String _lookLabel(AppLocalizations l10n, String key) {
-    return switch (key) {
-      'shore' => l10n.bgShore,
-      'neon' => l10n.bgNeon,
-      'rose' => l10n.bgRose,
-      _ => l10n.bgNight,
-    };
   }
 }

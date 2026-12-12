@@ -69,3 +69,4 @@ flutter:
     - .env.example
     - assets/gifts/
     - assets/seats/
+    - assets/themes/
