@@ -475,16 +475,18 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       }
       final agoraUid = VoiceSession.uidFromUuid(uid);
       final remote = volumes[agoraUid];
-      if (remote != null && remote > 0) {
+      if (remote != null && remote >= kSpeakingVolumeThreshold) {
         mapped[uid] = remote;
       }
     }
-    // Yerel konuşmacı Agora'da genelde uid=0 olarak gelir.
+    // Yerel konuşmacı Agora/web'de uid=0 olarak gelir — sadece eşik üstü.
+    final localVol = volumes[0];
     if (me != null &&
-        volumes.containsKey(0) &&
+        localVol != null &&
+        localVol >= kSpeakingVolumeThreshold &&
         state.voiceBroadcasting &&
         !state.localMuted) {
-      mapped[me] = volumes[0]!;
+      mapped[me] = localVol;
     }
     // Değişmediyse gereksiz rebuild yok.
     if (_mapsEqual(state.speakingByUserId, mapped)) {

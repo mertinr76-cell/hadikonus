@@ -169,7 +169,8 @@ class SeatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
     final iconSize = (size * 0.38).clamp(14.0, 26.0);
-    final speaking = filled && !seat.isMuted && speakingVolume > 0;
+    // Sessizken dalga yok — yalnızca gerçek konuşma seviyesi.
+    final speaking = filled && !seat.isMuted && speakingVolume >= 18;
     final intensity = (speakingVolume / 180).clamp(0.35, 1.0);
 
     Widget avatar;

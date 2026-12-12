@@ -5,8 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:hadikonus/core/agora/agora_config.dart';
+import 'package:hadikonus/features/rooms/web_mic_level_stub.dart'
+    if (dart.library.html) 'package:hadikonus/features/rooms/web_mic_level_web.dart';
 
-/// Canlı ses oturumu. Mobilde Agora; web'de dinleyici stub + yerel konuşma simülasyonu.
+/// Konuşma halkası eşiği — bunun altında dalga yok.
+const int kSpeakingVolumeThreshold = 18;
+
+/// Canlı ses oturumu. Mobilde Agora; web'de gerçek mik seviye ölçümü.
 class VoiceSession {
   VoiceSession(this.config, {this.onSpeakingChanged});
 
@@ -20,7 +25,7 @@ class VoiceSession {
   bool _joined = false;
   bool _broadcasting = false;
   bool _localMuted = false;
-  Timer? _webSpeakTimer;
+  final WebMicLevelMonitor _webMic = WebMicLevelMonitor();
 
   bool get isJoined => _joined;
   bool get isBroadcasting => _broadcasting;
@@ -45,7 +50,7 @@ class VoiceSession {
       _channelId = roomId;
       _joined = true;
       _broadcasting = asBroadcaster;
-      _restartWebSpeakSim();
+      await _syncWebMicMonitor();
       return;
     }
 
@@ -82,7 +87,12 @@ class VoiceSession {
           for (final s in speakers) {
             final id = s.uid ?? 0;
             final vol = s.volume ?? 0;
-            if (vol > 8) {
+            final vad = s.vad ?? 0;
+            // Yerel: VAD + eşik. Uzak: sadece hacim eşiği (uzak VAD hep 1).
+            final speaking = id == 0
+                ? (vad == 1 && vol >= kSpeakingVolumeThreshold)
+                : vol >= kSpeakingVolumeThreshold;
+            if (speaking) {
               map[id] = vol;
             }
           }
@@ -128,7 +138,7 @@ class VoiceSession {
     }
     _broadcasting = enabled;
     if (kIsWeb) {
-      _restartWebSpeakSim();
+      await _syncWebMicMonitor();
       return;
     }
     final engine = _engine;
@@ -153,7 +163,7 @@ class VoiceSession {
   Future<void> setLocalMuted(bool muted) async {
     _localMuted = muted;
     if (kIsWeb) {
-      _restartWebSpeakSim();
+      await _syncWebMicMonitor();
       return;
     }
     final engine = _engine;
@@ -163,26 +173,32 @@ class VoiceSession {
     await engine.muteLocalAudioStream(muted);
   }
 
-  /// Web / Agora yokken: mikte + açıkken yerel konuşma halkası göster.
-  void _restartWebSpeakSim() {
-    _webSpeakTimer?.cancel();
-    _webSpeakTimer = null;
+  /// Web: yalnızca gerçek mik seviyesi eşiği geçince dalga.
+  Future<void> _syncWebMicMonitor() async {
+    await _webMic.stop();
     if (!_joined || !_broadcasting || _localMuted) {
       onSpeakingChanged?.call(const {});
       return;
     }
-    // Dalgalı seviye: sürekli konuşuyor gibi (demo/web).
-    var tick = 0;
-    _webSpeakTimer = Timer.periodic(const Duration(milliseconds: 280), (_) {
-      tick++;
-      final pulse = 90 + ((tick % 5) * 22);
-      onSpeakingChanged?.call({0: pulse});
+    final ok = await _webMic.start((vol) {
+      if (!_joined || !_broadcasting || _localMuted) {
+        onSpeakingChanged?.call(const {});
+        return;
+      }
+      if (vol >= kSpeakingVolumeThreshold) {
+        onSpeakingChanged?.call({0: vol});
+      } else {
+        onSpeakingChanged?.call(const {});
+      }
     });
+    if (!ok) {
+      // İzin yok / API yok → dalga gösterme (sahte nabız yok).
+      onSpeakingChanged?.call(const {});
+    }
   }
 
   Future<void> leave() async {
-    _webSpeakTimer?.cancel();
-    _webSpeakTimer = null;
+    await _webMic.stop();
     final engine = _engine;
     _engine = null;
     _joined = false;
