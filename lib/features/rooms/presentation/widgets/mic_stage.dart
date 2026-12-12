@@ -161,13 +161,14 @@ class MicStage extends StatelessWidget {
           ),
         );
       case 'special':
+        // Özel mik: ikonik sembol yok — tüm koltuklar kral koltuğu arayüzü.
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
           child: Column(
             children: [
-              _row([0, 1, 2, 3, 4], size: refSeat, kind: SeatKind.special),
+              _row([0, 1, 2, 3, 4], size: refThrone, kind: SeatKind.throne),
               const SizedBox(height: refGapY),
-              _row([5, 6, 7, 8, 9], size: refSeat, kind: SeatKind.special),
+              _row([5, 6, 7, 8, 9], size: refThrone, kind: SeatKind.throne),
             ],
           ),
         );
@@ -246,13 +247,8 @@ class SeatTile extends StatelessWidget {
       }
     } else {
       avatar = switch (kind) {
-        SeatKind.throne => ThroneSeatArt(size: size - 12),
+        SeatKind.throne || SeatKind.special => ThroneSeatArt(size: size - 12),
         SeatKind.vip => _VipEmptySeat(size: size, iconSize: iconSize),
-        SeatKind.special => _SpecialEmptySeat(
-            size: size,
-            seatIndex: seat.seatIndex,
-            iconSize: iconSize,
-          ),
         SeatKind.normal => Icon(
             Icons.mic,
             color: Colors.white.withValues(alpha: 0.95),
@@ -264,9 +260,9 @@ class SeatTile extends StatelessWidget {
     final frameColors =
         seat.hasFrame ? _frameColorsFor(seat.activeFrameId!) : null;
     final kindRing = switch (kind) {
-      SeatKind.throne => const Color(0xFFFFC107).withValues(alpha: 0.85),
+      SeatKind.throne || SeatKind.special =>
+        const Color(0xFFFFC107).withValues(alpha: 0.85),
       SeatKind.vip => const Color(0xFFE040FB).withValues(alpha: 0.85),
-      SeatKind.special => const Color(0xFF00E5FF).withValues(alpha: 0.8),
       SeatKind.normal => Colors.white.withValues(alpha: 0.28),
     };
     final ringColor = frameColors?.first ??
@@ -274,9 +270,8 @@ class SeatTile extends StatelessWidget {
 
     final emptyGlow = !filled && !seat.isLocked;
     final glowColor = switch (kind) {
-      SeatKind.throne => const Color(0xFFFFD54F),
+      SeatKind.throne || SeatKind.special => const Color(0xFFFFD54F),
       SeatKind.vip => const Color(0xFFE040FB),
-      SeatKind.special => const Color(0xFF00E5FF),
       SeatKind.normal => const Color(0xFFFF6B9D),
     };
 
@@ -343,9 +338,8 @@ class SeatTile extends StatelessWidget {
     final label = filled
         ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
         : switch (kind) {
-            SeatKind.throne => 'Kral ${seat.seatIndex + 1}',
+            SeatKind.throne || SeatKind.special => 'Kral ${seat.seatIndex + 1}',
             SeatKind.vip => 'VIP ${seat.seatIndex + 1}',
-            SeatKind.special => 'Özel ${seat.seatIndex + 1}',
             SeatKind.normal => 'NO.${seat.seatIndex + 1}',
           };
 
@@ -371,7 +365,8 @@ class SeatTile extends StatelessWidget {
                     intensity: intensity,
                   ),
                   avatarCore,
-                  if (kind == SeatKind.throne && filled)
+                  if ((kind == SeatKind.throne || kind == SeatKind.special) &&
+                      filled)
                     Positioned(
                       top: 0,
                       child: Icon(
@@ -451,29 +446,3 @@ class _VipEmptySeat extends StatelessWidget {
   }
 }
 
-class _SpecialEmptySeat extends StatelessWidget {
-  const _SpecialEmptySeat({
-    required this.size,
-    required this.seatIndex,
-    required this.iconSize,
-  });
-
-  final double size;
-  final int seatIndex;
-  final double iconSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      FallaAssets.seatFxAt(seatIndex % 18),
-      width: size * 0.78,
-      height: size * 0.78,
-      fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => Icon(
-        Icons.auto_awesome,
-        color: const Color(0xFF00E5FF).withValues(alpha: 0.95),
-        size: iconSize + 2,
-      ),
-    );
-  }
-}

@@ -763,7 +763,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ),
       'special' when !room.specialUnlocked => (
           title: 'Özel mik',
-          body: 'Efektli 10 mik. İlk açılış 2000 jeton.',
+          body: '10 kral koltuk arayüzü. İlk açılış 2000 jeton.',
           price: 2000,
         ),
       _ => null,

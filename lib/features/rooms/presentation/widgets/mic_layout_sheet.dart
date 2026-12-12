@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
-import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 
 /// Falla tarzı "Oda türü" seçici — klasik + kral / VIP / özel mik.
 class MicLayoutSheet extends StatefulWidget {
@@ -114,10 +113,10 @@ class _MicLayoutSheetState extends State<MicLayoutSheet> {
         (
           id: 'special',
           title: 'Özel mik',
-          subtitle: 'Efektli 10',
+          subtitle: '10 kral koltuk',
           price: 2000,
-          icon: Icons.auto_awesome,
-          accent: Color(0xFF00E5FF),
+          icon: Icons.chair_alt_rounded,
+          accent: Color(0xFFFFD54F),
         ),
       ];
 
@@ -168,9 +167,10 @@ class _MicLayoutSheetState extends State<MicLayoutSheet> {
           [0, 0, 0],
         ];
       case 'special':
+        // Hepsi kral koltuk (taht) görünümü.
         rows = [
-          [3, 3, 3, 3, 3],
-          [3, 3, 3, 3, 3],
+          [1, 1, 1, 1, 1],
+          [1, 1, 1, 1, 1],
         ];
       case 'ten':
       default:
@@ -292,17 +292,6 @@ class _MicLayoutSheetState extends State<MicLayoutSheet> {
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
-                      ),
-                    ),
-                  if (_selected == 'special')
-                    Positioned(
-                      right: 10,
-                      top: 10,
-                      child: Image.asset(
-                        FallaAssets.seatFxAt(3),
-                        width: 36,
-                        height: 36,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ),
                 ],
