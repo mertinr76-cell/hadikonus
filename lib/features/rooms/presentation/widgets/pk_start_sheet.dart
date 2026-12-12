@@ -144,11 +144,19 @@ class _PkStartSheetState extends ConsumerState<_PkStartSheet> {
                     onSelected: _busy
                         ? null
                         : (_) => setState(() => _seconds = secs),
-                    selectedColor: AppColors.teal.withValues(alpha: 0.35),
+                    selectedColor: AppColors.teal.withValues(alpha: 0.45),
                     labelStyle: TextStyle(
-                      color: _seconds == secs ? Colors.white : Colors.white70,
+                      color: _seconds == secs
+                          ? Colors.white
+                          : const Color(0xFFE8E8EF),
+                      fontWeight: FontWeight.w600,
                     ),
-                    backgroundColor: Colors.white10,
+                    backgroundColor: const Color(0xFF2A2A35),
+                    side: BorderSide(
+                      color: _seconds == secs
+                          ? AppColors.teal
+                          : Colors.white24,
+                    ),
                   ),
               ],
             ),
@@ -236,8 +244,8 @@ class _PkStartSheetState extends ConsumerState<_PkStartSheet> {
               ),
             const SizedBox(height: 12),
             const Text(
-              '10 dk içinde kimse katılmazsa 20 altın iade edilir (yakında). '
-              'Şimdilik rakipsiz başlatırsan odadaki herkes Katıl diyebilir.',
+              'Rakip katılmazsa bitişte 20 altın iade edilir. '
+              'Rakipsiz başlatırsan odadaki herkes Katıl diyebilir.',
               style: TextStyle(color: Colors.white38, fontSize: 11),
             ),
             const SizedBox(height: 16),
