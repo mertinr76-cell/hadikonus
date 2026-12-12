@@ -1209,37 +1209,44 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                 (2, 'Hediye'),
                               ])
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 16),
+                                  padding: const EdgeInsets.only(right: 8),
                                   child: GestureDetector(
                                     onTap: () =>
                                         setState(() => _chatTab = entry.$1),
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          entry.$2,
-                                          style: TextStyle(
-                                            color: _chatTab == entry.$1
-                                                ? Colors.white
-                                                : Colors.white60,
-                                            fontWeight: _chatTab == entry.$1
-                                                ? FontWeight.w800
-                                                : FontWeight.w500,
-                                            fontSize: 13,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _chatTab == entry.$1
+                                            ? Colors.black.withValues(
+                                                alpha: 0.55,
+                                              )
+                                            : Colors.black.withValues(
+                                                alpha: 0.22,
+                                              ),
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: _chatTab == entry.$1
+                                                ? 0.28
+                                                : 0.12,
                                           ),
                                         ),
-                                        const SizedBox(height: 3),
-                                        Container(
-                                          width: 22,
-                                          height: 2.5,
-                                          decoration: BoxDecoration(
-                                            color: _chatTab == entry.$1
-                                                ? Colors.white
-                                                : Colors.transparent,
-                                            borderRadius:
-                                                BorderRadius.circular(99),
-                                          ),
+                                      ),
+                                      child: Text(
+                                        entry.$2,
+                                        style: TextStyle(
+                                          color: _chatTab == entry.$1
+                                              ? Colors.white
+                                              : Colors.white70,
+                                          fontWeight: _chatTab == entry.$1
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          fontSize: 12,
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1385,60 +1392,86 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                       ),
                     ),
-                  // —— Alt glass bar (Falla) ——
+                  // —— Alt bar (Falla SS: geniş “Bir şey söyl…” + az ikon + hediye) ——
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                     child: Row(
                       children: [
-                        _GlassCircleButton(
-                          icon: Icons.chat_bubble_outline,
-                          onTap: () {
-                            setState(() => _composerOpen = !_composerOpen);
-                            if (_composerOpen) {
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _composerOpen = true);
                               _chatFocus.requestFocus();
-                            }
-                          },
+                            },
+                            child: Container(
+                              height: 42,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.42),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.chat_bubble_outline,
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Bir şey söyl...',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.55,
+                                      ),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: 7),
-                        _GlassCircleButton(
-                          icon: Icons.volume_up_outlined,
-                          onTap: () {},
-                        ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 8),
                         _GlassCircleButton(
                           icon: session.localMuted
-                              ? Icons.mic_off
-                              : Icons.mic,
+                              ? Icons.volume_off_outlined
+                              : Icons.volume_up_outlined,
                           onTap: () =>
                               unawaited(controller.toggleLocalMute()),
                         ),
-                        const SizedBox(width: 7),
-                        _GlassCircleButton(
-                          icon: Icons.emoji_emotions_outlined,
-                          onTap: () {},
-                        ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 6),
                         _GlassCircleButton(
                           icon: Icons.notifications_none,
                           onTap: () => unawaited(_showPacketSheet()),
                         ),
-                        const SizedBox(width: 7),
+                        const SizedBox(width: 6),
                         _GlassCircleButton(
                           icon: Icons.apps,
                           onTap: () => unawaited(_showToolsSheet()),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         _AccentCircleButton(
                           onTap: () => unawaited(_showGiftSheet()),
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFFF8A65), Color(0xFFE91E63)],
+                            colors: [
+                              Color(0xFFFF5AC8),
+                              Color(0xFF7C4DFF),
+                              Color(0xFF00E676),
+                            ],
                           ),
                           child: const Icon(
                             Icons.card_giftcard_rounded,
                             color: Colors.white,
-                            size: 26,
+                            size: 24,
                           ),
                         ),
                       ],

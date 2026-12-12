@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 
-/// Sayısal genel ID + (varsa) renkli özel ID rozeti.
+/// Tek satır ID: özel numara varsa o renkli gösterilir; ayrı rozet yok.
 class UserIdBadges extends StatelessWidget {
   const UserIdBadges({
     super.key,
@@ -19,59 +19,40 @@ class UserIdBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = onDark ? Colors.white : Colors.black54;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'ID:$publicId',
-          style: TextStyle(
-            color: muted,
-            fontSize: compact ? 12 : 13,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        if (luckyId != null && luckyId!.trim().isNotEmpty)
-          _LuckyIdChip(luckyId: luckyId!.trim(), compact: compact),
-      ],
-    );
-  }
-}
+    final fancy = luckyId != null && luckyId!.trim().isNotEmpty;
+    final shown = fancy ? luckyId!.trim() : '$publicId';
+    final label = 'ID:$shown';
+    final fontSize = compact ? 12.0 : 13.0;
 
-class _LuckyIdChip extends StatelessWidget {
-  const _LuckyIdChip({required this.luckyId, required this.compact});
-
-  final String luckyId;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _paletteFor(luckyId);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
-        vertical: compact ? 3 : 4,
-      ),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-        boxShadow: [
-          BoxShadow(
-            color: colors.last.withValues(alpha: 0.35),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: Text(
-        luckyId,
+    if (!fancy) {
+      return Text(
+        label,
         style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: compact ? 11 : 12,
-          letterSpacing: 0.4,
+          color: onDark ? Colors.white70 : Colors.black54,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+        ),
+      );
+    }
+
+    final colors = _paletteFor(shown);
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) => LinearGradient(
+        colors: colors,
+      ).createShader(bounds),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.3,
+          shadows: [
+            Shadow(
+              color: colors.last.withValues(alpha: 0.55),
+              blurRadius: 8,
+            ),
+          ],
         ),
       ),
     );
@@ -79,11 +60,13 @@ class _LuckyIdChip extends StatelessWidget {
 
   static List<Color> _paletteFor(String id) {
     final lower = id.toLowerCase();
-    if (RegExp(r'^(.)\1+$').hasMatch(lower) || lower == '777' || lower == '888') {
-      return const [Color(0xFFFFD54F), AppColors.coral];
+    if (RegExp(r'^(.)\1+$').hasMatch(lower) ||
+        lower == '777' ||
+        lower == '888') {
+      return const [Color(0xFFFFF59D), Color(0xFFFFD54F), AppColors.coral];
     }
     if (RegExp(r'^\d+$').hasMatch(lower)) {
-      return const [Color(0xFF7C4DFF), Color(0xFF00BFA5)];
+      return const [Color(0xFF80D8FF), Color(0xFFEA80FC), Color(0xFFFFD740)];
     }
     final hash = lower.codeUnits.fold<int>(0, (a, b) => a + b);
     const palettes = [

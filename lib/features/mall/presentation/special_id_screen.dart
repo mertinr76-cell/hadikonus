@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 /// Özel ID Merkezi — kayıt: siyah-altın, L sekmeleri, Rakam/Harf, 2’li grid.
@@ -189,14 +190,10 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              profile.value?.luckyId ??
-                                  'ID:${profile.value?.publicId ?? 0}',
-                              style: const TextStyle(
-                                color: Color(0xFFFFD54F),
-                                fontWeight: FontWeight.w900,
-                                fontSize: 18,
-                              ),
+                            UserIdBadges(
+                              publicId: profile.value?.publicId ?? 0,
+                              luckyId: profile.value?.luckyId,
+                              onDark: true,
                             ),
                           ],
                         ),
