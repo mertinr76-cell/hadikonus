@@ -16,6 +16,7 @@ import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/pk_overlay.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
@@ -72,13 +73,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ref.read(roomSessionProvider(widget.roomId)).memberFor(previous.blueUserId)
                 ?.displayName ??
             'Mavi';
-    String title;
-    if (previous.redScore > previous.blueScore) {
+    final noContest = previous.blueUserId == null;
+    final String title;
+    final String? subtitle;
+    if (noContest) {
+      title = 'PK süresi doldu';
+      subtitle = null;
+    } else if (previous.redScore > previous.blueScore) {
       title = '$redName kazandı!';
+      subtitle = '$redName ${previous.redScore}  —  ${previous.blueScore} $blueName';
     } else if (previous.blueScore > previous.redScore) {
       title = '$blueName kazandı!';
+      subtitle = '$redName ${previous.redScore}  —  ${previous.blueScore} $blueName';
     } else {
       title = 'Berabere';
+      subtitle = '$redName ${previous.redScore}  —  ${previous.blueScore} $blueName';
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -88,10 +97,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         context: context,
         builder: (context) => AlertDialog(
           backgroundColor: const Color(0xFF1A1A22),
-          title: const Text(
-            'VS',
+          title: Text(
+            noContest ? 'PK' : 'VS',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               color: Color(0xFFFFC94A),
               fontWeight: FontWeight.w900,
               fontSize: 28,
@@ -109,12 +118,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   fontSize: 18,
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                '$redName ${previous.redScore}  —  ${previous.blueScore} $blueName',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
-              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
             ],
           ),
           actions: [
@@ -126,6 +137,125 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ),
       );
     });
+  }
+
+  Future<void> _showToolsSheet() async {
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    final me = ref.read(authUserProvider)?.id;
+    final myRole = session.memberFor(me);
+    final isStaff = myRole?.isStaff == true;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.sports_mma, color: Color(0xFFFFC94A)),
+                  title: const Text(
+                    'PK Maçı',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    session.pk != null
+                        ? 'Şu an canlı bir PK var'
+                        : '20 altın · hediye skor',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                  enabled: session.pk == null,
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _openPkStart();
+                  },
+                ),
+                if (isStaff)
+                  ListTile(
+                    leading: const Icon(Icons.delete_sweep_outlined, color: Colors.white70),
+                    title: const Text(
+                      'Sohbet panelini sil',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: const Text(
+                      'Odadaki tüm sohbet mesajlarını temizle',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final ok = await showDialog<bool>(
+                        context: this.context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Sohbeti sil'),
+                          content: const Text(
+                            'Bu odadaki sohbet paneli herkes için temizlensin mi?',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Vazgeç'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Sil'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok != true || !mounted) {
+                        return;
+                      }
+                      try {
+                        await ref
+                            .read(roomSessionProvider(widget.roomId).notifier)
+                            .clearChatPanel();
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            const SnackBar(content: Text('Sohbet paneli temizlendi.')),
+                          );
+                        }
+                      } on Object catch (error) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(content: Text(friendlyRoomError(error))),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                if (isStaff)
+                  ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined, color: Colors.white70),
+                    title: const Text(
+                      'Oda yönetimi',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      unawaited(_showAdminSheet());
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _leave() async {
@@ -575,15 +705,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ],
                         ),
                 ),
-              ListTile(
-                leading: const Icon(Icons.sports_mma),
-                title: Text(l10n.startPkAction),
-                subtitle: const Text('20 altın · hediye skor'),
-                onTap: () async {
-                  Navigator.pop(context);
-                  await _openPkStart();
-                },
-              ),
               if (myRole.isOwner) ...[
                 const Divider(),
                 ListTile(
@@ -877,36 +998,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         style: TextStyle(color: Colors.white70),
                       ),
                     ),
-                  if (pk != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: _PkBar(
-                        match: pk,
-                        redName:
-                            session.memberFor(pk.redUserId)?.displayName ??
-                            'Kırmızı',
-                        blueName:
-                            session.memberFor(pk.blueUserId)?.displayName ??
-                            'Bekleniyor',
-                        myUserId: me,
-                        canControl: myMember?.isStaff == true,
-                        onJoin: () => unawaited(() async {
-                          try {
-                            await controller.joinPk();
-                          } on Object catch (error) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(friendlyRoomError(error)),
-                                ),
-                              );
-                            }
-                          }
-                        }()),
-                        onFinish: () => unawaited(controller.finishPk()),
-                        onExpired: () => unawaited(controller.finishPk()),
-                      ),
-                    ),
                   if (session.error != null)
                     Padding(
                       padding: const EdgeInsets.all(12),
@@ -1134,7 +1225,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                   _GlassCircleButton(
                                     icon: Icons.apps,
                                     onTap: () =>
-                                        unawaited(_showAdminSheet()),
+                                        unawaited(_showToolsSheet()),
                                   ),
                                 ],
                               ),
@@ -1185,6 +1276,30 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ),
                 ],
               ),
+              if (pk != null)
+                PkOverlay(
+                  match: pk,
+                  redName:
+                      session.memberFor(pk.redUserId)?.displayName ?? 'Kırmızı',
+                  blueName:
+                      session.memberFor(pk.blueUserId)?.displayName ??
+                      'Bekleniyor',
+                  myUserId: me,
+                  canControl: myMember?.isStaff == true,
+                  onJoin: () => unawaited(() async {
+                    try {
+                      await controller.joinPk();
+                    } on Object catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(friendlyRoomError(error))),
+                        );
+                      }
+                    }
+                  }()),
+                  onFinish: () => unawaited(controller.finishPk()),
+                  onExpired: () => unawaited(controller.finishPk()),
+                ),
               GiftFlyTray(gift: session.giftBurst),
               if (session.giftBurst != null)
                 GiftBurstOverlay(
@@ -1199,313 +1314,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 }
 
-class _PkBar extends StatefulWidget {
-  const _PkBar({
-    required this.match,
-    required this.redName,
-    required this.blueName,
-    required this.myUserId,
-    required this.canControl,
-    required this.onJoin,
-    required this.onFinish,
-    required this.onExpired,
-  });
-
-  final PkMatch match;
-  final String redName;
-  final String blueName;
-  final String? myUserId;
-  final bool canControl;
-  final VoidCallback onJoin;
-  final VoidCallback onFinish;
-  final VoidCallback onExpired;
-
-  @override
-  State<_PkBar> createState() => _PkBarState();
-}
-
-class _PkBarState extends State<_PkBar> {
-  Timer? _tick;
-  int _left = 0;
-  bool _expireFired = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncLeft();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      _syncLeft();
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _PkBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.match.id != widget.match.id ||
-        oldWidget.match.endsAt != widget.match.endsAt) {
-      _expireFired = false;
-      _syncLeft();
-    }
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  void _syncLeft() {
-    final left =
-        widget.match.endsAt.difference(DateTime.now()).inSeconds;
-    if (!mounted) {
-      return;
-    }
-    setState(() => _left = left);
-    if (left <= 0 && !_expireFired) {
-      _expireFired = true;
-      widget.onExpired();
-    }
-  }
-
-  String get _clock {
-    if (_left <= 0) {
-      return '00:00';
-    }
-    final m = (_left ~/ 60).toString().padLeft(2, '0');
-    final s = (_left % 60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final red = widget.match.redScore;
-    final blue = widget.match.blueScore;
-    final total = (red + blue).clamp(1, 1 << 30);
-    final redRatio = red / total;
-    final awaiting = widget.match.awaitingOpponent;
-    final canJoin = awaiting &&
-        widget.myUserId != null &&
-        widget.myUserId != widget.match.redUserId &&
-        widget.myUserId != widget.match.starterId;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xCC1A237E), Color(0xCC880E4F)],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Column(
-        children: [
-          if (awaiting)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1565C0).withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                'PK ${widget.redName} başlattı, kim katılacak?',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: const Color(0xFF2979FF),
-                      child: Text(
-                        widget.redName.isEmpty
-                            ? 'K'
-                            : widget.redName.substring(0, 1),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.redName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                children: [
-                  const Text(
-                    'VS',
-                    style: TextStyle(
-                      color: Color(0xFFFFC94A),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 22,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      _clock,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: awaiting
-                          ? Colors.white24
-                          : const Color(0xFFFF5252),
-                      child: Text(
-                        awaiting
-                            ? '?'
-                            : (widget.blueName.isEmpty
-                                ? 'M'
-                                : widget.blueName.substring(0, 1)),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.blueName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: SizedBox(
-              height: 22,
-              child: Stack(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: (redRatio * 1000).round().clamp(1, 1000),
-                        child: const ColoredBox(color: Color(0xFF2979FF)),
-                      ),
-                      Expanded(
-                        flex: ((1 - redRatio) * 1000).round().clamp(1, 1000),
-                        child: const ColoredBox(color: Color(0xFFFF5252)),
-                      ),
-                    ],
-                  ),
-                  Positioned.fill(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: Text(
-                              '$red',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: Text(
-                              '$blue',
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (canJoin || widget.canControl) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                if (canJoin)
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: widget.onJoin,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF2ECC71),
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Katıl'),
-                    ),
-                  ),
-                if (canJoin && widget.canControl) const SizedBox(width: 8),
-                if (widget.canControl)
-                  TextButton(
-                    onPressed: widget.onFinish,
-                    child: const Text(
-                      'Bitir',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 class _GlassCircleButton extends StatelessWidget {
   const _GlassCircleButton({required this.icon, required this.onTap});

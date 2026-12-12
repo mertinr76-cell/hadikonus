@@ -162,6 +162,17 @@ class RoomsRepository {
     });
   }
 
+  Future<int> clearRoomChat(String roomId) async {
+    final result = await _client.rpc(
+      'clear_room_chat',
+      params: {'p_room_id': roomId},
+    );
+    if (result is num) {
+      return result.toInt();
+    }
+    return int.tryParse('$result') ?? 0;
+  }
+
   Future<void> takeSeat({required String roomId, required int seatIndex}) {
     return _client.rpc(
       'take_mic_seat',

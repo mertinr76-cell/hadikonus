@@ -102,6 +102,8 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   VoiceSession? _voice;
   RealtimeChannel? _channel;
   Timer? _poll;
+  /// Bu oturumda odaya girildiği an — eski sohbetler gösterilmez.
+  DateTime? _sessionJoinedAt;
 
   @override
   RoomSessionState build() {
@@ -134,6 +136,9 @@ class RoomSessionController extends Notifier<RoomSessionState> {
 
     try {
       await repo.joinRoom(roomId: roomId);
+      _sessionJoinedAt = DateTime.now().toUtc().subtract(
+        const Duration(seconds: 1),
+      );
       await refresh();
       _channel = repo.subscribeRoom(
         roomId: roomId,
@@ -181,7 +186,15 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       final room = await repo.fetchRoom(roomId);
       final seats = await repo.fetchSeats(roomId);
       final members = await repo.fetchMembers(roomId);
-      final messages = await repo.fetchMessages(roomId);
+      final joinedAt = _sessionJoinedAt;
+      final allMessages = await repo.fetchMessages(roomId);
+      final messages = joinedAt == null
+          ? const <RoomChatMessage>[]
+          : allMessages
+              .where(
+                (m) => !m.createdAt.toUtc().isBefore(joinedAt),
+              )
+              .toList();
       final packets = await repo.fetchOpenPackets(roomId);
       final pk = await _social?.livePk(roomId);
 
@@ -412,6 +425,15 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       return;
     }
     await _social?.finishPk(matchId);
+    await refresh(quiet: true);
+  }
+
+  Future<void> clearChatPanel() async {
+    await _repo?.clearRoomChat(roomId);
+    _sessionJoinedAt = DateTime.now().toUtc().subtract(
+      const Duration(seconds: 1),
+    );
+    state = state.copyWith(messages: const []);
     await refresh(quiet: true);
   }
 }

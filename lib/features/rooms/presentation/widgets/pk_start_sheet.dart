@@ -244,7 +244,7 @@ class _PkStartSheetState extends ConsumerState<_PkStartSheet> {
               ),
             const SizedBox(height: 12),
             const Text(
-              'Rakip katılmazsa bitişte 20 altın iade edilir. '
+              'Rakip katılmazsa bitişte “PK süresi doldu” yazılır ve 20 altın iade edilir. '
               'Rakipsiz başlatırsan odadaki herkes Katıl diyebilir.',
               style: TextStyle(color: Colors.white38, fontSize: 11),
             ),
