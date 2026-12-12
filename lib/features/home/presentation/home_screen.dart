@@ -193,6 +193,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Future<void> _goHomePage(int page) async {
+    if (page == _homePage || !_pageController.hasClients) {
+      return;
+    }
+    await _pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   String get _emptyCopy {
     if (_homePage == 1) {
       return _section == 1
@@ -255,23 +266,90 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 0; i < 2; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: _homePage == i ? 16 : 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(99),
-                              color: _homePage == i
-                                  ? AppColors.teal
-                                  : s.muted.withValues(alpha: 0.35),
-                            ),
+                        SizedBox(
+                          width: 96,
+                          child: _homePage == 1
+                              ? TextButton(
+                                  onPressed: () => unawaited(_goHomePage(0)),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.tealDeep,
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.chevron_left_rounded, size: 22),
+                                      Text('Odam', style: TextStyle(fontWeight: FontWeight.w800)),
+                                    ],
+                                  ),
+                                )
+                              : null,
+                        ),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var i = 0; i < 2; i++)
+                                GestureDetector(
+                                  onTap: () => unawaited(_goHomePage(i)),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 8,
+                                    ),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      width: _homePage == i ? 16 : 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(99),
+                                        color: _homePage == i
+                                            ? AppColors.teal
+                                            : s.muted.withValues(alpha: 0.35),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
+                        SizedBox(
+                          width: 96,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _homePage == 0
+                                ? TextButton(
+                                    onPressed: () => unawaited(_goHomePage(1)),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.tealDeep,
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Keşfet',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 22,
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -282,6 +360,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Expanded(
             child: PageView(
               controller: _pageController,
+              physics: const NeverScrollableScrollPhysics(),
               onPageChanged: (page) {
                 setState(() => _homePage = page);
                 unawaited(_reload());
