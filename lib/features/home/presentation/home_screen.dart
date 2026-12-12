@@ -85,9 +85,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (!mounted) {
         return;
       }
+      // Odam kartında gösterileni listede tekrarlama.
+      final filtered = my == null
+          ? list
+          : [for (final r in list) if (r.id != my.id) r];
       setState(() {
         _myRoom = my;
-        _rooms = list;
+        _rooms = filtered;
         _loading = false;
       });
     } on Object catch (error) {
