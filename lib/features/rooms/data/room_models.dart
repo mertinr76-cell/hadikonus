@@ -15,6 +15,7 @@ class VoiceRoom {
     this.throneUnlocked = false,
     this.vipUnlocked = false,
     this.specialUnlocked = false,
+    this.inviteCode,
     this.createdAt,
   });
 
@@ -33,6 +34,7 @@ class VoiceRoom {
   final bool throneUnlocked;
   final bool vipUnlocked;
   final bool specialUnlocked;
+  final String? inviteCode;
   final DateTime? createdAt;
 
   bool get hasThrones => micLayout == 'throne';
@@ -56,6 +58,7 @@ class VoiceRoom {
       throneUnlocked: json['throne_unlocked'] as bool? ?? false,
       vipUnlocked: json['vip_unlocked'] as bool? ?? false,
       specialUnlocked: json['special_unlocked'] as bool? ?? false,
+      inviteCode: json['invite_code'] as String?,
       createdAt: json['created_at'] == null
           ? null
           : DateTime.tryParse(json['created_at'] as String),

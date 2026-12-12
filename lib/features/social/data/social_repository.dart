@@ -59,9 +59,19 @@ class SocialRepository {
           otherAvatarUrl: profile?['avatar_url'] as String?,
           lastBody: last == null
               ? null
-              : ((last['kind'] as String?) == 'text'
-                    ? last['body'] as String?
-                    : (last['kind'] as String?)),
+              : () {
+                  final kind = last['kind'] as String?;
+                  final body = last['body'] as String?;
+                  if (kind == 'text' &&
+                      body != null &&
+                      body.startsWith('ROOM_INVITE|')) {
+                    final parts = body.split('|');
+                    final title =
+                        parts.length > 2 ? parts[2] : 'Oda';
+                    return 'Oda daveti: $title';
+                  }
+                  return kind == 'text' ? body : kind;
+                }(),
           lastAt: last == null
               ? null
               : DateTime.tryParse(last['created_at'] as String? ?? ''),
@@ -539,6 +549,33 @@ class SocialRepository {
     );
   }
 
+  Future<List<ProfileSearchHit>> listFriends() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) {
+      return const [];
+    }
+    final rows = await _client
+        .from('friendships')
+        .select('requester_id, addressee_id')
+        .eq('status', 'accepted')
+        .or('requester_id.eq.$uid,addressee_id.eq.$uid')
+        .limit(100);
+    final otherIds = <String>{};
+    for (final row in rows) {
+      final low = row['requester_id'] as String;
+      final high = row['addressee_id'] as String;
+      otherIds.add(low == uid ? high : low);
+    }
+    if (otherIds.isEmpty) {
+      return const [];
+    }
+    final profiles = await _client
+        .from('profiles')
+        .select('id, display_name, username, avatar_url')
+        .inFilter('id', otherIds.toList());
+    return profiles.map(ProfileSearchHit.fromJson).toList();
+  }
+
   Future<PkMatch?> livePk(String roomId) async {
     final row = await _client
         .from('pk_matches')
@@ -556,6 +593,8 @@ class SocialRepository {
     required String roomId,
     required int seconds,
     String? opponentId,
+    String? giftId,
+    String? opponentRoomId,
   }) async {
     final result = await _client.rpc(
       'start_pk',
@@ -563,6 +602,8 @@ class SocialRepository {
         'p_room_id': roomId,
         'p_seconds': seconds,
         'p_opponent_id': opponentId,
+        'p_gift_id': giftId,
+        'p_opponent_room_id': opponentRoomId,
       },
     );
     return '$result';

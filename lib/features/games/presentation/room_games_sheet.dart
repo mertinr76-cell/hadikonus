@@ -50,10 +50,22 @@ class _RoomGamesSheetState extends ConsumerState<_RoomGamesSheet> {
       );
       ref.invalidate(myWalletProvider);
       setState(() {
-        if (code == 'dice') {
-          _lastResult = l10n.diceResult(result.roll ?? 0, result.payout);
-        } else {
-          _lastResult = l10n.luckResult(result.score ?? 0, result.payout);
+        switch (code) {
+          case 'dice':
+            _lastResult = l10n.diceResult(result.roll ?? 0, result.payout);
+          case 'luck':
+            _lastResult = l10n.luckResult(result.score ?? 0, result.payout);
+          case 'slot777':
+            _lastResult =
+                'Slot: ${result.symbol ?? '-'} → +${result.payout}';
+          case 'wheel':
+            _lastResult =
+                'Çark: ${result.symbol ?? '-'} → +${result.payout}';
+          case 'fruit':
+            _lastResult =
+                'Meyve: ${result.symbol ?? '-'} → +${result.payout}';
+          default:
+            _lastResult = '+${result.payout}';
         }
       });
     } on Object catch (error) {
@@ -80,7 +92,10 @@ class _RoomGamesSheetState extends ConsumerState<_RoomGamesSheet> {
         children: [
           Text(l10n.roomGamesTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(l10n.roomGamesHelp),
+          const Text(
+            'Şans oyunları — yaklaşık %20 kazanma şansı',
+            style: TextStyle(color: Colors.white70),
+          ),
           const SizedBox(height: 16),
           Text('${l10n.stakeLabel}: $_stake'),
           Slider(
@@ -94,20 +109,29 @@ class _RoomGamesSheetState extends ConsumerState<_RoomGamesSheet> {
                 : (value) => setState(() => _stake = value.round()),
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: _busy ? null : () => unawaited(_play('dice')),
-                  child: Text(l10n.diceGame),
-                ),
+              FilledButton(
+                onPressed: _busy ? null : () => unawaited(_play('dice')),
+                child: Text(l10n.diceGame),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.tonal(
-                  onPressed: _busy ? null : () => unawaited(_play('luck')),
-                  child: Text(l10n.luckGame),
-                ),
+              FilledButton.tonal(
+                onPressed: _busy ? null : () => unawaited(_play('luck')),
+                child: Text(l10n.luckGame),
+              ),
+              FilledButton(
+                onPressed: _busy ? null : () => unawaited(_play('slot777')),
+                child: const Text('Slot 777'),
+              ),
+              FilledButton.tonal(
+                onPressed: _busy ? null : () => unawaited(_play('wheel')),
+                child: const Text('Çark'),
+              ),
+              FilledButton(
+                onPressed: _busy ? null : () => unawaited(_play('fruit')),
+                child: const Text('Meyve'),
               ),
             ],
           ),

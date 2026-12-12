@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:hadikonus/core/supabase/supabase_providers.dart';
+import 'package:hadikonus/features/games/data/games_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 
 class RoomsRepository {
@@ -414,6 +415,65 @@ class RoomsRepository {
     return '$result';
   }
 
+  Future<String> ensureInviteCode(String roomId) async {
+    final result = await _client.rpc(
+      'ensure_room_invite_code',
+      params: {'p_room_id': roomId},
+    );
+    return '$result';
+  }
+
+  Future<String> sendRoomInviteDm({
+    required String roomId,
+    required String otherUserId,
+  }) async {
+    final result = await _client.rpc(
+      'send_room_invite_dm',
+      params: {
+        'p_room_id': roomId,
+        'p_other_user_id': otherUserId,
+      },
+    );
+    return '$result';
+  }
+
+  Future<List<LeaderboardEntry>> roomTrophyBoard({
+    required String roomId,
+    required int days,
+  }) async {
+    final rows = await _client.rpc(
+      'room_trophy_board',
+      params: {
+        'p_room_id': roomId,
+        'p_days': days,
+      },
+    );
+    return (rows as List)
+        .map(
+          (row) => LeaderboardEntry.fromJson(
+            Map<String, dynamic>.from(row as Map),
+          ),
+        )
+        .toList();
+  }
+
+  Future<VoiceRoom?> findRoomByInviteCode(String code) async {
+    final trimmed = code.trim().toUpperCase();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final row = await _client
+        .from('rooms_public')
+        .select()
+        .eq('invite_code', trimmed)
+        .eq('is_active', true)
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    return VoiceRoom.fromJson(row);
+  }
+
   Future<String> createLuckyPacket({
     required String roomId,
     required int totalCoins,
@@ -579,6 +639,12 @@ String friendlyRoomError(Object error) {
     }
     if (message.contains('PK zaten dolu')) {
       return 'PK zaten dolu.';
+    }
+    if (message.contains('hediye seçmelisin')) {
+      return 'PK için bir hediye seçmelisin.';
+    }
+    if (message.contains('Rakip oda')) {
+      return 'Rakip oda bulunamadı.';
     }
     return message;
   }

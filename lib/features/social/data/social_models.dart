@@ -294,6 +294,8 @@ class PkMatch {
     this.redUserId,
     this.blueUserId,
     this.stakeCoins = 0,
+    this.scoreGiftId,
+    this.opponentRoomId,
   });
 
   final String id;
@@ -307,11 +309,12 @@ class PkMatch {
   final String? redUserId;
   final String? blueUserId;
   final int stakeCoins;
+  final String? scoreGiftId;
+  final String? opponentRoomId;
 
   bool get isLive => status == 'live' && endsAt.isAfter(DateTime.now());
 
-  bool get awaitingOpponent =>
-      status == 'live' && blueUserId == null;
+  bool get awaitingOpponent => status == 'live' && blueUserId == null;
 
   bool get bothSidesReady =>
       redUserId != null && blueUserId != null;
@@ -330,6 +333,8 @@ class PkMatch {
       redUserId: json['red_user_id'] as String?,
       blueUserId: json['blue_user_id'] as String?,
       stakeCoins: (json['stake_coins'] as num?)?.toInt() ?? 0,
+      scoreGiftId: json['score_gift_id'] as String?,
+      opponentRoomId: json['opponent_room_id'] as String?,
     );
   }
 }

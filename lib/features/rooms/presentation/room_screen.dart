@@ -20,11 +20,13 @@ import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
-import 'package:hadikonus/features/rooms/presentation/widgets/pk_overlay.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/pk_bottom_bar.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
 import 'package:hadikonus/features/home/data/room_history_store.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_member_card_sheet.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_share_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_trophy_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/seat_action_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
@@ -1390,49 +1392,54 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         Expanded(
                           child: Row(
                             children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Color(0xFFFFE082),
-                                      Color(0xFFFF6B9D),
-                                      Color(0xFF7C4DFF),
+                              GestureDetector(
+                                onTap: () =>
+                                    unawaited(_showRoomSettingsSheet()),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFFFFE082),
+                                        Color(0xFFFF6B9D),
+                                        Color(0xFF7C4DFF),
+                                      ],
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFFF6B9D)
+                                            .withValues(alpha: 0.35),
+                                        blurRadius: 12,
+                                      ),
                                     ],
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFFF6B9D)
-                                          .withValues(alpha: 0.35),
-                                      blurRadius: 12,
-                                    ),
-                                  ],
-                                ),
-                                padding: const EdgeInsets.all(1.6),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10.5),
-                                    color: Colors.black.withValues(alpha: 0.45),
-                                    image: session.room?.coverUrl == null
-                                        ? null
-                                        : DecorationImage(
-                                            image: NetworkImage(
-                                              session.room!.coverUrl!,
+                                  padding: const EdgeInsets.all(1.6),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(10.5),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.45),
+                                      image: session.room?.coverUrl == null
+                                          ? null
+                                          : DecorationImage(
+                                              image: NetworkImage(
+                                                session.room!.coverUrl!,
+                                              ),
+                                              fit: BoxFit.cover,
                                             ),
-                                            fit: BoxFit.cover,
-                                          ),
+                                    ),
+                                    child: session.room?.coverUrl == null
+                                        ? const Icon(
+                                            Icons.graphic_eq_rounded,
+                                            color: Colors.white70,
+                                            size: 22,
+                                          )
+                                        : null,
                                   ),
-                                  child: session.room?.coverUrl == null
-                                      ? const Icon(
-                                          Icons.graphic_eq_rounded,
-                                          color: Colors.white70,
-                                          size: 22,
-                                        )
-                                      : null,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1556,12 +1563,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             _TopIconButton(
-                              icon: Icons.home_outlined,
-                              onTap: () => unawaited(_showPowerSheet()),
-                            ),
-                            _TopIconButton(
                               icon: Icons.ios_share_rounded,
-                              onTap: () {},
+                              onTap: () => unawaited(
+                                showRoomShareSheet(
+                                  context: context,
+                                  ref: ref,
+                                  roomId: widget.roomId,
+                                  roomTitle: session.room?.title ?? 'Oda',
+                                  inviteCode: session.room?.inviteCode,
+                                  displayId: session.room?.displayId,
+                                ),
+                              ),
                             ),
                             _TopIconButton(
                               icon: Icons.power_settings_new,
@@ -1572,23 +1584,43 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ],
                     ),
                   ),
-                  // Ev/share/power’ın hemen altında: avatarlar + kişi sayısı (sağa hizalı)
+                  // Share/power’ın hemen altında: kupa + avatarlar + kişi sayısı
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 2, 10, 0),
                     child: Row(
                       children: [
-                        const Icon(
-                          Icons.emoji_events,
-                          color: Color(0xFFFFC94A),
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${session.members.length}',
-                          style: const TextStyle(
-                            color: Color(0xFFFFC94A),
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                        InkWell(
+                          onTap: () => unawaited(
+                            showRoomTrophySheet(
+                              context: context,
+                              ref: ref,
+                              roomId: widget.roomId,
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.emoji_events,
+                                  color: Color(0xFFFFC94A),
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${session.members.length}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFC94A),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const Spacer(),
@@ -1802,6 +1834,53 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ),
                     ),
                   ),
+                  if (pk != null)
+                    Builder(
+                      builder: (context) {
+                        final gifts =
+                            ref.watch(giftCatalogProvider).asData?.value;
+                        String? giftLabel;
+                        final giftId = pk.scoreGiftId;
+                        if (giftId != null && gifts != null) {
+                          for (final g in gifts) {
+                            if (g.id == giftId) {
+                              giftLabel = g.nameTr;
+                              break;
+                            }
+                          }
+                        }
+                        return PkBottomBar(
+                          match: pk,
+                          redName:
+                              session.memberFor(pk.redUserId)?.displayName ??
+                                  'Kırmızı',
+                          blueName:
+                              session.memberFor(pk.blueUserId)?.displayName ??
+                                  'Bekleniyor',
+                          giftLabel: giftLabel,
+                          opponentRoomTitle: pk.opponentRoomId == null
+                              ? null
+                              : 'odalar arası',
+                          myUserId: me,
+                          canControl: myMember?.isStaff == true,
+                          onJoin: () => unawaited(() async {
+                            try {
+                              await controller.joinPk();
+                            } on Object catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(friendlyRoomError(error)),
+                                  ),
+                                );
+                              }
+                            }
+                          }()),
+                          onFinish: () => unawaited(controller.finishPk()),
+                          onExpired: () => unawaited(controller.finishPk()),
+                        );
+                      },
+                    ),
                   if (_composerOpen) ...[
                     if (_mentionOpen)
                       Padding(
@@ -2005,30 +2084,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ],
                 ),
               ),
-              if (pk != null)
-                PkOverlay(
-                  match: pk,
-                  redName:
-                      session.memberFor(pk.redUserId)?.displayName ?? 'Kırmızı',
-                  blueName:
-                      session.memberFor(pk.blueUserId)?.displayName ??
-                      'Bekleniyor',
-                  myUserId: me,
-                  canControl: myMember?.isStaff == true,
-                  onJoin: () => unawaited(() async {
-                    try {
-                      await controller.joinPk();
-                    } on Object catch (error) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(friendlyRoomError(error))),
-                        );
-                      }
-                    }
-                  }()),
-                  onFinish: () => unawaited(controller.finishPk()),
-                  onExpired: () => unawaited(controller.finishPk()),
-                ),
               GiftFlyTray(gift: session.giftBurst),
               if (session.giftBurst != null)
                 GiftBurstOverlay(

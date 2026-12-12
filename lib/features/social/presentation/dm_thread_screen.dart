@@ -2,16 +2,46 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
+
+class RoomInvitePayload {
+  const RoomInvitePayload({
+    required this.roomId,
+    required this.title,
+    required this.code,
+  });
+
+  final String roomId;
+  final String title;
+  final String code;
+
+  static RoomInvitePayload? tryParse(String body) {
+    if (!body.startsWith('ROOM_INVITE|')) {
+      return null;
+    }
+    final parts = body.split('|');
+    if (parts.length < 4) {
+      return null;
+    }
+    return RoomInvitePayload(
+      roomId: parts[1],
+      title: parts[2],
+      code: parts[3],
+    );
+  }
+}
 
 final dmMessagesProvider =
     FutureProvider.autoDispose.family<List<DmMessage>, String>((
@@ -45,6 +75,24 @@ class _DmThreadScreenState extends ConsumerState<DmThreadScreen> {
   final _text = TextEditingController();
   final _recorder = AudioRecorder();
   bool _recording = false;
+
+  Future<void> _joinInvite(RoomInvitePayload invite) async {
+    final rooms = ref.read(roomsRepositoryProvider);
+    try {
+      await rooms?.joinRoom(roomId: invite.roomId);
+      if (!mounted) {
+        return;
+      }
+      await context.push(AppRoutes.roomPath(invite.roomId));
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyRoomError(error))),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -244,12 +292,65 @@ class _DmThreadScreenState extends ConsumerState<DmThreadScreen> {
                                   Text(l10n.voiceNoteLabel),
                                 ],
                               )
-                            : Text(
-                                message.body,
-                                style: TextStyle(
-                                  color: mine ? Colors.white : null,
-                                ),
-                              ),
+                            : () {
+                                final invite =
+                                    RoomInvitePayload.tryParse(message.body);
+                                if (invite == null) {
+                                  return Text(
+                                    message.body,
+                                    style: TextStyle(
+                                      color: mine ? Colors.white : null,
+                                    ),
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Oda daveti',
+                                      style: TextStyle(
+                                        color: mine
+                                            ? Colors.white70
+                                            : Colors.black54,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      invite.title,
+                                      style: TextStyle(
+                                        color: mine ? Colors.white : null,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Kod: ${invite.code}',
+                                      style: TextStyle(
+                                        color: mine
+                                            ? Colors.white70
+                                            : Colors.black54,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    FilledButton(
+                                      onPressed: () => unawaited(
+                                        _joinInvite(invite),
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(0, 34),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                        ),
+                                      ),
+                                      child: const Text('Odaya katıl'),
+                                    ),
+                                  ],
+                                );
+                              }(),
                       ),
                     );
                   },

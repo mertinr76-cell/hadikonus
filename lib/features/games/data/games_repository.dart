@@ -30,6 +30,8 @@ class GameRoundResult {
     required this.payout,
     this.roll,
     this.score,
+    this.symbol,
+    this.win,
   });
 
   final String game;
@@ -37,6 +39,8 @@ class GameRoundResult {
   final int payout;
   final int? roll;
   final int? score;
+  final String? symbol;
+  final bool? win;
 
   factory GameRoundResult.fromJson(Map<String, dynamic> json) {
     return GameRoundResult(
@@ -45,6 +49,8 @@ class GameRoundResult {
       payout: (json['payout'] as num?)?.toInt() ?? 0,
       roll: (json['roll'] as num?)?.toInt(),
       score: (json['score'] as num?)?.toInt(),
+      symbol: json['symbol'] as String?,
+      win: json['win'] as bool?,
     );
   }
 }

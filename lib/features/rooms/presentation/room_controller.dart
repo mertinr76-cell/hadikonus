@@ -522,11 +522,18 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     return true;
   }
 
-  Future<void> startPk({int seconds = 180, String? opponentId}) async {
+  Future<void> startPk({
+    int seconds = 180,
+    String? opponentId,
+    String? giftId,
+    String? opponentRoomId,
+  }) async {
     await _social?.startPk(
       roomId: roomId,
       seconds: seconds,
       opponentId: opponentId,
+      giftId: giftId,
+      opponentRoomId: opponentRoomId,
     );
     await refresh(quiet: true);
   }
