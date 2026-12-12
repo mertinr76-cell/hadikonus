@@ -1750,12 +1750,23 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                         const SizedBox(width: 8),
                         _GlassCircleButton(
-                          asset: session.localMuted
+                          asset: session.speakerMuted
                               ? FallaAssets.bottomSoundClose
                               : FallaAssets.bottomSoundOpen,
-                          fallbackIcon: session.localMuted
+                          fallbackIcon: session.speakerMuted
                               ? Icons.volume_off_outlined
                               : Icons.volume_up_outlined,
+                          onTap: () =>
+                              unawaited(controller.toggleSpeakerMute()),
+                        ),
+                        const SizedBox(width: 6),
+                        _GlassCircleButton(
+                          asset: session.localMuted
+                              ? FallaAssets.bottomTalkClose
+                              : FallaAssets.bottomTalkOpen,
+                          fallbackIcon: session.localMuted
+                              ? Icons.mic_off_rounded
+                              : Icons.mic_rounded,
                           onTap: () =>
                               unawaited(controller.toggleLocalMute()),
                         ),

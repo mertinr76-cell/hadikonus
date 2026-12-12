@@ -25,11 +25,13 @@ class VoiceSession {
   bool _joined = false;
   bool _broadcasting = false;
   bool _localMuted = false;
+  bool _speakerMuted = false;
   final WebMicLevelMonitor _webMic = WebMicLevelMonitor();
 
   bool get isJoined => _joined;
   bool get isBroadcasting => _broadcasting;
   bool get isLocalMuted => _localMuted;
+  bool get isSpeakerMuted => _speakerMuted;
   bool get isSupported => !kIsWeb && config.isConfigured;
 
   Future<void> join({
@@ -173,6 +175,19 @@ class VoiceSession {
     await engine.muteLocalAudioStream(muted);
   }
 
+  /// Hoparlör / uzak ses — kendini değil, duyduklarını kapatır.
+  Future<void> setSpeakerMuted(bool muted) async {
+    _speakerMuted = muted;
+    if (kIsWeb) {
+      return;
+    }
+    final engine = _engine;
+    if (engine == null) {
+      return;
+    }
+    await engine.muteAllRemoteAudioStreams(muted);
+  }
+
   /// Web: yalnızca gerçek mik seviyesi eşiği geçince dalga.
   Future<void> _syncWebMicMonitor() async {
     await _webMic.stop();
@@ -204,6 +219,7 @@ class VoiceSession {
     _joined = false;
     _broadcasting = false;
     _localMuted = false;
+    _speakerMuted = false;
     _channelId = null;
     onSpeakingChanged?.call(const {});
     if (engine == null) {

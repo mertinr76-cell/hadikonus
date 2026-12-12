@@ -28,6 +28,7 @@ class RoomSessionState {
     this.voiceJoined = false,
     this.voiceBroadcasting = false,
     this.localMuted = false,
+    this.speakerMuted = false,
     this.speakingByUserId = const {},
     this.pk,
   });
@@ -43,6 +44,7 @@ class RoomSessionState {
   final bool voiceJoined;
   final bool voiceBroadcasting;
   final bool localMuted;
+  final bool speakerMuted;
 
   /// userId → ses seviyesi (0–255). Konuşma halkası için.
   final Map<String, int> speakingByUserId;
@@ -74,6 +76,7 @@ class RoomSessionState {
     bool? voiceJoined,
     bool? voiceBroadcasting,
     bool? localMuted,
+    bool? speakerMuted,
     Map<String, int>? speakingByUserId,
     PkMatch? pk,
     bool clearPk = false,
@@ -90,6 +93,7 @@ class RoomSessionState {
       voiceJoined: voiceJoined ?? this.voiceJoined,
       voiceBroadcasting: voiceBroadcasting ?? this.voiceBroadcasting,
       localMuted: localMuted ?? this.localMuted,
+      speakerMuted: speakerMuted ?? this.speakerMuted,
       speakingByUserId: speakingByUserId ?? this.speakingByUserId,
       pk: clearPk ? null : (pk ?? this.pk),
     );
@@ -187,6 +191,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         voiceJoined: _voice!.isJoined,
         voiceBroadcasting: _voice!.isBroadcasting,
         localMuted: _voice!.isLocalMuted,
+        speakerMuted: _voice!.isSpeakerMuted,
       );
     } on Object catch (error) {
       state = state.copyWith(
@@ -267,6 +272,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         voiceJoined: _voice?.isJoined ?? false,
         voiceBroadcasting: _voice?.isBroadcasting ?? false,
         localMuted: _voice?.isLocalMuted ?? false,
+        speakerMuted: _voice?.isSpeakerMuted ?? false,
         pk: pk,
         clearPk: pk == null,
       );
@@ -463,6 +469,12 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     final next = !(_voice?.isLocalMuted ?? false);
     await _voice?.setLocalMuted(next);
     state = state.copyWith(localMuted: next);
+  }
+
+  Future<void> toggleSpeakerMute() async {
+    final next = !(_voice?.isSpeakerMuted ?? state.speakerMuted);
+    await _voice?.setSpeakerMuted(next);
+    state = state.copyWith(speakerMuted: next);
   }
 
   void _onSpeakingVolumes(Map<int, int> volumes) {
