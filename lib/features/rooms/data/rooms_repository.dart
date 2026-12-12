@@ -272,7 +272,8 @@ class RoomsRepository {
     final rows = await _client
         .from('room_messages')
         .select(
-          'id, room_id, sender_id, kind, body, bubble_id, created_at, profiles(display_name, active_bubble_id)',
+          'id, room_id, sender_id, kind, body, bubble_id, created_at, '
+          'profiles(display_name, avatar_url, active_bubble_id, wealth_xp, charm_xp, activity_xp)',
         )
         .eq('room_id', roomId)
         .order('created_at', ascending: false)

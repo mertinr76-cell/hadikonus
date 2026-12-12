@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 class VoiceRoom {
   const VoiceRoom({
     required this.id,
@@ -176,7 +178,11 @@ class RoomChatMessage {
     required this.createdAt,
     this.senderId,
     this.senderName,
+    this.senderAvatarUrl,
     this.bubbleId,
+    this.wealthLevel = 1,
+    this.charmLevel = 1,
+    this.activityLevel = 1,
   });
 
   final String id;
@@ -186,7 +192,11 @@ class RoomChatMessage {
   final String body;
   final DateTime createdAt;
   final String? senderName;
+  final String? senderAvatarUrl;
   final String? bubbleId;
+  final int wealthLevel;
+  final int charmLevel;
+  final int activityLevel;
 
   bool get isGift => kind == 'gift';
   bool get isSystem => kind == 'system';
@@ -195,11 +205,14 @@ class RoomChatMessage {
   factory RoomChatMessage.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'];
     Map<String, dynamic>? profileMap;
-    if (profile is Map<String, dynamic>) {
-      profileMap = profile;
+    if (profile is Map) {
+      profileMap = Map<String, dynamic>.from(profile);
     }
     final bubbleId = (json['bubble_id'] as String?) ??
         profileMap?['active_bubble_id'] as String?;
+    final wealthXp = (profileMap?['wealth_xp'] as num?)?.toInt() ?? 0;
+    final charmXp = (profileMap?['charm_xp'] as num?)?.toInt() ?? 0;
+    final activityXp = (profileMap?['activity_xp'] as num?)?.toInt() ?? 0;
     return RoomChatMessage(
       id: json['id'] as String,
       roomId: json['room_id'] as String,
@@ -210,9 +223,28 @@ class RoomChatMessage {
           DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
       senderName: profileMap?['display_name'] as String?,
+      senderAvatarUrl: profileMap?['avatar_url'] as String?,
       bubbleId: bubbleId,
+      wealthLevel: badgeLevelFromXp(wealthXp),
+      charmLevel: badgeLevelFromXp(charmXp),
+      activityLevel: badgeLevelFromXp(activityXp),
     );
   }
+}
+
+/// Sunucu `badge_level_from_xp` ile aynı: 1 + floor(sqrt(xp/100)), tavan 250.
+int badgeLevelFromXp(int xp) {
+  if (xp <= 0) {
+    return 1;
+  }
+  final level = 1 + math.sqrt(xp / 100.0).floor();
+  if (level < 1) {
+    return 1;
+  }
+  if (level > 250) {
+    return 250;
+  }
+  return level;
 }
 
 class GiftCatalogItem {

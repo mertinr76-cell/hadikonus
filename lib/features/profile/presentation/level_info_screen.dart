@@ -85,9 +85,10 @@ class LevelInfoScreen extends ConsumerWidget {
             subtitle: 'Mor-pembe elmas rozeti',
             body:
                 'Başkalarına gönderdiğin hediyelerin altın tutarı birikir. '
-                'Ne kadar çok hediye gönderirsen zenginlik seviyesi o kadar yükselir. '
-                'Kaybedilen oyun altını buraya yazılmaz; yalnızca hediye gönderimi sayılır.',
-            tip: 'XP ≈ gönderilen hediye altını toplamı',
+                'Ne kadar çok hediye gönderirsen zenginlik seviyesi o kadar yükselir '
+                '(en fazla 250). Kaybedilen oyun altını buraya yazılmaz; yalnızca '
+                'hediye gönderimi sayılır.',
+            tip: 'XP ≈ gönderilen hediye altını · tavan 250',
             colors: const [Color(0xFF5C1A9E), Color(0xFFE91E63)],
           ),
           _InfoCard(
@@ -98,8 +99,9 @@ class LevelInfoScreen extends ConsumerWidget {
             subtitle: 'Taçlı kalp rozeti',
             body:
                 'Sana gelen hediyelerin altın değeri birikir. Odada popüler olup '
-                'hediye aldıkça cazibe seviyesi artar. Kendi kendine hediye sayılmaz.',
-            tip: 'XP ≈ alınan hediye altını toplamı',
+                'hediye aldıkça cazibe seviyesi artar (en fazla 250). '
+                'Kendi kendine hediye sayılmaz.',
+            tip: 'XP ≈ alınan hediye altını · tavan 250',
             colors: const [Color(0xFF4A148C), Color(0xFF7B1FA2)],
           ),
           _InfoCard(
@@ -109,10 +111,10 @@ class LevelInfoScreen extends ConsumerWidget {
             title: '⭐ Aktiflik',
             subtitle: 'Yıldız rozeti',
             body:
-                'Odada yazışma, hediyeleşme ve etkileşimle yükselir. '
+                'Odada yazışma, hediyeleşme ve etkileşimle yükselir (en fazla 250). '
                 'Uygulamada ne kadar aktif olursan yıldız seviyesi o kadar büyür. '
                 'LV (hesap seviyesi) daha yavaş artan ayrı bir rozettir.',
-            tip: 'XP ≈ oda mesajı + hediye etkileşimi',
+            tip: 'XP ≈ oda mesajı + hediye · tavan 250',
             colors: const [Color(0xFFFF4081), Color(0xFFFFAB40)],
           ),
           const SizedBox(height: 8),

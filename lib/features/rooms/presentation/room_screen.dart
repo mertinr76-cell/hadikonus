@@ -12,6 +12,7 @@ import 'package:hadikonus/features/games/presentation/room_casino_panel.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/profile/presentation/widgets/level_pills.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
@@ -1827,6 +1828,39 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                       _roomChatLine(
                                         message: message,
                                         systemLabel: l10n.systemLabel,
+                                        onOpenProfile: message.senderId == null
+                                            ? null
+                                            : () => unawaited(
+                                                  showRoomMemberCardSheet(
+                                                    context: context,
+                                                    ref: ref,
+                                                    userId: message.senderId!,
+                                                    fallbackName:
+                                                        message.senderName,
+                                                    fallbackAvatar: message
+                                                        .senderAvatarUrl,
+                                                    onGift: () => unawaited(
+                                                      _showGiftSheet(),
+                                                    ),
+                                                    onFollowRoom: () =>
+                                                        unawaited(
+                                                      ref
+                                                          .read(
+                                                            roomHistoryStoreProvider,
+                                                          )
+                                                          .toggleFollow(
+                                                            widget.roomId,
+                                                          ),
+                                                    ),
+                                                    onMention: () =>
+                                                        _mentionMember(
+                                                      userId:
+                                                          message.senderId!,
+                                                      displayName:
+                                                          message.senderName,
+                                                    ),
+                                                  ),
+                                                ),
                                       ),
                               ],
                             ),
@@ -2104,6 +2138,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 Widget _roomChatLine({
   required RoomChatMessage message,
   required String systemLabel,
+  VoidCallback? onOpenProfile,
 }) {
   final welcomeSuffix = ' odaya hoş geldiniz';
   if (message.isSystem && message.body.endsWith(welcomeSuffix)) {
@@ -2145,22 +2180,61 @@ Widget _roomChatLine({
   }
 
   final name = message.senderName ?? systemLabel;
+  final avatar = message.senderAvatarUrl;
   return _ChatBubble(
     fancyKey: message.bubbleId,
-    child: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$name · ',
-            style: TextStyle(
-              color: message.isGift ? AppColors.nightGold : AppColors.nightTeal,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: onOpenProfile,
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: const Color(0xFF5C6BC0),
+                backgroundImage:
+                    avatar != null && avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                child: avatar == null || avatar.isEmpty
+                    ? Text(
+                        name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: message.isGift
+                        ? AppColors.nightGold
+                        : AppColors.nightTeal,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              LevelPillsRow(
+                wealthLevel: message.wealthLevel,
+                charmLevel: message.charmLevel,
+                activityLevel: message.activityLevel,
+                compact: true,
+              ),
+            ],
           ),
-          ..._mentionSpans(message.body),
-        ],
-      ),
+        ),
+        const SizedBox(height: 4),
+        Text.rich(TextSpan(children: _mentionSpans(message.body))),
+      ],
     ),
   );
 }
