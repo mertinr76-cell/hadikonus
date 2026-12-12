@@ -223,43 +223,55 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () =>
-                                        Navigator.pop(ctx, false),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(
-                                        color: Colors.white38,
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: Colors.white
+                                            .withValues(alpha: 0.14),
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          side: const BorderSide(
+                                            color: Colors.white38,
+                                          ),
+                                        ),
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Vazgeç',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
+                                      child: const Text(
+                                        'Vazgeç',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: FilledButton(
-                                    onPressed: () =>
-                                        Navigator.pop(ctx, true),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor:
-                                          const Color(0xFFFF2D55),
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, true),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFFFF2D55),
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
                                       ),
-                                    ),
-                                    child: const Text(
-                                      'Sil',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                      child: const Text(
+                                        'Sil',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15,
+                                        ),
                                       ),
                                     ),
                                   ),
