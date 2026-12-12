@@ -285,10 +285,12 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     if (user == null || body.trim().isEmpty) {
       return;
     }
+    final profile = await ref.read(myProfileProvider.future);
     await _repo?.sendTextMessage(
       roomId: roomId,
       senderId: user.id,
       body: body,
+      bubbleId: profile?.activeBubbleId,
     );
     await refresh(quiet: true);
   }

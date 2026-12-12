@@ -68,11 +68,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final my = await repo.fetchMyActiveRoom(user.id);
       List<VoiceRoom> list;
       if (_section == 1) {
-        // Popüler: aktif odalar (üye sayısı yerine yeni/aktif sırası)
+        // Popüler: aktif odalar (başlık/kapak dolu olanlar öne)
         list = await repo.listActiveRooms();
+        int score(VoiceRoom r) =>
+            (r.coverUrl != null && r.coverUrl!.isNotEmpty ? 2 : 0) +
+            (r.announcement.isNotEmpty ? 1 : 0) +
+            (r.title.trim().length > 4 ? 1 : 0);
+        list = [...list]..sort((a, b) => score(b).compareTo(score(a)));
       } else if (_section == 2) {
         // Yeni: en yeni oluşturulanlar
         list = await repo.listActiveRooms();
+        list = [...list]..sort((a, b) {
+            final aAt = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bAt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return bAt.compareTo(aAt);
+          });
       } else {
         switch (_tab) {
           case 1:
@@ -315,11 +325,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Text(
-                    _tab == 2
-                        ? 'Henüz takip ettiğin oda yok. Odadayken takip ekleyebilirsin.'
-                        : _tab == 1
-                            ? 'Katıldığın oda geçmişi boş.'
-                            : 'Son girilen oda yok. Bir odaya girince burada görünür.',
+                    _section == 1
+                        ? 'Popüler oda henüz yok.'
+                        : _section == 2
+                            ? 'Yeni oda henüz yok.'
+                            : _tab == 2
+                                ? 'Henüz takip ettiğin oda yok. Odadayken takip ekleyebilirsin.'
+                                : _tab == 1
+                                    ? 'Katıldığın oda geçmişi boş.'
+                                    : 'Son girilen oda yok. Bir odaya girince burada görünür.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.black54),
                   ),

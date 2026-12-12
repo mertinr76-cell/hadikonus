@@ -64,6 +64,8 @@ class MicSeat {
     this.userId,
     this.displayName,
     this.avatarUrl,
+    this.activeFrameId,
+    this.luckyId,
   });
 
   final String roomId;
@@ -73,8 +75,11 @@ class MicSeat {
   final bool isMuted;
   final String? displayName;
   final String? avatarUrl;
+  final String? activeFrameId;
+  final String? luckyId;
 
   bool get isEmpty => userId == null;
+  bool get hasFrame => activeFrameId != null && activeFrameId!.isNotEmpty;
 
   factory MicSeat.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'];
@@ -90,6 +95,8 @@ class MicSeat {
       isMuted: json['is_muted'] as bool? ?? false,
       displayName: profileMap?['display_name'] as String?,
       avatarUrl: profileMap?['avatar_url'] as String?,
+      activeFrameId: profileMap?['active_frame_id'] as String?,
+      luckyId: profileMap?['lucky_id'] as String?,
     );
   }
 }
@@ -140,6 +147,7 @@ class RoomChatMessage {
     required this.createdAt,
     this.senderId,
     this.senderName,
+    this.bubbleId,
   });
 
   final String id;
@@ -149,9 +157,11 @@ class RoomChatMessage {
   final String body;
   final DateTime createdAt;
   final String? senderName;
+  final String? bubbleId;
 
   bool get isGift => kind == 'gift';
   bool get isSystem => kind == 'system';
+  bool get hasFancyBubble => bubbleId != null && bubbleId!.isNotEmpty;
 
   factory RoomChatMessage.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'];
@@ -159,6 +169,8 @@ class RoomChatMessage {
     if (profile is Map<String, dynamic>) {
       profileMap = profile;
     }
+    final bubbleId = (json['bubble_id'] as String?) ??
+        profileMap?['active_bubble_id'] as String?;
     return RoomChatMessage(
       id: json['id'] as String,
       roomId: json['room_id'] as String,
@@ -169,6 +181,7 @@ class RoomChatMessage {
           DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
       senderName: profileMap?['display_name'] as String?,
+      bubbleId: bubbleId,
     );
   }
 }

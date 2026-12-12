@@ -147,11 +147,28 @@ class SeatTile extends StatelessWidget {
     if (seat.isLocked) {
       avatar = Icon(Icons.lock, color: Colors.white.withValues(alpha: 0.92), size: 22);
     } else if (filled) {
-      avatar = Icon(
-        Icons.person,
-        color: seat.isMuted ? Colors.white54 : Colors.white,
-        size: isThrone ? 28 : 24,
-      );
+      final url = seat.avatarUrl;
+      if (url != null && url.isNotEmpty) {
+        avatar = ClipOval(
+          child: Image.network(
+            url,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Icon(
+              Icons.person,
+              color: seat.isMuted ? Colors.white54 : Colors.white,
+              size: isThrone ? 28 : 24,
+            ),
+          ),
+        );
+      } else {
+        avatar = Icon(
+          Icons.person,
+          color: seat.isMuted ? Colors.white54 : Colors.white,
+          size: isThrone ? 28 : 24,
+        );
+      }
     } else if (isThrone) {
       avatar = ThroneSeatArt(size: size - 10);
     } else {
@@ -162,6 +179,16 @@ class SeatTile extends StatelessWidget {
       );
     }
 
+    final frameColors = seat.hasFrame
+        ? _frameColorsFor(seat.activeFrameId!)
+        : null;
+    final ringColor = frameColors?.first ??
+        (isMine
+            ? AppColors.gold.withValues(alpha: 0.85)
+            : isThrone
+                ? const Color(0xFFFFC107).withValues(alpha: 0.7)
+                : Colors.white.withValues(alpha: 0.22));
+
     return InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
@@ -169,22 +196,37 @@ class SeatTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: size,
-            height: size,
+            width: size + (frameColors != null ? 6 : 0),
+            height: size + (frameColors != null ? 6 : 0),
+            padding: frameColors != null ? const EdgeInsets.all(3) : EdgeInsets.zero,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: isThrone ? 0.16 : 0.14),
-              border: Border.all(
-                color: isMine
-                    ? AppColors.gold.withValues(alpha: 0.85)
-                    : isThrone
-                        ? const Color(0xFFFFC107).withValues(alpha: 0.7)
-                        : Colors.white.withValues(alpha: 0.22),
-                width: isMine || isThrone ? 1.6 : 1,
-              ),
+              gradient: frameColors == null
+                  ? null
+                  : LinearGradient(colors: frameColors),
+              boxShadow: frameColors == null
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: frameColors.last.withValues(alpha: 0.55),
+                        blurRadius: 10,
+                      ),
+                    ],
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Center(child: avatar),
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: isThrone ? 0.16 : 0.14),
+                border: Border.all(
+                  color: ringColor,
+                  width: isMine || isThrone || frameColors != null ? 1.8 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Center(child: avatar),
+            ),
           ),
           const SizedBox(height: 3),
           Text(
@@ -205,5 +247,16 @@ class SeatTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static List<Color> _frameColorsFor(String id) {
+    final hash = id.codeUnits.fold<int>(0, (a, b) => a + b);
+    const palettes = [
+      [Color(0xFFFFD54F), Color(0xFFFF6F00)],
+      [Color(0xFF00E5FF), Color(0xFFD500F9)],
+      [Color(0xFFFF4081), Color(0xFFFFD740)],
+      [Color(0xFF69F0AE), Color(0xFF00B0FF)],
+    ];
+    return palettes[hash % palettes.length];
   }
 }

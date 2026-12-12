@@ -1573,6 +1573,7 @@ Widget _roomChatLine({
 
   final name = message.senderName ?? systemLabel;
   return _ChatBubble(
+    fancyKey: message.bubbleId,
     child: Text.rich(
       TextSpan(
         children: [
@@ -1595,24 +1596,58 @@ Widget _roomChatLine({
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.child});
+  const _ChatBubble({required this.child, this.fancyKey});
 
   final Widget child;
+  final String? fancyKey;
 
   @override
   Widget build(BuildContext context) {
+    final fancy = fancyKey != null && fancyKey!.isNotEmpty;
+    final colors = fancy ? _bubbleColorsFor(fancyKey!) : null;
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.32),
-          borderRadius: BorderRadius.circular(10),
+          color: colors == null ? Colors.black.withValues(alpha: 0.32) : null,
+          gradient: colors == null
+              ? null
+              : LinearGradient(
+                  colors: [
+                    colors.first.withValues(alpha: 0.55),
+                    colors.last.withValues(alpha: 0.35),
+                  ],
+                ),
+          borderRadius: BorderRadius.circular(12),
+          border: colors == null
+              ? null
+              : Border.all(color: colors.first.withValues(alpha: 0.7)),
+          boxShadow: colors == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: colors.last.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                  ),
+                ],
         ),
         child: child,
       ),
     );
+  }
+
+  static List<Color> _bubbleColorsFor(String id) {
+    final hash = id.codeUnits.fold<int>(0, (a, b) => a + b);
+    const palettes = [
+      [Color(0xFFFFD54F), Color(0xFFFF8F00)],
+      [Color(0xFFFF4081), Color(0xFFF50057)],
+      [Color(0xFF00E5FF), Color(0xFF2979FF)],
+      [Color(0xFFE040FB), Color(0xFF7C4DFF)],
+      [Color(0xFF69F0AE), Color(0xFF00BFA5)],
+    ];
+    return palettes[hash % palettes.length];
   }
 }
 

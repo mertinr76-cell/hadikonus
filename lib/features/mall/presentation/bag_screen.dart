@@ -85,9 +85,10 @@ class BagScreen extends ConsumerWidget {
     };
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F5F8),
+      backgroundColor: const Color(0xFFF7F0F4),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFF2A1030),
+        foregroundColor: Colors.white,
         title: const Text(
           'Çanta',
           style: TextStyle(fontWeight: FontWeight.w900),
@@ -134,47 +135,70 @@ class BagScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        leading: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.coral.withValues(alpha: 0.85),
-                                const Color(0xFFFFD54F),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: LinearGradient(
+                                colors: [
+                                  AppColors.coral.withValues(alpha: 0.85),
+                                  const Color(0xFFFFD54F),
+                                ],
+                              ),
+                            ),
+                            child: Icon(_iconFor(p.kind), color: Colors.white),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.nameTr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  _kindLabel(p.kind),
+                                  style: const TextStyle(
+                                    color: Colors.black54,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                          child: Icon(_iconFor(p.kind), color: Colors.white),
-                        ),
-                        title: Text(
-                          p.nameTr,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        subtitle: Text(_kindLabel(p.kind)),
-                        trailing: canEquip
-                            ? FilledButton(
-                                onPressed: equipped
-                                    ? null
-                                    : () => unawaited(_equip(context, ref, p)),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.coral,
-                                ),
-                                child: Text(equipped ? 'Kuşanlı' : 'Kuşan'),
-                              )
-                            : const Text(
-                                'Sahip',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.black45,
+                          const SizedBox(width: 8),
+                          if (canEquip)
+                            FilledButton(
+                              onPressed: equipped
+                                  ? null
+                                  : () => unawaited(_equip(context, ref, p)),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.coral,
+                                minimumSize: const Size(88, 36),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
                                 ),
                               ),
+                              child: Text(equipped ? 'Kuşanlı' : 'Kuşan'),
+                            )
+                          else
+                            const Text(
+                              'Sahip',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black45,
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   },

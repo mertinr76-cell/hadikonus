@@ -170,7 +170,7 @@ class RoomsRepository {
     final rows = await _client
         .from('mic_seats')
         .select(
-          'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url)',
+          'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url, active_frame_id, lucky_id)',
         )
         .eq('room_id', roomId)
         .order('seat_index', ascending: true);
@@ -195,7 +195,7 @@ class RoomsRepository {
     final rows = await _client
         .from('room_messages')
         .select(
-          'id, room_id, sender_id, kind, body, created_at, profiles(display_name)',
+          'id, room_id, sender_id, kind, body, bubble_id, created_at, profiles(display_name, active_bubble_id)',
         )
         .eq('room_id', roomId)
         .order('created_at', ascending: false)
@@ -207,12 +207,14 @@ class RoomsRepository {
     required String roomId,
     required String senderId,
     required String body,
+    String? bubbleId,
   }) {
     return _client.from('room_messages').insert({
       'room_id': roomId,
       'sender_id': senderId,
       'kind': 'text',
       'body': body.trim(),
+      if (bubbleId != null && bubbleId.isNotEmpty) 'bubble_id': bubbleId,
     });
   }
 

@@ -95,9 +95,9 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1008181A),
+      backgroundColor: const Color(0xFF12081A),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF12081A),
         foregroundColor: Colors.white,
         title: Text(
           l10n.specialIdTitle,
@@ -138,6 +138,7 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                 UserIdBadges(
                   publicId: profile.value?.publicId ?? 0,
                   luckyId: profile.value?.luckyId,
+                  onDark: true,
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -181,53 +182,54 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFD54F), Color(0xFFFF6F00)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFFFFD54F).withValues(alpha: 0.45),
-                          blurRadius: 10,
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      product.luckyId ?? 'ID',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          product.nameTr,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                  Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFD54F), Color(0xFFFF6F00)],
                           ),
                         ),
-                        Text(
-                          '${product.coinPrice} ${l10n.coinsLabel}',
-                          style: const TextStyle(color: Colors.white70),
+                        child: Text(
+                          product.luckyId ?? 'ID',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            color: Colors.black,
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              product.nameTr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              '${product.coinPrice} ${l10n.coinsLabel}',
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 10),
                   FilledButton(
                     onPressed: (_busy || owned)
                         ? null
@@ -235,6 +237,7 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFFFD54F),
                       foregroundColor: Colors.black,
+                      minimumSize: const Size.fromHeight(40),
                     ),
                     child: Text(owned ? l10n.ownedLabel : l10n.buyAction),
                   ),

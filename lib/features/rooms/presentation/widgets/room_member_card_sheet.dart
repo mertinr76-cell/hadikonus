@@ -194,6 +194,7 @@ class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
                       UserIdBadges(
                         publicId: _profile?.publicId ?? 0,
                         luckyId: _profile?.luckyId,
+                        onDark: true,
                       ),
                       const SizedBox(height: 8),
                       Wrap(
