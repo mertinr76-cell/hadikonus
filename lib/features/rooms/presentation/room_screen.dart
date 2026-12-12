@@ -568,7 +568,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ),
                     ),
                     subtitle: const Text(
-                      '5 / 10 / 15 / 20 mik + taht',
+                      'Kral / VIP / özel + klasik mik',
                       style: TextStyle(color: Colors.white54),
                     ),
                     onTap: () async {
@@ -732,19 +732,37 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       context: context,
       current: room.micLayout,
       throneUnlocked: room.throneUnlocked,
+      vipUnlocked: room.vipUnlocked,
+      specialUnlocked: room.specialUnlocked,
       coinBalance: wallet?.coins ?? 0,
     );
     if (picked == null || !mounted || picked == room.micLayout) {
       return;
     }
-    if (picked == 'throne' && !room.throneUnlocked) {
+    final unlock = switch (picked) {
+      'throne' when !room.throneUnlocked => (
+          title: 'Kral koltuk',
+          body: '2 kral koltuk + 10 mik. İlk açılış 7000 jeton.',
+          price: 7000,
+        ),
+      'vip' when !room.vipUnlocked => (
+          title: 'VIP mik',
+          body: '2 VIP + 6 mik. İlk açılış 3000 jeton.',
+          price: 3000,
+        ),
+      'special' when !room.specialUnlocked => (
+          title: 'Özel mik',
+          body: 'Efektli 10 mik. İlk açılış 2000 jeton.',
+          price: 2000,
+        ),
+      _ => null,
+    };
+    if (unlock != null) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Tahtlı mik düzeni'),
-          content: const Text(
-            'Üste 2 taht + alta 10 mik. İlk açılış 7000 jeton. Onaylıyor musun?',
-          ),
+          title: Text(unlock.title),
+          content: Text('${unlock.body} Onaylıyor musun?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -752,7 +770,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('7000 öde'),
+              child: Text('${unlock.price} öde'),
             ),
           ],
         ),
@@ -1084,7 +1102,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 ListTile(
                   leading: const Icon(Icons.grid_view_rounded),
                   title: const Text('Oda türü'),
-                  subtitle: const Text('5 / 10 / 15 / 20 mik + taht'),
+                  subtitle: const Text('Kral / VIP / özel + klasik mik'),
                   onTap: () async {
                     Navigator.pop(context);
                     await _showMicLayoutSheet();

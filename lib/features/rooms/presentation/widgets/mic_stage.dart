@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/speaking_voice_ring.dart';
+
+enum SeatKind { normal, throne, vip, special }
 
 /// Falla SS ölçeği: sabit daire boyutu + eşit aralık (Expanded ile şişirme yok).
 class MicStage extends StatelessWidget {
@@ -27,6 +30,7 @@ class MicStage extends StatelessWidget {
   /// 10’lu mod referans çapı (SS).
   static const double refSeat = 54;
   static const double refThrone = 66;
+  static const double refVip = 62;
   static const double refGapY = 14;
 
   MicSeat? _at(int index) {
@@ -38,7 +42,11 @@ class MicStage extends StatelessWidget {
     return null;
   }
 
-  Widget _tile(int index, {required double size, required bool throne}) {
+  Widget _tile(
+    int index, {
+    required double size,
+    required SeatKind kind,
+  }) {
     final seat = _at(index);
     if (seat == null) {
       return SizedBox(width: size + 22, height: size + 28);
@@ -49,7 +57,7 @@ class MicStage extends StatelessWidget {
     return SeatTile(
       seat: seat,
       isMine: seat.userId == myUserId,
-      isThrone: throne,
+      kind: kind,
       canModerate: canModerate,
       size: size,
       speakingVolume: vol,
@@ -60,13 +68,12 @@ class MicStage extends StatelessWidget {
   Widget _row(
     List<int> indices, {
     required double size,
-    required bool throne,
+    required SeatKind kind,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        for (final i in indices)
-          _tile(i, size: size, throne: throne),
+        for (final i in indices) _tile(i, size: size, kind: kind),
       ],
     );
   }
@@ -77,7 +84,7 @@ class MicStage extends StatelessWidget {
       case 'five':
         return Padding(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
-          child: _row([0, 1, 2, 3, 4], size: refSeat, throne: false),
+          child: _row([0, 1, 2, 3, 4], size: refSeat, kind: SeatKind.normal),
         );
       case 'fifteen':
         const size = 46.0;
@@ -85,11 +92,11 @@ class MicStage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
           child: Column(
             children: [
-              _row([0, 1, 2, 3, 4], size: size, throne: false),
+              _row([0, 1, 2, 3, 4], size: size, kind: SeatKind.normal),
               const SizedBox(height: 12),
-              _row([5, 6, 7, 8, 9], size: size, throne: false),
+              _row([5, 6, 7, 8, 9], size: size, kind: SeatKind.normal),
               const SizedBox(height: 12),
-              _row([10, 11, 12, 13, 14], size: size, throne: false),
+              _row([10, 11, 12, 13, 14], size: size, kind: SeatKind.normal),
             ],
           ),
         );
@@ -99,12 +106,16 @@ class MicStage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
           child: Column(
             children: [
-              _row([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], size: size, throne: false),
+              _row(
+                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                size: size,
+                kind: SeatKind.normal,
+              ),
               const SizedBox(height: 10),
               _row(
                 [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
                 size: size,
-                throne: false,
+                kind: SeatKind.normal,
               ),
             ],
           ),
@@ -117,15 +128,46 @@ class MicStage extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _tile(0, size: refThrone, throne: true),
+                  _tile(0, size: refThrone, kind: SeatKind.throne),
                   const SizedBox(width: 28),
-                  _tile(1, size: refThrone, throne: true),
+                  _tile(1, size: refThrone, kind: SeatKind.throne),
                 ],
               ),
               const SizedBox(height: refGapY),
-              _row([2, 3, 4, 5, 6], size: refSeat, throne: false),
+              _row([2, 3, 4, 5, 6], size: refSeat, kind: SeatKind.normal),
               const SizedBox(height: refGapY),
-              _row([7, 8, 9, 10, 11], size: refSeat, throne: false),
+              _row([7, 8, 9, 10, 11], size: refSeat, kind: SeatKind.normal),
+            ],
+          ),
+        );
+      case 'vip':
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _tile(0, size: refVip, kind: SeatKind.vip),
+                  const SizedBox(width: 28),
+                  _tile(1, size: refVip, kind: SeatKind.vip),
+                ],
+              ),
+              const SizedBox(height: refGapY),
+              _row([2, 3, 4], size: refSeat, kind: SeatKind.normal),
+              const SizedBox(height: refGapY),
+              _row([5, 6, 7], size: refSeat, kind: SeatKind.normal),
+            ],
+          ),
+        );
+      case 'special':
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+          child: Column(
+            children: [
+              _row([0, 1, 2, 3, 4], size: refSeat, kind: SeatKind.special),
+              const SizedBox(height: refGapY),
+              _row([5, 6, 7, 8, 9], size: refSeat, kind: SeatKind.special),
             ],
           ),
         );
@@ -135,9 +177,9 @@ class MicStage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
           child: Column(
             children: [
-              _row([0, 1, 2, 3, 4], size: refSeat, throne: false),
+              _row([0, 1, 2, 3, 4], size: refSeat, kind: SeatKind.normal),
               const SizedBox(height: refGapY),
-              _row([5, 6, 7, 8, 9], size: refSeat, throne: false),
+              _row([5, 6, 7, 8, 9], size: refSeat, kind: SeatKind.normal),
             ],
           ),
         );
@@ -150,7 +192,7 @@ class SeatTile extends StatelessWidget {
     super.key,
     required this.seat,
     required this.isMine,
-    required this.isThrone,
+    required this.kind,
     required this.canModerate,
     required this.size,
     required this.onTap,
@@ -159,7 +201,7 @@ class SeatTile extends StatelessWidget {
 
   final MicSeat seat;
   final bool isMine;
-  final bool isThrone;
+  final SeatKind kind;
   final bool canModerate;
   final double size;
   final VoidCallback onTap;
@@ -169,7 +211,6 @@ class SeatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
     final iconSize = (size * 0.38).clamp(14.0, 26.0);
-    // Sessizken dalga yok — yalnızca gerçek konuşma seviyesi.
     final speaking = filled && !seat.isMuted && speakingVolume >= 18;
     final intensity = (speakingVolume / 180).clamp(0.35, 1.0);
 
@@ -203,25 +244,42 @@ class SeatTile extends StatelessWidget {
           size: iconSize + 2,
         );
       }
-    } else if (isThrone) {
-      avatar = ThroneSeatArt(size: size - 12);
     } else {
-      avatar = Icon(
-        Icons.mic,
-        color: Colors.white.withValues(alpha: 0.95),
-        size: iconSize,
-      );
+      avatar = switch (kind) {
+        SeatKind.throne => ThroneSeatArt(size: size - 12),
+        SeatKind.vip => _VipEmptySeat(size: size, iconSize: iconSize),
+        SeatKind.special => _SpecialEmptySeat(
+            size: size,
+            seatIndex: seat.seatIndex,
+            iconSize: iconSize,
+          ),
+        SeatKind.normal => Icon(
+            Icons.mic,
+            color: Colors.white.withValues(alpha: 0.95),
+            size: iconSize,
+          ),
+      };
     }
 
-    final frameColors = seat.hasFrame ? _frameColorsFor(seat.activeFrameId!) : null;
+    final frameColors =
+        seat.hasFrame ? _frameColorsFor(seat.activeFrameId!) : null;
+    final kindRing = switch (kind) {
+      SeatKind.throne => const Color(0xFFFFC107).withValues(alpha: 0.85),
+      SeatKind.vip => const Color(0xFFE040FB).withValues(alpha: 0.85),
+      SeatKind.special => const Color(0xFF00E5FF).withValues(alpha: 0.8),
+      SeatKind.normal => Colors.white.withValues(alpha: 0.28),
+    };
     final ringColor = frameColors?.first ??
-        (isMine
-            ? AppColors.gold.withValues(alpha: 0.9)
-            : isThrone
-                ? const Color(0xFFFFC107).withValues(alpha: 0.75)
-                : Colors.white.withValues(alpha: 0.28));
+        (isMine ? AppColors.gold.withValues(alpha: 0.9) : kindRing);
 
     final emptyGlow = !filled && !seat.isLocked;
+    final glowColor = switch (kind) {
+      SeatKind.throne => const Color(0xFFFFD54F),
+      SeatKind.vip => const Color(0xFFE040FB),
+      SeatKind.special => const Color(0xFF00E5FF),
+      SeatKind.normal => const Color(0xFFFF6B9D),
+    };
+
     final avatarCore = Container(
       width: size + (frameColors != null ? 5 : 0),
       height: size + (frameColors != null ? 5 : 0),
@@ -239,8 +297,8 @@ class SeatTile extends StatelessWidget {
             ),
           if (emptyGlow)
             BoxShadow(
-              color: const Color(0xFFFF6B9D).withValues(alpha: 0.22),
-              blurRadius: 10,
+              color: glowColor.withValues(alpha: 0.28),
+              blurRadius: 12,
               spreadRadius: 0.5,
             ),
           if (isMine)
@@ -270,13 +328,26 @@ class SeatTile extends StatelessWidget {
           ),
           border: Border.all(
             color: ringColor,
-            width: isMine || isThrone || frameColors != null ? 1.6 : 1.15,
+            width: isMine ||
+                    kind != SeatKind.normal ||
+                    frameColors != null
+                ? 1.7
+                : 1.15,
           ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Center(child: avatar),
       ),
     );
+
+    final label = filled
+        ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
+        : switch (kind) {
+            SeatKind.throne => 'Kral ${seat.seatIndex + 1}',
+            SeatKind.vip => 'VIP ${seat.seatIndex + 1}',
+            SeatKind.special => 'Özel ${seat.seatIndex + 1}',
+            SeatKind.normal => 'NO.${seat.seatIndex + 1}',
+          };
 
     return InkWell(
       onTap: onTap,
@@ -300,13 +371,29 @@ class SeatTile extends StatelessWidget {
                     intensity: intensity,
                   ),
                   avatarCore,
+                  if (kind == SeatKind.throne && filled)
+                    Positioned(
+                      top: 0,
+                      child: Icon(
+                        Icons.workspace_premium,
+                        size: 16,
+                        color: const Color(0xFFFFD54F).withValues(alpha: 0.95),
+                      ),
+                    ),
+                  if (kind == SeatKind.vip && filled)
+                    Positioned(
+                      top: 0,
+                      child: Icon(
+                        Icons.diamond,
+                        size: 14,
+                        color: const Color(0xFFE040FB).withValues(alpha: 0.95),
+                      ),
+                    ),
                 ],
               ),
             ),
             Text(
-              filled
-                  ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
-                  : 'NO.${seat.seatIndex + 1}',
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -334,5 +421,59 @@ class SeatTile extends StatelessWidget {
       [Color(0xFF69F0AE), Color(0xFF00B0FF)],
     ];
     return palettes[hash % palettes.length];
+  }
+}
+
+class _VipEmptySeat extends StatelessWidget {
+  const _VipEmptySeat({required this.size, required this.iconSize});
+
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Image.asset(
+          FallaAssets.seatFxAt(1),
+          width: size * 0.72,
+          height: size * 0.72,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.workspace_premium,
+            color: const Color(0xFFE040FB).withValues(alpha: 0.95),
+            size: iconSize + 4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SpecialEmptySeat extends StatelessWidget {
+  const _SpecialEmptySeat({
+    required this.size,
+    required this.seatIndex,
+    required this.iconSize,
+  });
+
+  final double size;
+  final int seatIndex;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      FallaAssets.seatFxAt(seatIndex % 18),
+      width: size * 0.78,
+      height: size * 0.78,
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => Icon(
+        Icons.auto_awesome,
+        color: const Color(0xFF00E5FF).withValues(alpha: 0.95),
+        size: iconSize + 2,
+      ),
+    );
   }
 }

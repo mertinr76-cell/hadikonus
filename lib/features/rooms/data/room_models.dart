@@ -13,6 +13,8 @@ class VoiceRoom {
     this.displayId,
     this.micLayout = 'ten',
     this.throneUnlocked = false,
+    this.vipUnlocked = false,
+    this.specialUnlocked = false,
     this.createdAt,
   });
 
@@ -29,9 +31,13 @@ class VoiceRoom {
   final int? displayId;
   final String micLayout;
   final bool throneUnlocked;
+  final bool vipUnlocked;
+  final bool specialUnlocked;
   final DateTime? createdAt;
 
   bool get hasThrones => micLayout == 'throne';
+  bool get isVipLayout => micLayout == 'vip';
+  bool get isSpecialLayout => micLayout == 'special';
 
   factory VoiceRoom.fromJson(Map<String, dynamic> json) {
     return VoiceRoom(
@@ -48,6 +54,8 @@ class VoiceRoom {
       displayId: (json['display_id'] as num?)?.toInt(),
       micLayout: (json['mic_layout'] as String?) ?? 'ten',
       throneUnlocked: json['throne_unlocked'] as bool? ?? false,
+      vipUnlocked: json['vip_unlocked'] as bool? ?? false,
+      specialUnlocked: json['special_unlocked'] as bool? ?? false,
       createdAt: json['created_at'] == null
           ? null
           : DateTime.tryParse(json['created_at'] as String),
