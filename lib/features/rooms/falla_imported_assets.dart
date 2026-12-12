@@ -36,6 +36,8 @@ abstract final class FallaAssets {
   static const gameUno = '$games/game29_logo.png';
   static const gameDomino = '$games/game28_bg.png';
   static const gameOkey = '$games/game28_rank.png';
+  static const gameBtn = '$games/game28_btn.png';
+  static const gameWin = '$games/game28_win.png';
 
   static String frameAt(int i) =>
       '$frames/frame_${i.toString().padLeft(2, '0')}.png';
