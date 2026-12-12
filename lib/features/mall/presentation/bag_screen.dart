@@ -246,16 +246,30 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.hourglass_empty, size: 18, color: Colors.black45),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      'Süresiz',
-                      style: TextStyle(color: Colors.black54),
-                    ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.hourglass_empty,
+                        size: 18,
+                        color: Colors.black45,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          selected == null
+                              ? 'Eşya seç'
+                              : '${selected.nameTr} · süresiz',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.black54),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 8),
                   FilledButton(
                     onPressed: (!canEquip || equipped)
                         ? null
@@ -263,6 +277,7 @@ class _BagScreenState extends ConsumerState<BagScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF26A69A),
                       disabledBackgroundColor: const Color(0xFFB2DFDB),
+                      minimumSize: const Size.fromHeight(44),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(99),
                       ),

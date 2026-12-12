@@ -36,6 +36,39 @@ class _MallScreenState extends ConsumerState<MallScreen> {
     return all.where((p) => p.kind == kind).toList();
   }
 
+  /// Katalog inceyse görsel vitrin kartları (satın alınamaz, sadece düzen).
+  List<_VitrineTile> _vitrine(List<ShopProduct> real) {
+    final tiles = <_VitrineTile>[
+      for (final p in real) _VitrineTile.product(p),
+    ];
+    if (tiles.length >= 6) {
+      return tiles;
+    }
+    final kind = _tabs[_tab].$1;
+    const extras = <(String, String, int)>[
+      ('neon', 'Neon Aura', 1000),
+      ('ates', 'Ateş Halkası', 2000),
+      ('cicek', 'Çiçek Çelenk', 1500),
+      ('buz', 'Buz Kristal', 1200),
+      ('kalp', 'Kalp Kanat', 2888),
+      ('gok', 'Gökkuşağı', 1288),
+    ];
+    for (final e in extras) {
+      if (tiles.length >= 9) {
+        break;
+      }
+      tiles.add(
+        _VitrineTile.preview(
+          kind: kind,
+          code: 'preview_${kind}_${e.$1}',
+          name: e.$2,
+          price: e.$3,
+        ),
+      );
+    }
+    return tiles;
+  }
+
   Future<void> _buy(ShopProduct product) async {
     final repo = ref.read(mallRepositoryProvider);
     if (repo == null || _busy) {
@@ -83,6 +116,7 @@ class _MallScreenState extends ConsumerState<MallScreen> {
     };
     final all = products.value ?? const <ShopProduct>[];
     final list = _forTab(all);
+    final tiles = _vitrine(list);
     final selected = _selected != null && list.any((p) => p.id == _selected!.id)
         ? list.firstWhere((p) => p.id == _selected!.id)
         : (list.isEmpty ? null : list.first);
@@ -147,7 +181,7 @@ class _MallScreenState extends ConsumerState<MallScreen> {
           Expanded(
             child: products.isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : list.isEmpty
+                : tiles.isEmpty
                     ? const Center(
                         child: Text(
                           'Bu kategoride ürün yok',
@@ -163,13 +197,25 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                           crossAxisSpacing: 10,
                           childAspectRatio: 0.78,
                         ),
-                        itemCount: list.length,
+                        itemCount: tiles.length,
                         itemBuilder: (context, index) {
-                          final p = list[index];
-                          final isSel = selected?.id == p.id;
-                          final ownedItem = owned.contains(p.id) || p.isFree;
+                          final tile = tiles[index];
+                          final p = tile.product;
+                          final isSel = p != null && selected?.id == p.id;
+                          final ownedItem = p != null &&
+                              (owned.contains(p.id) || p.isFree);
                           return GestureDetector(
-                            onTap: () => setState(() => _selected = p),
+                            onTap: p == null
+                                ? () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Vitrin örneği — yakında satışta',
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : () => setState(() => _selected = p),
                             child: Container(
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF3F5F7),
@@ -186,15 +232,15 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                                 children: [
                                   Expanded(
                                     child: CosmeticArt(
-                                      kind: p.kind,
-                                      assetKey: p.assetKey ?? p.code,
-                                      label: p.nameTr,
+                                      kind: tile.kind,
+                                      assetKey: tile.assetKey,
+                                      label: tile.name,
                                       size: 78,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    p.nameTr,
+                                    tile.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -205,9 +251,11 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                                   Text(
                                     ownedItem
                                         ? 'Sende'
-                                        : p.isFree
-                                            ? 'Ücretsiz'
-                                            : '${p.coinPrice}',
+                                        : p == null
+                                            ? 'Yakında'
+                                            : p.isFree
+                                                ? 'Ücretsiz'
+                                                : '${p.coinPrice}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
@@ -237,67 +285,107 @@ class _MallScreenState extends ConsumerState<MallScreen> {
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      selected == null
-                          ? 'Ürün seç'
-                          : has
-                              ? 'Sende var'
-                              : '${selected.coinPrice} altın /7 gün',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black87,
-                      ),
+                  Text(
+                    selected == null
+                        ? 'Ürün seç'
+                        : has
+                            ? 'Sende var · ${wallet.value?.coins ?? 0} altın'
+                            : '${selected.coinPrice} altın /7 gün · bakiye ${wallet.value?.coins ?? 0}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: Colors.black87,
                     ),
                   ),
-                  OutlinedButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Hediye etme yakında'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Hediye etme yakında'),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF00897B),
+                            side: const BorderSide(color: Color(0xFF26A69A)),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                          ),
+                          child: const Text('Hediye et'),
                         ),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF00897B),
-                      side: const BorderSide(color: Color(0xFF26A69A)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(99),
                       ),
-                    ),
-                    child: const Text('Hediye et'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: (selected == null || has || _busy)
-                        ? null
-                        : () => unawaited(_buy(selected)),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF26A69A),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(99),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: (selected == null || has || _busy)
+                              ? null
+                              : () => unawaited(_buy(selected)),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF26A69A),
+                            minimumSize: const Size.fromHeight(42),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                          ),
+                          child: Text(_busy ? '…' : 'Satın al'),
+                        ),
                       ),
-                    ),
-                    child: Text(_busy ? '…' : 'Satın al'),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          if (wallet.value != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                'Bakiye: ${wallet.value!.coins} altın',
-                style: const TextStyle(fontSize: 11, color: Colors.black45),
-              ),
-            ),
         ],
       ),
     );
   }
+}
+
+class _VitrineTile {
+  const _VitrineTile._({
+    required this.kind,
+    required this.assetKey,
+    required this.name,
+    this.product,
+    this.previewPrice,
+  });
+
+  factory _VitrineTile.product(ShopProduct p) => _VitrineTile._(
+        kind: p.kind,
+        assetKey: p.assetKey ?? p.code,
+        name: p.nameTr,
+        product: p,
+      );
+
+  factory _VitrineTile.preview({
+    required String kind,
+    required String code,
+    required String name,
+    required int price,
+  }) =>
+      _VitrineTile._(
+        kind: kind,
+        assetKey: code,
+        name: name,
+        previewPrice: price,
+      );
+
+  final String kind;
+  final String assetKey;
+  final String name;
+  final ShopProduct? product;
+  final int? previewPrice;
 }
 
 class _ShopHeader extends StatelessWidget {
