@@ -79,15 +79,19 @@ class SettingsScreen extends ConsumerWidget {
       ThemeMode.system => l10n.themeSystem,
     };
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF0E1116) : Colors.white;
+    final fg = isDark ? Colors.white : Colors.black87;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: bg,
+        foregroundColor: fg,
         elevation: 0,
         title: Text(
           l10n.settingsTitle,
-          style: const TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w900, color: fg),
         ),
       ),
       body: ListView(
@@ -95,29 +99,34 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.person_outline,
             title: l10n.editProfile,
+            dark: isDark,
             onTap: () => context.push(AppRoutes.editProfile),
           ),
           _SettingsTile(
             icon: Icons.shield_outlined,
             title: 'Hesap',
             trailing: 'Güvenli',
-            trailingColor: Colors.black45,
+            trailingColor: isDark ? Colors.white54 : Colors.black45,
+            dark: isDark,
             onTap: () => context.push(AppRoutes.editProfile),
           ),
           _SettingsTile(
             icon: Icons.language,
             title: 'Dil',
             trailing: _languageLabel(locale),
+            dark: isDark,
             onTap: () => unawaited(_pickLanguage(context, ref)),
           ),
           _SettingsTile(
-            icon: Icons.brightness_6_outlined,
+            icon: Icons.dark_mode_outlined,
             title: l10n.themeTitle,
             trailing: themeLabel,
+            dark: isDark,
             onTap: () async {
               final next = await showModalBottomSheet<ThemeMode>(
                 context: context,
                 showDragHandle: true,
+                backgroundColor: isDark ? const Color(0xFF1A1F27) : null,
                 builder: (context) {
                   return SafeArea(
                     child: Column(
@@ -148,6 +157,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.lock_outline,
             title: 'Gizlilik',
+            dark: isDark,
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Gizlilik ayarları yakında')),
@@ -157,23 +167,26 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsTile(
             icon: Icons.person_off_outlined,
             title: 'Kara liste',
+            dark: isDark,
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Kara liste yakında')),
               );
             },
           ),
-          const Divider(height: 24),
-          const _SettingsTile(
+          Divider(height: 24, color: isDark ? Colors.white12 : null),
+          _SettingsTile(
             icon: Icons.layers_outlined,
             title: 'Sürüm',
             trailing: 'V1.0.0(1)',
             showChevron: false,
+            dark: isDark,
             onTap: _noop,
           ),
           _SettingsTile(
             icon: Icons.cleaning_services_outlined,
             title: 'Önbelleği temizle',
+            dark: isDark,
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Önbellek temizlendi')),
@@ -193,7 +206,7 @@ class SettingsScreen extends ConsumerWidget {
               child: Text(
                 'Çıkış',
                 style: TextStyle(
-                  color: AppColors.tealDeep,
+                  color: isDark ? const Color(0xFF80CBC4) : AppColors.tealDeep,
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                 ),
@@ -217,6 +230,7 @@ class _SettingsTile extends StatelessWidget {
     this.trailing,
     this.trailingColor,
     this.showChevron = true,
+    this.dark = false,
   });
 
   final IconData icon;
@@ -225,15 +239,19 @@ class _SettingsTile extends StatelessWidget {
   final String? trailing;
   final Color? trailingColor;
   final bool showChevron;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : Colors.black87;
+    final muted = dark ? Colors.white54 : Colors.black45;
+    final chevron = dark ? Colors.white38 : Colors.black38;
     return ListTile(
       onTap: onTap,
-      leading: Icon(icon, color: Colors.black87),
+      leading: Icon(icon, color: fg),
       title: Text(
         title,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: fg),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -242,13 +260,13 @@ class _SettingsTile extends StatelessWidget {
             Text(
               trailing!,
               style: TextStyle(
-                color: trailingColor ?? Colors.black45,
+                color: trailingColor ?? muted,
                 fontSize: 13,
               ),
             ),
           if (showChevron) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: Colors.black38),
+            Icon(Icons.chevron_right, color: chevron),
           ],
         ],
       ),

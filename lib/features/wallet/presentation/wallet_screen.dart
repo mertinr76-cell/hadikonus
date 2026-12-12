@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
+import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
@@ -51,6 +52,52 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
     _tabs.dispose();
     _amount.dispose();
     super.dispose();
+  }
+
+  Future<void> _buyGoldPack(int packCoins) async {
+    final repo = ref.read(mallRepositoryProvider);
+    final svipRepo = ref.read(svipRepositoryProvider);
+    try {
+      if (repo != null) {
+        try {
+          final result = await repo.simulateGoldRecharge(packCoins);
+          await svipRepo.syncLocal(result.svipPoints);
+          refreshEconomy(ref);
+          if (!mounted) {
+            return;
+          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '+$packCoins altın · SVIP puan ${result.svipPoints}'
+                '${result.svipLevel > 0 ? ' · SVIP${result.svipLevel}' : ''}',
+              ),
+            ),
+          );
+          return;
+        } on Object {
+          // RPC yoksa yalnızca yerel SVIP puanı.
+        }
+      }
+      final status = await svipRepo.recordRecharge(packCoins);
+      refreshSvip(ref);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Test çekim: +$packCoins SVIP puan · seviye ${status.level}',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRpcError(error))),
+        );
+      }
+    }
   }
 
   Future<void> _convert() async {
@@ -166,6 +213,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                           coins: coins,
                           packs: _goldPacks,
                           onRefresh: () => ref.invalidate(myWalletProvider),
+                          onBuyPack: (packCoins) => unawaited(
+                            _buyGoldPack(packCoins),
+                          ),
                         ),
                         _DiamondTab(
                           diamonds: diamonds,
@@ -186,11 +236,13 @@ class _GoldTab extends StatelessWidget {
     required this.coins,
     required this.packs,
     required this.onRefresh,
+    required this.onBuyPack,
   });
 
   final int coins;
   final List<(int, String)> packs;
   final VoidCallback onRefresh;
+  final void Function(int coins) onBuyPack;
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +358,7 @@ class _GoldTab extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.35,
+            childAspectRatio: 1.2,
           ),
           itemBuilder: (context, index) {
             final pack = packs[index];
@@ -314,15 +366,7 @@ class _GoldTab extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Ödeme yakında. Şimdilik test jetonu kullan.',
-                      ),
-                    ),
-                  );
-                },
+                onTap: () => onBuyPack(pack.$1),
                 borderRadius: BorderRadius.circular(16),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -347,6 +391,15 @@ class _GoldTab extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.black45,
                           fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'SVIP puanı',
+                        style: TextStyle(
+                          color: Color(0xFFE64A19),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],

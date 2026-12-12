@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const specialId = '/special-id';
   static const bag = '/bag';
   static const vip = '/vip';
+  static const svip = '/svip';
   static const room = '/room/:roomId';
   static const dm = '/dm/:userId';
   static const leaderboard = '/leaderboard';

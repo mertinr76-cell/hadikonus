@@ -207,10 +207,10 @@ class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
                               Color(0xFFFFD54F),
                             ],
                           ),
-                          if (_profile?.hasLuckyId == true)
-                            const _GlowChip(
-                              label: 'SVIP',
-                              colors: [
+                          if ((_profile?.svipLevel ?? 0) > 0)
+                            _GlowChip(
+                              label: _profile!.svipBadge,
+                              colors: const [
                                 Color(0xFFFF6E40),
                                 Color(0xFFFFAB40),
                               ],

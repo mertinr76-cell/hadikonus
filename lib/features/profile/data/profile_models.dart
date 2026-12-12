@@ -14,6 +14,8 @@ class UserProfile {
     this.activeBubbleId,
     this.activeFrameId,
     this.activeEntranceId,
+    this.svipPoints = 0,
+    this.svipLevel = 0,
   });
 
   final String id;
@@ -30,9 +32,13 @@ class UserProfile {
   final String? activeBubbleId;
   final String? activeFrameId;
   final String? activeEntranceId;
+  final int svipPoints;
+  final int svipLevel;
 
   bool get isSuperAdmin => role == 'super_admin';
   bool get hasLuckyId => luckyId != null && luckyId!.trim().isNotEmpty;
+  bool get isSvip => svipLevel > 0;
+  String get svipBadge => svipLevel > 0 ? 'SVIP$svipLevel' : 'SVIP';
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
@@ -50,6 +56,8 @@ class UserProfile {
       activeBubbleId: json['active_bubble_id'] as String?,
       activeFrameId: json['active_frame_id'] as String?,
       activeEntranceId: json['active_entrance_id'] as String?,
+      svipPoints: (json['svip_points'] as num?)?.toInt() ?? 0,
+      svipLevel: (json['svip_level'] as num?)?.toInt() ?? 0,
     );
   }
 }

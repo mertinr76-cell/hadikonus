@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -16,6 +17,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
+    final svip = ref.watch(mySvipProvider);
     final cp = ref.watch(myCpProvider);
     final family = ref.watch(myFamilyProvider);
 
@@ -114,12 +116,23 @@ class ProfileScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  _FancyBadge(
-                                    label: 'SVIP',
-                                    colors: const [
-                                      Color(0xFFFF6E40),
-                                      Color(0xFFFFAB40),
-                                    ],
+                                  GestureDetector(
+                                    onTap: () => context.push(AppRoutes.svip),
+                                    child: _FancyBadge(
+                                      label: () {
+                                        final fromProfile = value.svipLevel;
+                                        final fromLocal =
+                                            svip.value?.level ?? 0;
+                                        final lv = fromProfile > fromLocal
+                                            ? fromProfile
+                                            : fromLocal;
+                                        return lv > 0 ? 'SVIP$lv' : 'SVIP';
+                                      }(),
+                                      colors: const [
+                                        Color(0xFFFF6E40),
+                                        Color(0xFFFFAB40),
+                                      ],
+                                    ),
                                   ),
                                   const SizedBox(width: 4),
                                   _FancyBadge(
@@ -229,15 +242,23 @@ class ProfileScreen extends ConsumerWidget {
                                 Expanded(
                                   child: _WalletPromoCard(
                                     title: 'SVIP',
-                                    subtitle: 'Elmas',
+                                    subtitle: () {
+                                      final fromProfile = value.svipLevel;
+                                      final fromLocal = svip.value?.level ?? 0;
+                                      final lv = fromProfile > fromLocal
+                                          ? fromProfile
+                                          : fromLocal;
+                                      return lv > 0
+                                          ? 'Seviye $lv'
+                                          : 'Çekim ile yüksel';
+                                    }(),
                                     colors: const [
                                       Color(0xFFFFE0D6),
                                       Color(0xFFFFAB91),
                                     ],
                                     accent: const Color(0xFFE64A19),
-                                    icon: Icons.diamond,
-                                    onTap: () =>
-                                        context.push('/wallet?tab=diamond'),
+                                    icon: Icons.shield,
+                                    onTap: () => context.push(AppRoutes.svip),
                                   ),
                                 ),
                               ],
@@ -273,10 +294,10 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.leaderboard),
                         ),
                         _HubTile(
-                          icon: Icons.auto_awesome,
-                          label: 'Etki',
-                          color: const Color(0xFFAB47BC),
-                          onTap: () => context.push(AppRoutes.vip),
+                          icon: Icons.shield,
+                          label: 'SVIP',
+                          color: const Color(0xFFFF6E40),
+                          onTap: () => context.push(AppRoutes.svip),
                         ),
                         _HubTile(
                           icon: Icons.sports_esports,

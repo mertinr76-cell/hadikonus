@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hadikonus/core/supabase/supabase_providers.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
+import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 
 class MallRepository {
@@ -148,6 +149,24 @@ class MallRepository {
     }
     return int.parse('$result');
   }
+
+  /// Demo/test çekim: altın ekler + SVIP puanını yükseltir.
+  Future<({int coins, int svipPoints, int svipLevel})> simulateGoldRecharge(
+    int coins,
+  ) async {
+    final result = await _client.rpc(
+      'simulate_gold_recharge',
+      params: {'p_coins': coins},
+    );
+    if (result is Map) {
+      return (
+        coins: (result['coin_balance'] as num?)?.toInt() ?? coins,
+        svipPoints: (result['svip_points'] as num?)?.toInt() ?? coins,
+        svipLevel: (result['svip_level'] as num?)?.toInt() ?? 0,
+      );
+    }
+    return (coins: coins, svipPoints: coins, svipLevel: 0);
+  }
 }
 
 final mallRepositoryProvider = Provider<MallRepository?>((ref) {
@@ -207,4 +226,5 @@ void refreshEconomy(WidgetRef ref) {
   ref.invalidate(myWalletProvider);
   ref.invalidate(myProfileProvider);
   ref.invalidate(myInventoryProvider);
+  ref.invalidate(mySvipProvider);
 }
