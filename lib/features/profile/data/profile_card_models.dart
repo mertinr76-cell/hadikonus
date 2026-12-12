@@ -1,3 +1,5 @@
+import 'package:hadikonus/features/rooms/data/room_models.dart';
+
 class ProfileMedal {
   const ProfileMedal({
     required this.code,
@@ -98,6 +100,9 @@ class ProfileCardData {
   factory ProfileCardData.fromJson(Map<String, dynamic> json) {
     final familyRaw = json['family'];
     final medalsRaw = json['medals'];
+    final wealthXp = (json['wealth_xp'] as num?)?.toInt() ?? 0;
+    final charmXp = (json['charm_xp'] as num?)?.toInt() ?? 0;
+    final activityXp = (json['activity_xp'] as num?)?.toInt() ?? 0;
     return ProfileCardData(
       id: json['id'] as String,
       publicId: (json['public_id'] as num?)?.toInt() ?? 0,
@@ -106,12 +111,15 @@ class ProfileCardData {
       avatarUrl: json['avatar_url'] as String?,
       bio: (json['bio'] as String?) ?? '',
       level: (json['level'] as num?)?.toInt() ?? 1,
-      wealthXp: (json['wealth_xp'] as num?)?.toInt() ?? 0,
-      charmXp: (json['charm_xp'] as num?)?.toInt() ?? 0,
-      activityXp: (json['activity_xp'] as num?)?.toInt() ?? 0,
-      wealthLevel: (json['wealth_level'] as num?)?.toInt() ?? 1,
-      charmLevel: (json['charm_level'] as num?)?.toInt() ?? 1,
-      activityLevel: (json['activity_level'] as num?)?.toInt() ?? 1,
+      wealthXp: wealthXp,
+      charmXp: charmXp,
+      activityXp: activityXp,
+      wealthLevel: (json['wealth_level'] as num?)?.toInt() ??
+          badgeLevelFromXp(wealthXp),
+      charmLevel: (json['charm_level'] as num?)?.toInt() ??
+          badgeLevelFromXp(charmXp),
+      activityLevel: (json['activity_level'] as num?)?.toInt() ??
+          badgeLevelFromXp(activityXp),
       svipLevel: (json['svip_level'] as num?)?.toInt() ?? 0,
       gender: (json['gender'] as String?) ?? 'belirtilmedi',
       luckyId: json['lucky_id'] as String?,
@@ -125,6 +133,54 @@ class ProfileCardData {
               .map((e) => ProfileMedal.fromJson(Map<String, dynamic>.from(e)))
               .toList()
           : const [],
+    );
+  }
+
+  /// RPC yoksa `profiles` satırından kart üret.
+  factory ProfileCardData.fromProfileRow(Map<String, dynamic> json) {
+    final wealthXp = (json['wealth_xp'] as num?)?.toInt() ?? 0;
+    final charmXp = (json['charm_xp'] as num?)?.toInt() ?? 0;
+    final activityXp = (json['activity_xp'] as num?)?.toInt() ?? 0;
+    final wealthLevel = badgeLevelFromXp(wealthXp);
+    final charmLevel = badgeLevelFromXp(charmXp);
+    final activityLevel = badgeLevelFromXp(activityXp);
+    final medals = <ProfileMedal>[
+      if (wealthLevel >= 5)
+        const ProfileMedal(code: 'wealth5', icon: '💎', label: 'Zengin 5'),
+      if (wealthLevel >= 20)
+        const ProfileMedal(code: 'wealth20', icon: '👑', label: 'Zengin 20'),
+      if (charmLevel >= 5)
+        const ProfileMedal(code: 'charm5', icon: '❤️', label: 'Cazibe 5'),
+      if (charmLevel >= 20)
+        const ProfileMedal(code: 'charm20', icon: '💖', label: 'Cazibe 20'),
+      if (activityLevel >= 5)
+        const ProfileMedal(code: 'act5', icon: '⭐', label: 'Aktif 5'),
+      if (activityLevel >= 20)
+        const ProfileMedal(code: 'act20', icon: '🌟', label: 'Aktif 20'),
+      if (((json['svip_level'] as num?)?.toInt() ?? 0) > 0)
+        const ProfileMedal(code: 'svip', icon: '🛡️', label: 'SVIP'),
+      if ((json['lucky_id'] as String?)?.isNotEmpty == true)
+        const ProfileMedal(code: 'lucky', icon: '🎯', label: 'Özel ID'),
+    ];
+    return ProfileCardData(
+      id: json['id'] as String,
+      publicId: (json['public_id'] as num?)?.toInt() ?? 0,
+      username: json['username'] as String?,
+      displayName: (json['display_name'] as String?) ?? 'Üye',
+      avatarUrl: json['avatar_url'] as String?,
+      bio: (json['bio'] as String?) ?? '',
+      level: (json['level'] as num?)?.toInt() ?? 1,
+      wealthXp: wealthXp,
+      charmXp: charmXp,
+      activityXp: activityXp,
+      wealthLevel: wealthLevel,
+      charmLevel: charmLevel,
+      activityLevel: activityLevel,
+      svipLevel: (json['svip_level'] as num?)?.toInt() ?? 0,
+      gender: (json['gender'] as String?) ?? 'belirtilmedi',
+      luckyId: json['lucky_id'] as String?,
+      countryCode: (json['country_code'] as String?) ?? 'TR',
+      medals: medals,
     );
   }
 }

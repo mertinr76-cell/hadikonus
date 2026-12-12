@@ -323,6 +323,13 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       quantity: quantity,
     );
     ref.invalidate(myWalletProvider);
+    ref.invalidate(myProfileProvider);
+    ref.invalidate(myProfileCardProvider);
+    ref.invalidate(profileCardProvider(receiverId));
+    final me = ref.read(authUserProvider)?.id;
+    if (me != null) {
+      ref.invalidate(profileCardProvider(me));
+    }
     if (gift.isFullscreen) {
       state = state.copyWith(giftBurst: gift);
     }

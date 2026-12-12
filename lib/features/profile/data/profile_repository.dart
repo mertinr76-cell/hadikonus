@@ -28,14 +28,49 @@ class ProfileRepository {
   }
 
   Future<ProfileCardData?> fetchProfileCard(String userId) async {
-    final result = await _client.rpc(
-      'get_profile_card',
-      params: {'p_user_id': userId},
-    );
-    if (result == null) {
+    try {
+      final result = await _client.rpc(
+        'get_profile_card',
+        params: {'p_user_id': userId},
+      );
+      if (result != null) {
+        return ProfileCardData.fromJson(
+          Map<String, dynamic>.from(result as Map),
+        );
+      }
+    } on Object {
+      // RPC kırık/eksik migration — profil satırından hesapla.
+    }
+    return _profileCardFromRow(userId);
+  }
+
+  /// `get_profile_card` yoksa wealth/charm/activity XP'den rozet üret.
+  Future<ProfileCardData?> _profileCardFromRow(String userId) async {
+    Map<String, dynamic>? row;
+    try {
+      row = await _client
+          .from('profiles')
+          .select(
+            'id, public_id, username, display_name, avatar_url, bio, level, xp, '
+            'wealth_xp, charm_xp, activity_xp, lucky_id, country_code, '
+            'svip_level, gender',
+          )
+          .eq('id', userId)
+          .maybeSingle();
+    } on Object {
+      row = await _client
+          .from('profiles')
+          .select(
+            'id, public_id, username, display_name, avatar_url, bio, level, xp, '
+            'wealth_xp, charm_xp, activity_xp, lucky_id',
+          )
+          .eq('id', userId)
+          .maybeSingle();
+    }
+    if (row == null) {
       return null;
     }
-    return ProfileCardData.fromJson(Map<String, dynamic>.from(result as Map));
+    return ProfileCardData.fromProfileRow(row);
   }
 
   Future<WalletBalances?> fetchWallet(String userId) async {
@@ -237,35 +272,7 @@ final profileCardProvider =
   if (repo == null) {
     return null;
   }
-  try {
-    return await repo.fetchProfileCard(userId);
-  } on Object {
-    // Migration yoksa eski profil ile yedekle.
-    final p = await repo.fetchProfile(userId);
-    if (p == null) {
-      return null;
-    }
-    return ProfileCardData(
-      id: p.id,
-      publicId: p.publicId,
-      username: p.username,
-      displayName: p.displayName,
-      avatarUrl: p.avatarUrl,
-      bio: p.bio,
-      level: p.level,
-      wealthXp: 0,
-      charmXp: 0,
-      activityXp: p.xp,
-      wealthLevel: 1,
-      charmLevel: 1,
-      activityLevel: 1,
-      svipLevel: p.svipLevel,
-      gender: p.gender,
-      luckyId: p.luckyId,
-      countryCode: 'TR',
-      medals: const [],
-    );
-  }
+  return repo.fetchProfileCard(userId);
 });
 
 final myProfileCardProvider = FutureProvider<ProfileCardData?>((ref) async {

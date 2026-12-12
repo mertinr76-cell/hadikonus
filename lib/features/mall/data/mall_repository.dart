@@ -225,6 +225,7 @@ String friendlyRpcError(Object error) {
 void refreshEconomy(WidgetRef ref) {
   ref.invalidate(myWalletProvider);
   ref.invalidate(myProfileProvider);
+  ref.invalidate(myProfileCardProvider);
   ref.invalidate(myInventoryProvider);
   ref.invalidate(mySvipProvider);
 }
