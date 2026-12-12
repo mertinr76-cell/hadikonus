@@ -1182,35 +1182,36 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                               ),
                                               decoration: BoxDecoration(
                                                 borderRadius:
-                                                    BorderRadius.circular(99),
+                                                    BorderRadius.circular(6),
                                                 gradient:
                                                     const LinearGradient(
                                                   colors: [
-                                                    Color(0xFF5B2CFF),
-                                                    Color(0xFFFF3D9A),
+                                                    Color(0xFF5C0A1A),
+                                                    Color(0xFFB8860B),
+                                                    Color(0xFFFFE082),
                                                   ],
                                                 ),
                                                 border: Border.all(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.35),
+                                                  color: const Color(0xFFFFE082)
+                                                      .withValues(alpha: 0.7),
                                                 ),
                                                 boxShadow: [
                                                   BoxShadow(
                                                     color: const Color(
-                                                      0xFFFF3D9A,
-                                                    ).withValues(alpha: 0.35),
+                                                      0xFFFFD54F,
+                                                    ).withValues(alpha: 0.3),
                                                     blurRadius: 8,
                                                   ),
                                                 ],
                                               ),
                                               child: Text(
-                                                ownerClan,
+                                                '·$ownerClan',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
+                                                  fontWeight: FontWeight.w900,
                                                 ),
                                               ),
                                             ),
