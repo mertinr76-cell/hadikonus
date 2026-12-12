@@ -290,7 +290,7 @@ class SocialRepository {
   Future<FamilyInfo?> myFamily(String userId) async {
     final membership = await _client
         .from('family_members')
-        .select('family_id')
+        .select('family_id, role')
         .eq('user_id', userId)
         .maybeSingle();
     if (membership == null) {
@@ -305,7 +305,99 @@ class SocialRepository {
         .from('family_members')
         .select('user_id')
         .eq('family_id', family['id'] as String);
-    return FamilyInfo.fromJson(family, memberCount: members.length);
+    return FamilyInfo.fromJson(
+      family,
+      memberCount: members.length,
+      myRole: membership['role'] as String?,
+    );
+  }
+
+  Future<List<FamilyMemberInfo>> listFamilyMembers(String familyId) async {
+    final rows = await _client
+        .from('family_members')
+        .select('user_id, role, joined_at, profiles(display_name, avatar_url)')
+        .eq('family_id', familyId)
+        .order('joined_at');
+    final result = <FamilyMemberInfo>[];
+    for (final row in rows) {
+      final profile = row['profiles'];
+      Map<String, dynamic>? map;
+      if (profile is Map<String, dynamic>) {
+        map = profile;
+      }
+      result.add(
+        FamilyMemberInfo(
+          userId: row['user_id'] as String,
+          role: (row['role'] as String?) ?? 'member',
+          displayName: (map?['display_name'] as String?) ?? 'Üye',
+          avatarUrl: map?['avatar_url'] as String?,
+          joinedAt: DateTime.tryParse(row['joined_at'] as String? ?? ''),
+        ),
+      );
+    }
+    return result;
+  }
+
+  Future<List<FamilyMemberRoom>> listFamilyMemberRooms(String familyId) async {
+    final members = await _client
+        .from('family_members')
+        .select('user_id, profiles(display_name)')
+        .eq('family_id', familyId);
+    final result = <FamilyMemberRoom>[];
+    for (final m in members) {
+      final userId = m['user_id'] as String;
+      final profile = m['profiles'];
+      final ownerName = profile is Map<String, dynamic>
+          ? (profile['display_name'] as String?) ?? 'Üye'
+          : 'Üye';
+      final rooms = await _client
+          .from('rooms_public')
+          .select('id, title, cover_url, is_locked, owner_id')
+          .eq('owner_id', userId)
+          .eq('is_active', true)
+          .limit(3);
+      for (final r in rooms) {
+        result.add(
+          FamilyMemberRoom(
+            roomId: r['id'] as String,
+            title: (r['title'] as String?) ?? 'Oda',
+            ownerId: userId,
+            ownerName: ownerName,
+            coverUrl: r['cover_url'] as String?,
+            isLocked: r['is_locked'] as bool? ?? false,
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
+  Future<List<FamilyMessage>> listFamilyMessages(String familyId) async {
+    final rows = await _client
+        .from('family_messages')
+        .select('id, family_id, sender_id, body, created_at, profiles(display_name)')
+        .eq('family_id', familyId)
+        .order('created_at', ascending: false)
+        .limit(80);
+    return rows
+        .map((e) => FamilyMessage.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  Future<FamilyMessage?> latestFamilyMessage(String familyId) async {
+    final row = await _client
+        .from('family_messages')
+        .select('id, family_id, sender_id, body, created_at, profiles(display_name)')
+        .eq('family_id', familyId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    return FamilyMessage.fromJson(row);
   }
 
   Future<String> createFamily(String name) async {
@@ -318,6 +410,55 @@ class SocialRepository {
 
   Future<void> joinFamily(String familyId) {
     return _client.rpc('join_family', params: {'p_family_id': familyId});
+  }
+
+  Future<void> leaveFamily() {
+    return _client.rpc('leave_family');
+  }
+
+  Future<void> updateFamilyProfile({
+    required String familyId,
+    String? name,
+    String? bio,
+    String? emblemKey,
+  }) {
+    return _client.rpc(
+      'update_family_profile',
+      params: {
+        'p_family_id': familyId,
+        'p_name': name,
+        'p_bio': bio,
+        'p_emblem_key': emblemKey,
+      },
+    );
+  }
+
+  Future<void> setFamilyMemberRole({
+    required String familyId,
+    required String userId,
+    required String role,
+  }) {
+    return _client.rpc(
+      'set_family_member_role',
+      params: {
+        'p_family_id': familyId,
+        'p_user_id': userId,
+        'p_role': role,
+      },
+    );
+  }
+
+  Future<void> sendFamilyMessage({
+    required String familyId,
+    required String body,
+  }) {
+    return _client.rpc(
+      'send_family_message',
+      params: {
+        'p_family_id': familyId,
+        'p_body': body,
+      },
+    );
   }
 
   Future<CpBond?> myCp(String userId) async {
@@ -457,6 +598,33 @@ final myFamilyProvider = FutureProvider<FamilyInfo?>((ref) async {
     return null;
   }
   return repo.myFamily(user.id);
+});
+
+final familyMembersProvider =
+    FutureProvider.family<List<FamilyMemberInfo>, String>((ref, familyId) async {
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null || familyId.isEmpty) {
+    return const [];
+  }
+  return repo.listFamilyMembers(familyId);
+});
+
+final familyMemberRoomsProvider =
+    FutureProvider.family<List<FamilyMemberRoom>, String>((ref, familyId) async {
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null || familyId.isEmpty) {
+    return const [];
+  }
+  return repo.listFamilyMemberRooms(familyId);
+});
+
+final familyMessagesProvider =
+    FutureProvider.family<List<FamilyMessage>, String>((ref, familyId) async {
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null || familyId.isEmpty) {
+    return const [];
+  }
+  return repo.listFamilyMessages(familyId);
 });
 
 final myCpProvider = FutureProvider<CpBond?>((ref) async {

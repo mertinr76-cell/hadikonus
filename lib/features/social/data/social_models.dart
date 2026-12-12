@@ -125,6 +125,9 @@ class FamilyInfo {
     required this.level,
     required this.xp,
     required this.memberCount,
+    this.bio = '',
+    this.emblemKey = 'crown',
+    this.myRole,
   });
 
   final String id;
@@ -133,8 +136,18 @@ class FamilyInfo {
   final int level;
   final int xp;
   final int memberCount;
+  final String bio;
+  final String emblemKey;
+  final String? myRole;
 
-  factory FamilyInfo.fromJson(Map<String, dynamic> json, {int memberCount = 0}) {
+  bool get canManage => myRole == 'leader' || myRole == 'elder';
+  bool get isLeader => myRole == 'leader';
+
+  factory FamilyInfo.fromJson(
+    Map<String, dynamic> json, {
+    int memberCount = 0,
+    String? myRole,
+  }) {
     return FamilyInfo(
       id: json['id'] as String,
       name: (json['name'] as String?) ?? 'Aile',
@@ -142,7 +155,110 @@ class FamilyInfo {
       level: (json['level'] as num?)?.toInt() ?? 1,
       xp: (json['xp'] as num?)?.toInt() ?? 0,
       memberCount: memberCount,
+      bio: (json['bio'] as String?) ?? '',
+      emblemKey: (json['emblem_key'] as String?) ?? 'crown',
+      myRole: myRole,
     );
+  }
+}
+
+class FamilyMemberInfo {
+  const FamilyMemberInfo({
+    required this.userId,
+    required this.role,
+    required this.displayName,
+    this.avatarUrl,
+    this.joinedAt,
+  });
+
+  final String userId;
+  final String role;
+  final String displayName;
+  final String? avatarUrl;
+  final DateTime? joinedAt;
+
+  bool get isLeader => role == 'leader';
+  bool get isElder => role == 'elder';
+}
+
+class FamilyMessage {
+  const FamilyMessage({
+    required this.id,
+    required this.familyId,
+    required this.senderId,
+    required this.body,
+    required this.createdAt,
+    this.senderName,
+  });
+
+  final String id;
+  final String familyId;
+  final String senderId;
+  final String body;
+  final DateTime createdAt;
+  final String? senderName;
+
+  factory FamilyMessage.fromJson(Map<String, dynamic> json) {
+    final profile = json['profiles'];
+    Map<String, dynamic>? map;
+    if (profile is Map<String, dynamic>) {
+      map = profile;
+    }
+    return FamilyMessage(
+      id: json['id'] as String,
+      familyId: json['family_id'] as String,
+      senderId: json['sender_id'] as String,
+      body: (json['body'] as String?) ?? '',
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      senderName: map?['display_name'] as String?,
+    );
+  }
+}
+
+class FamilyMemberRoom {
+  const FamilyMemberRoom({
+    required this.roomId,
+    required this.title,
+    required this.ownerId,
+    required this.ownerName,
+    this.coverUrl,
+    this.isLocked = false,
+  });
+
+  final String roomId;
+  final String title;
+  final String ownerId;
+  final String ownerName;
+  final String? coverUrl;
+  final bool isLocked;
+}
+
+/// Klan sembol anahtarları (özel aile arması).
+abstract final class FamilyEmblems {
+  static const keys = <String>[
+    'crown',
+    'star',
+    'fire',
+    'moon',
+    'wolf',
+    'rose',
+    'sword',
+    'diamond',
+  ];
+
+  static String labelTr(String key) {
+    return switch (key) {
+      'star' => 'Yıldız',
+      'fire' => 'Ateş',
+      'moon' => 'Ay',
+      'wolf' => 'Kurt',
+      'rose' => 'Gül',
+      'sword' => 'Kılıç',
+      'diamond' => 'Elmas',
+      _ => 'Taç',
+    };
   }
 }
 

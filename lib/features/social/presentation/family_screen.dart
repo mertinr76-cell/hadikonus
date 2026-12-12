@@ -1,9 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
+import 'package:hadikonus/features/social/presentation/family_emblem.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class FamilyScreen extends ConsumerWidget {
@@ -40,9 +45,12 @@ class FamilyScreen extends ConsumerWidget {
       return;
     }
     try {
-      await ref.read(socialRepositoryProvider)?.createFamily(name);
+      final id = await ref.read(socialRepositoryProvider)?.createFamily(name);
       ref.invalidate(myFamilyProvider);
       ref.invalidate(familiesProvider);
+      if (context.mounted && id != null) {
+        await context.push(AppRoutes.familyDetailPath(id));
+      }
     } on Object catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -55,6 +63,7 @@ class FamilyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final s = AppSurfaces.of(context);
     final mine = ref.watch(myFamilyProvider);
     final families = ref.watch(familiesProvider);
     final cp = ref.watch(myCpProvider);
@@ -63,6 +72,7 @@ class FamilyScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
         Card(
+          color: s.card,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -70,13 +80,17 @@ class FamilyScreen extends ConsumerWidget {
               children: [
                 Text(
                   l10n.cpTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: s.ink,
+                        fontWeight: FontWeight.w900,
+                      ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   cp.value == null
                       ? l10n.cpEmpty
                       : l10n.cpWith(cp.value!.otherDisplayName),
+                  style: TextStyle(color: s.muted),
                 ),
               ],
             ),
@@ -84,6 +98,7 @@ class FamilyScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         Card(
+          color: s.card,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -91,26 +106,65 @@ class FamilyScreen extends ConsumerWidget {
               children: [
                 Text(
                   l10n.myFamilyTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: s.ink,
+                        fontWeight: FontWeight.w900,
+                      ),
                 ),
                 const SizedBox(height: 8),
                 if (mine.value == null) ...[
-                  Text(l10n.noFamilyYet),
+                  Text(l10n.noFamilyYet, style: TextStyle(color: s.muted)),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: () => unawaited(_create(context, ref)),
                     child: Text(l10n.createFamilyAction),
                   ),
                 ] else ...[
-                  Text(
-                    mine.value!.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    l10n.familyStats(
-                      mine.value!.level,
-                      mine.value!.memberCount,
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.gold.withValues(alpha: 0.2),
+                      child: Icon(
+                        familyEmblemIcon(mine.value!.emblemKey),
+                        color: AppColors.goldDeep,
+                      ),
                     ),
+                    title: Text(
+                      mine.value!.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        color: s.ink,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${l10n.familyStats(mine.value!.level, mine.value!.memberCount)} · ${mine.value!.xp} XP',
+                      style: TextStyle(color: s.muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(
+                      AppRoutes.familyDetailPath(mine.value!.id),
+                    ),
+                  ),
+                  if (mine.value!.bio.isNotEmpty)
+                    Text(mine.value!.bio, style: TextStyle(color: s.muted)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: () => context.push(
+                          AppRoutes.familyChatPath(mine.value!.id),
+                        ),
+                        icon: const Icon(Icons.forum_outlined),
+                        label: const Text('Klan sohbeti'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => context.push(
+                          AppRoutes.familyDetailPath(mine.value!.id),
+                        ),
+                        child: const Text('Yönet / düzenle'),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -120,7 +174,10 @@ class FamilyScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         Text(
           l10n.familiesTitle,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: s.ink,
+                fontWeight: FontWeight.w900,
+              ),
         ),
         const SizedBox(height: 8),
         families.when(
@@ -128,16 +185,32 @@ class FamilyScreen extends ConsumerWidget {
           error: (error, _) => Text(friendlySocialError(error)),
           data: (items) {
             if (items.isEmpty) {
-              return Text(l10n.noFamiliesYet);
+              return Text(l10n.noFamiliesYet, style: TextStyle(color: s.muted));
             }
             return Column(
               children: [
                 for (final family in items)
                   Card(
+                    color: s.card,
                     child: ListTile(
-                      title: Text(family.name),
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.gold.withValues(alpha: 0.15),
+                        child: Icon(
+                          familyEmblemIcon(family.emblemKey),
+                          color: AppColors.goldDeep,
+                          size: 18,
+                        ),
+                      ),
+                      title: Text(
+                        family.name,
+                        style: TextStyle(
+                          color: s.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       subtitle: Text(
-                        l10n.familyStats(family.level, family.memberCount),
+                        '${l10n.familyStats(family.level, family.memberCount)} · ${family.xp} XP',
+                        style: TextStyle(color: s.muted),
                       ),
                       trailing: mine.value == null
                           ? TextButton(
@@ -148,6 +221,11 @@ class FamilyScreen extends ConsumerWidget {
                                       ?.joinFamily(family.id);
                                   ref.invalidate(myFamilyProvider);
                                   ref.invalidate(familiesProvider);
+                                  if (context.mounted) {
+                                    await context.push(
+                                      AppRoutes.familyDetailPath(family.id),
+                                    );
+                                  }
                                 } on Object catch (error) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(

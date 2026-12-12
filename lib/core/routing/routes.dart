@@ -16,10 +16,14 @@ abstract final class AppRoutes {
   static const svip = '/svip';
   static const room = '/room/:roomId';
   static const dm = '/dm/:userId';
+  static const familyDetail = '/family/:familyId';
+  static const familyChat = '/family/:familyId/chat';
   static const leaderboard = '/leaderboard';
 
   static const appPrefix = '/app';
 
   static String roomPath(String roomId) => '/room/$roomId';
   static String dmPath(String userId) => '/dm/$userId';
+  static String familyDetailPath(String familyId) => '/family/$familyId';
+  static String familyChatPath(String familyId) => '/family/$familyId/chat';
 }

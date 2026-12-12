@@ -16,6 +16,8 @@ import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
 import 'package:hadikonus/features/games/presentation/games_hub_screen.dart';
 import 'package:hadikonus/features/games/presentation/leaderboard_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
+import 'package:hadikonus/features/social/presentation/family_chat_screen.dart';
+import 'package:hadikonus/features/social/presentation/family_detail_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_inbox_screen.dart';
@@ -81,6 +83,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final userId = state.pathParameters['userId']!;
           return DmThreadScreen(otherUserId: userId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.familyDetail,
+        builder: (context, state) {
+          final familyId = state.pathParameters['familyId']!;
+          return FamilyDetailScreen(familyId: familyId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.familyChat,
+        builder: (context, state) {
+          final familyId = state.pathParameters['familyId']!;
+          return FamilyChatScreen(familyId: familyId);
         },
       ),
       GoRoute(

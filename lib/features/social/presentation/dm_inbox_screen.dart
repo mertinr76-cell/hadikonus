@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
+import 'package:hadikonus/features/social/presentation/family_emblem.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class DmInboxScreen extends ConsumerWidget {
@@ -83,6 +85,7 @@ class DmInboxScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final threads = ref.watch(dmThreadsProvider);
+    final family = ref.watch(myFamilyProvider);
 
     final s = AppSurfaces.of(context);
     return Scaffold(
@@ -108,7 +111,9 @@ class DmInboxScreen extends ConsumerWidget {
           ),
         ),
         data: (items) {
-          if (items.isEmpty) {
+          final clan = family.value;
+          final empty = items.isEmpty && clan == null;
+          if (empty) {
             return Center(
               child: Text(
                 l10n.noMessagesYet,
@@ -119,13 +124,43 @@ class DmInboxScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(dmThreadsProvider);
+              ref.invalidate(myFamilyProvider);
               await ref.read(dmThreadsProvider.future);
             },
             child: ListView.separated(
-              itemCount: items.length,
+              itemCount: items.length + (clan != null ? 1 : 0),
               separatorBuilder: (_, _) => Divider(height: 1, color: s.divider),
               itemBuilder: (context, index) {
-                final thread = items[index];
+                if (clan != null && index == 0) {
+                  return Material(
+                    color: s.card,
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.gold.withValues(alpha: 0.22),
+                        child: Icon(
+                          familyEmblemIcon(clan.emblemKey),
+                          color: AppColors.goldDeep,
+                        ),
+                      ),
+                      title: Text(
+                        'Klan · ${clan.name}',
+                        style: TextStyle(
+                          color: s.ink,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Klan üyeleriyle toplu sohbet',
+                        style: TextStyle(color: s.muted),
+                      ),
+                      trailing: const Icon(Icons.forum_outlined),
+                      onTap: () => context.push(
+                        AppRoutes.familyChatPath(clan.id),
+                      ),
+                    ),
+                  );
+                }
+                final thread = items[clan != null ? index - 1 : index];
                 return Material(
                   color: s.card,
                   child: ListTile(
