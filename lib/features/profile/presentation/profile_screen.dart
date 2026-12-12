@@ -23,7 +23,7 @@ class ProfileScreen extends ConsumerWidget {
     final family = ref.watch(myFamilyProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.night,
+      backgroundColor: AppColors.paper,
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
@@ -33,10 +33,10 @@ class ProfileScreen extends ConsumerWidget {
           }
           return CustomScrollView(
             slivers: [
+              // Light header like Falla "Ben"
               SliverAppBar(
-                expandedHeight: 230,
                 pinned: true,
-                backgroundColor: AppColors.night,
+                backgroundColor: Colors.white,
                 actions: [
                   IconButton(
                     tooltip: l10n.settingsTitle,
@@ -44,149 +44,87 @@ class ProfileScreen extends ConsumerWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
+                expandedHeight: 160,
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (value.coverUrl != null && value.coverUrl!.isNotEmpty)
-                        Image.network(
-                          value.coverUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const ColoredBox(
-                            color: AppColors.nightPanel,
-                          ),
-                        )
-                      else
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFF4A148C),
-                                AppColors.nightPanel,
-                                AppColors.night,
-                              ],
+                  background: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.fromLTRB(16, 72, 16, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: () => context.push(AppRoutes.editProfile),
+                          child: CircleAvatar(
+                            radius: 36,
+                            backgroundColor: AppColors.teal.withValues(
+                              alpha: 0.2,
                             ),
+                            backgroundImage:
+                                value.avatarUrl != null &&
+                                    value.avatarUrl!.isNotEmpty
+                                ? NetworkImage(value.avatarUrl!)
+                                : null,
+                            child:
+                                value.avatarUrl == null ||
+                                    value.avatarUrl!.isEmpty
+                                ? Text(
+                                    value.displayName.isEmpty
+                                        ? '?'
+                                        : value.displayName
+                                              .substring(0, 1)
+                                              .toUpperCase(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 24,
+                                    ),
+                                  )
+                                : null,
                           ),
                         ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Color(0xE60A0709)],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 20,
-                        right: 20,
-                        bottom: 18,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.gold,
-                                  width: 2,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                value.displayName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 18,
+                                  color: AppColors.ink,
                                 ),
                               ),
-                              child: CircleAvatar(
-                                radius: 38,
-                                backgroundColor: AppColors.nightChip,
-                                backgroundImage:
-                                    value.avatarUrl != null &&
-                                        value.avatarUrl!.isNotEmpty
-                                    ? NetworkImage(value.avatarUrl!)
-                                    : null,
-                                child:
-                                    value.avatarUrl == null ||
-                                        value.avatarUrl!.isEmpty
-                                    ? Text(
-                                        value.displayName.isEmpty
-                                            ? '?'
-                                            : value.displayName
-                                                  .substring(0, 1)
-                                                  .toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      )
-                                    : null,
+                              if (value.username != null)
+                                Text(
+                                  '@${value.username}',
+                                  style: const TextStyle(color: Colors.black54),
+                                ),
+                              const SizedBox(height: 4),
+                              UserIdBadges(
+                                publicId: value.publicId,
+                                luckyId: value.luckyId,
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
                                 children: [
-                                  Text(
-                                    value.displayName,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  if (value.username != null)
-                                    Text(
-                                      '@${value.username}',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  const SizedBox(height: 6),
-                                  UserIdBadges(
-                                    publicId: value.publicId,
-                                    luckyId: value.luckyId,
-                                    onDark: true,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.coral.withValues(
-                                        alpha: 0.25,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: AppColors.coral.withValues(
-                                          alpha: 0.6,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'LV ${value.level}',
-                                      style: const TextStyle(
-                                        color: AppColors.nightGold,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
+                                  _Pill('LV ${value.level}', AppColors.coral),
+                                  if (value.hasLuckyId)
+                                    _Pill('SVIP', AppColors.goldDeep),
                                 ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -220,40 +158,71 @@ class ProfileScreen extends ConsumerWidget {
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: GridView.count(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.9,
-                    children: [
-                      _HubTile(
-                        icon: Icons.storefront_rounded,
-                        label: l10n.hubShop,
-                        color: const Color(0xFFFF8A65),
-                        onTap: () => context.go(AppRoutes.mall),
-                      ),
-                      _HubTile(
-                        icon: Icons.workspace_premium_rounded,
-                        label: l10n.hubNoble,
-                        color: AppColors.gold,
-                        onTap: () => context.push(AppRoutes.leaderboard),
-                      ),
-                      _HubTile(
-                        icon: Icons.stars_rounded,
-                        label: l10n.hubLevel,
-                        color: const Color(0xFF4FC3F7),
-                        onTap: () => context.push(AppRoutes.editProfile),
-                      ),
-                      _HubTile(
-                        icon: Icons.groups_rounded,
-                        label: l10n.hubFamily,
-                        color: const Color(0xFFBA68C8),
-                        onTap: () => context.go(AppRoutes.social),
-                      ),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 0.85,
+                      children: [
+                        _HubTile(
+                          icon: Icons.emoji_events,
+                          label: l10n.hubAchievement,
+                          color: const Color(0xFFFF8A65),
+                          onTap: () => context.push(AppRoutes.leaderboard),
+                        ),
+                        _HubTile(
+                          icon: Icons.workspace_premium,
+                          label: l10n.hubNoble,
+                          color: AppColors.gold,
+                          onTap: () => context.push('/mall'),
+                        ),
+                        _HubTile(
+                          icon: Icons.sports_esports,
+                          label: l10n.hubGames,
+                          color: const Color(0xFFE53935),
+                          onTap: () => context.go(AppRoutes.games),
+                        ),
+                        _HubTile(
+                          icon: Icons.stars,
+                          label: l10n.hubLevel,
+                          color: const Color(0xFF43A047),
+                          onTap: () => context.push(AppRoutes.editProfile),
+                        ),
+                        _HubTile(
+                          icon: Icons.shopping_bag,
+                          label: l10n.hubShop,
+                          color: const Color(0xFF66BB6A),
+                          onTap: () => context.push('/mall'),
+                        ),
+                        _HubTile(
+                          icon: Icons.badge,
+                          label: l10n.specialIdTitle,
+                          color: const Color(0xFF42A5F5),
+                          onTap: () => context.push(AppRoutes.specialId),
+                        ),
+                        _HubTile(
+                          icon: Icons.groups,
+                          label: l10n.hubFamily,
+                          color: const Color(0xFFAB47BC),
+                          onTap: () => context.go(AppRoutes.social),
+                        ),
+                        _HubTile(
+                          icon: Icons.settings,
+                          label: l10n.settingsTitle,
+                          color: const Color(0xFF78909C),
+                          onTap: () => context.push(AppRoutes.settings),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -262,35 +231,35 @@ class ProfileScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     if (value.bio.isNotEmpty) ...[
-                      Text(
-                        value.bio,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
+                      Text(value.bio),
                       const SizedBox(height: 12),
                     ],
                     if (user?.email != null)
                       Text(
                         user!.email!,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.45),
+                        style: const TextStyle(
+                          color: Colors.black45,
                           fontSize: 12,
                         ),
                       ),
                     if (cp.value != null) ...[
                       const SizedBox(height: 12),
-                      Text(
-                        l10n.cpWith(cp.value!.otherDisplayName),
-                        style: const TextStyle(color: Colors.white),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.favorite, color: AppColors.coral),
+                        title: Text(l10n.cpWith(cp.value!.otherDisplayName)),
                       ),
                     ],
                     if (family.value != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '${l10n.myFamilyTitle}: ${family.value!.name} · Lv ${family.value!.level}',
-                        style: const TextStyle(color: Colors.white),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.groups),
+                        title: Text(
+                          '${l10n.myFamilyTitle}: ${family.value!.name} · Lv ${family.value!.level}',
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
                     FilledButton(
                       onPressed: () => context.push(AppRoutes.editProfile),
                       child: Text(l10n.editProfile),
@@ -312,6 +281,31 @@ class ProfileScreen extends ConsumerWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, this.color);
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
@@ -391,28 +385,27 @@ class _HubTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        decoration: BoxDecoration(
-          color: AppColors.nightPanel,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

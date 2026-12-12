@@ -129,6 +129,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get navHome => 'Oda';
 
   @override
+  String get navGames => 'Oyun';
+
+  @override
   String get navSocial => 'Anlar';
 
   @override
@@ -594,7 +597,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lockedRoomTag => 'Kilitli';
 
   @override
-  String get hubShop => 'Mağaza';
+  String get hubShop => 'Öğe Dükkanı';
 
   @override
   String get hubNoble => 'Noble';
@@ -604,4 +607,48 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hubFamily => 'Aile';
+
+  @override
+  String get hubAchievement => 'Başarı';
+
+  @override
+  String get hubGames => 'Oyun';
+
+  @override
+  String get popularGamesTitle => 'Popüler sosyal oyunlar';
+
+  @override
+  String get gameRoomsTitle => 'Oyun odası';
+
+  @override
+  String get waitingLabel => 'Bekleniyor';
+
+  @override
+  String get specialIdTitle => 'Özel ID';
+
+  @override
+  String get specialIdCurrent => 'Şu anki ID’n';
+
+  @override
+  String get specialIdHelp =>
+      'Normal ID sayısal ve ücretsizdir. Özel ID marketten jetonla alınır (hak ediş / satın alma).';
+
+  @override
+  String get specialIdCatalog => 'Market katalogu';
+
+  @override
+  String get specialIdCustomTitle => 'Kendi özel ID’ni yaz';
+
+  @override
+  String get specialIdCustomHelp =>
+      '3-8 harf/rakam. Varsayılan fiyat: 100.000.000 jeton.';
+
+  @override
+  String get specialIdCustomHint => 'Özel ID';
+
+  @override
+  String get specialIdBuyCustom => '100M jetonla al';
+
+  @override
+  String get specialIdBought => 'Özel ID alındı';
 }

@@ -8,10 +8,12 @@ import 'package:hadikonus/features/auth/presentation/signup_screen.dart';
 import 'package:hadikonus/features/home/presentation/home_screen.dart';
 import 'package:hadikonus/features/home/presentation/shell_screen.dart';
 import 'package:hadikonus/features/mall/presentation/mall_screen.dart';
+import 'package:hadikonus/features/mall/presentation/special_id_screen.dart';
 import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart';
 import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
 import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
+import 'package:hadikonus/features/games/presentation/games_hub_screen.dart';
 import 'package:hadikonus/features/games/presentation/leaderboard_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
@@ -86,6 +88,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/wallet',
         builder: (context, state) => const WalletScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.specialId,
+        builder: (context, state) => const SpecialIdScreen(),
+      ),
+      GoRoute(
+        path: '/mall',
+        builder: (context, state) => const MallScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return ShellScreen(navigationShell: navigationShell);
@@ -102,16 +112,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.social,
-                builder: (context, state) => const SocialHubScreen(),
+                path: AppRoutes.games,
+                builder: (context, state) => const GamesHubScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.mall,
-                builder: (context, state) => const MallScreen(),
+                path: AppRoutes.social,
+                builder: (context, state) => const SocialHubScreen(),
               ),
             ],
           ),

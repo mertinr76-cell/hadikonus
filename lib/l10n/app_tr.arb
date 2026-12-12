@@ -42,6 +42,7 @@
   "pleaseWait": "Lütfen bekle",
   "checkEmail": "Mailine onay linki gönderildi. Onaylayıp giriş yap.",
   "navHome": "Oda",
+  "navGames": "Oyun",
   "navSocial": "Anlar",
   "navMall": "Mağaza",
   "navWallet": "Mesaj",
@@ -242,8 +243,22 @@
     }
   },
   "lockedRoomTag": "Kilitli",
-  "hubShop": "Mağaza",
+  "hubShop": "Öğe Dükkanı",
   "hubNoble": "Noble",
   "hubLevel": "Seviye",
-  "hubFamily": "Aile"
+  "hubFamily": "Aile",
+  "hubAchievement": "Başarı",
+  "hubGames": "Oyun",
+  "popularGamesTitle": "Popüler sosyal oyunlar",
+  "gameRoomsTitle": "Oyun odası",
+  "waitingLabel": "Bekleniyor",
+  "specialIdTitle": "Özel ID",
+  "specialIdCurrent": "Şu anki ID’n",
+  "specialIdHelp": "Normal ID sayısal ve ücretsizdir. Özel ID marketten jetonla alınır (hak ediş / satın alma).",
+  "specialIdCatalog": "Market katalogu",
+  "specialIdCustomTitle": "Kendi özel ID’ni yaz",
+  "specialIdCustomHelp": "3-8 harf/rakam. Varsayılan fiyat: 100.000.000 jeton.",
+  "specialIdCustomHint": "Özel ID",
+  "specialIdBuyCustom": "100M jetonla al",
+  "specialIdBought": "Özel ID alındı"
 }
