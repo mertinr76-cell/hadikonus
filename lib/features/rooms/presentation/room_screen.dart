@@ -482,7 +482,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (seat.userId == me) {
       final leave = await showModalBottomSheet<bool>(
         context: context,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1A1F27)
+            : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
@@ -516,7 +518,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (isStaff && seat.isEmpty) {
       final action = await showModalBottomSheet<String>(
         context: context,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1A1F27)
+            : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
@@ -607,7 +611,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       }
       final take = await showModalBottomSheet<bool>(
         context: context,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1A1F27)
+            : Colors.white,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
