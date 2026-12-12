@@ -1,5 +1,12 @@
 -- Oda paylaşım, kupa, şans oyunları (%20), PK hediye kilidi.
 
+alter table public.room_game_rounds
+  drop constraint if exists room_game_code;
+
+alter table public.room_game_rounds
+  add constraint room_game_code
+  check (game_code in ('dice', 'luck', 'slot777', 'wheel', 'fruit'));
+
 alter table public.rooms
   add column if not exists invite_code text;
 
