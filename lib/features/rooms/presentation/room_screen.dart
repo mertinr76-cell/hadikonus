@@ -1174,7 +1174,31 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                 ),
                               ),
                             ),
+                          if (myMember?.displayName != null || me != null)
+                            _ChatBubble(
+                              child: Text.rich(
+                                TextSpan(
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: myMember?.displayName ?? 'Sen',
+                                      style: const TextStyle(
+                                        color: Color(0xFF69F0AE),
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const TextSpan(text: ' odaya hoş geldiniz'),
+                                  ],
+                                ),
+                              ),
+                            ),
                           for (final message in session.messages)
+                            if (!(message.isSystem &&
+                                message.body.endsWith(' odaya hoş geldiniz') &&
+                                message.senderId == me))
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: _roomChatLine(

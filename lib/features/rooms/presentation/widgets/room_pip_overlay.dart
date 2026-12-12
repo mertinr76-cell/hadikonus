@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/routing/app_router.dart';
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/room_hold.dart';
@@ -19,22 +20,11 @@ class RoomPipOverlay extends ConsumerStatefulWidget {
 class _RoomPipOverlayState extends ConsumerState<RoomPipOverlay> {
   Offset _pos = const Offset(16, 120);
   bool _placed = false;
-  GoRouter? _router;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final router = GoRouter.maybeOf(context);
-    if (router != null && !identical(router, _router)) {
-      _router?.routerDelegate.removeListener(_onRoute);
-      _router = router;
-      _router!.routerDelegate.addListener(_onRoute);
-    }
-  }
+  GoRouter? _boundRouter;
 
   @override
   void dispose() {
-    _router?.routerDelegate.removeListener(_onRoute);
+    _boundRouter?.routerDelegate.removeListener(_onRoute);
     super.dispose();
   }
 
@@ -44,19 +34,32 @@ class _RoomPipOverlayState extends ConsumerState<RoomPipOverlay> {
     }
   }
 
-  String get _path {
-    final matches = _router?.routerDelegate.currentConfiguration.matches;
-    if (matches == null || matches.isEmpty) {
-      return '';
+  void _bindRouter(GoRouter router) {
+    if (identical(router, _boundRouter)) {
+      return;
+    }
+    _boundRouter?.routerDelegate.removeListener(_onRoute);
+    _boundRouter = router;
+    _boundRouter!.routerDelegate.addListener(_onRoute);
+  }
+
+  String _pathOf(GoRouter router) {
+    final matches = router.routerDelegate.currentConfiguration.matches;
+    if (matches.isEmpty) {
+      return router.routerDelegate.currentConfiguration.uri.path;
     }
     return matches.last.matchedLocation;
   }
 
   @override
   Widget build(BuildContext context) {
+    final router = ref.watch(appRouterProvider);
+    _bindRouter(router);
+
     final held = ref.watch(heldRoomProvider);
+    final path = _pathOf(router);
     final onRoom =
-        held != null && _path.startsWith('/room/${held.roomId}');
+        held != null && path.startsWith('/room/${held.roomId}');
     final showPip = held != null && !onRoom;
     final size = MediaQuery.sizeOf(context);
     if (!_placed) {
@@ -78,7 +81,7 @@ class _RoomPipOverlayState extends ConsumerState<RoomPipOverlay> {
                 elevation: 10,
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  onTap: () => context.go(AppRoutes.roomPath(held.roomId)),
+                  onTap: () => router.go(AppRoutes.roomPath(held.roomId)),
                   borderRadius: BorderRadius.circular(18),
                   child: Ink(
                     width: 112,
