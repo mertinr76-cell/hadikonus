@@ -18,6 +18,60 @@ class RoomsRepository {
     return rows.map(VoiceRoom.fromJson).toList();
   }
 
+  Future<VoiceRoom?> fetchMyActiveRoom(String ownerId) async {
+    final row = await _client
+        .from('rooms_public')
+        .select()
+        .eq('owner_id', ownerId)
+        .eq('is_active', true)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (row == null) {
+      return null;
+    }
+    return VoiceRoom.fromJson(row);
+  }
+
+  Future<List<VoiceRoom>> listRoomsByIds(List<String> ids) async {
+    if (ids.isEmpty) {
+      return const [];
+    }
+    final rows = await _client
+        .from('rooms_public')
+        .select()
+        .inFilter('id', ids)
+        .eq('is_active', true);
+    final map = <String, VoiceRoom>{};
+    for (final row in rows) {
+      final room = VoiceRoom.fromJson(row);
+      map[room.id] = room;
+    }
+    // İstek sırasını koru (son girilenler için).
+    return [
+      for (final id in ids)
+        if (map[id] != null) map[id]!,
+    ];
+  }
+
+  /// Kullanıcının katıldığı (şu an içinde veya geçmişte) odalar.
+  Future<List<VoiceRoom>> listJoinedRooms(String userId) async {
+    final rows = await _client
+        .from('room_members')
+        .select('room_id, joined_at')
+        .eq('user_id', userId)
+        .order('joined_at', ascending: false)
+        .limit(50);
+    final ids = <String>[];
+    for (final row in rows) {
+      final id = row['room_id'] as String?;
+      if (id != null && !ids.contains(id)) {
+        ids.add(id);
+      }
+    }
+    return listRoomsByIds(ids);
+  }
+
   Future<VoiceRoom?> fetchRoom(String roomId) async {
     final row = await _client
         .from('rooms_public')

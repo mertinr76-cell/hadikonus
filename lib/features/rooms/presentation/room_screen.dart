@@ -1120,8 +1120,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ],
                     ),
                   ),
+                  // Ev/share/power’ın hemen altında: avatarlar + kişi sayısı (sağa hizalı)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(12, 2, 10, 0),
                     child: Row(
                       children: [
                         const Icon(
@@ -1138,13 +1139,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             fontSize: 12,
                           ),
                         ),
-                        const Spacer(),
-                        // Odadaki insanlar — kaydırılabilir avatar şeridi + sayı
-                        _RoomMemberAvatars(
-                          members: session.members,
-                        ),
                         if (myMember?.isStaff == true) ...[
-                          const SizedBox(width: 2),
+                          const SizedBox(width: 4),
                           _TopIconButton(
                             icon: Icons.wallpaper_rounded,
                             onTap: () => unawaited(_showThemeSheet()),
@@ -1154,6 +1150,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             onTap: () => unawaited(_showAdminSheet()),
                           ),
                         ],
+                        const Spacer(),
+                        _RoomMemberAvatars(members: session.members),
                       ],
                     ),
                   ),

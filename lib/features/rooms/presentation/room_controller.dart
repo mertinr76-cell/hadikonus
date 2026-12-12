@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:hadikonus/core/agora/agora_config.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/home/data/room_history_store.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
@@ -145,6 +146,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
 
     try {
       await repo.joinRoom(roomId: roomId);
+      unawaited(RoomHistoryStore().pushRecent(roomId));
       _sessionJoinedAt = DateTime.now().toUtc().subtract(
         const Duration(seconds: 1),
       );

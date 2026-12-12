@@ -6,44 +6,102 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
-import 'package:hadikonus/features/mall/data/mall_repository.dart';
-import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/home/data/room_history_store.dart';
+import 'package:hadikonus/features/home/presentation/daily_reward_dialog.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
 import 'package:hadikonus/features/rooms/presentation/create_room_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
-/// Falla ana “Oda / Popüler” keşif ekranı — açık zemin, teal vurgu, parti kartları.
-class HomeScreen extends ConsumerWidget {
+/// Ana “Oda” ekranı: kendi oda + Son girilen / Katılınan / Takip.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
-  Future<void> _claimDaily(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final repo = ref.read(mallRepositoryProvider);
-    if (repo == null) {
-      return;
-    }
-    try {
-      final coins = await repo.claimDailyReward();
-      refreshEconomy(ref);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.dailyRewardSuccess(coins))),
-        );
-      }
-    } on Object catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(friendlyRpcError(error))),
-        );
-      }
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int _tab = 0; // 0 son, 1 katılınan, 2 takip
+  bool _dailyTried = false;
+  List<VoiceRoom> _rooms = const [];
+  VoiceRoom? _myRoom;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_bootstrap());
+    });
+  }
+
+  Future<void> _bootstrap() async {
+    await _reload();
+    if (!_dailyTried && mounted) {
+      _dailyTried = true;
+      await maybeShowDailyRewardDialog(context, ref);
     }
   }
 
-  Future<void> _joinRoom(
-    BuildContext context,
-    WidgetRef ref, {
+  Future<void> _reload() async {
+    final user = ref.read(authUserProvider);
+    final repo = ref.read(roomsRepositoryProvider);
+    final history = ref.read(roomHistoryStoreProvider);
+    if (repo == null || user == null) {
+      setState(() {
+        _loading = false;
+        _rooms = const [];
+        _myRoom = null;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final my = await repo.fetchMyActiveRoom(user.id);
+      List<VoiceRoom> list;
+      switch (_tab) {
+        case 1:
+          list = await repo.listJoinedRooms(user.id);
+        case 2:
+          final ids = await history.followedIds();
+          list = await repo.listRoomsByIds(ids);
+        case 0:
+        default:
+          final ids = await history.recentIds();
+          if (ids.isEmpty) {
+            // İlk açılışta boş kalmasın: aktif odalardan bir dilim.
+            list = (await repo.listActiveRooms()).take(12).toList();
+          } else {
+            list = await repo.listRoomsByIds(ids);
+          }
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _myRoom = my;
+        _rooms = list;
+        _loading = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = friendlyRoomError(error);
+      });
+    }
+  }
+
+  Future<void> _joinRoom({
     required String roomId,
     required bool locked,
   }) async {
@@ -88,8 +146,10 @@ class HomeScreen extends ConsumerWidget {
 
     try {
       await repo.joinRoom(roomId: roomId, password: password);
+      await ref.read(roomHistoryStoreProvider).pushRecent(roomId);
       if (context.mounted) {
         await context.push(AppRoutes.roomPath(roomId));
+        unawaited(_reload());
       }
     } on Object catch (error) {
       if (context.mounted) {
@@ -101,28 +161,14 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final profile = ref.watch(myProfileProvider);
-    final rooms = ref.watch(activeRoomsProvider);
-    final name = profile.value?.displayName ?? l10n.homeWelcome;
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.coral,
-        foregroundColor: Colors.white,
-        onPressed: () => unawaited(showCreateRoomSheet(context, ref)),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.partyFab),
-      ),
+      backgroundColor: const Color(0xFFF3F5F8),
       body: RefreshIndicator(
         color: AppColors.tealDeep,
-        onRefresh: () async {
-          ref.invalidate(activeRoomsProvider);
-          ref.invalidate(myWalletProvider);
-          await ref.read(activeRoomsProvider.future);
-        },
+        onRefresh: _reload,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -139,195 +185,141 @@ class HomeScreen extends ConsumerWidget {
               ),
               actions: [
                 IconButton(
+                  tooltip: 'Oda oluştur',
+                  onPressed: () async {
+                    await showCreateRoomSheet(context, ref);
+                    unawaited(_reload());
+                  },
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+                IconButton(
                   tooltip: l10n.leaderboardTitle,
                   onPressed: () => context.push(AppRoutes.leaderboard),
                   icon: const Icon(Icons.emoji_events_outlined),
                 ),
               ],
             ),
-            // Crown announcement strip (Falla style)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF7C4DFF), Color(0xFFFFD54F)],
-                    ),
-                  ),
-                  child: Row(
+            if (_myRoom != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.workspace_premium, color: Colors.white),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.homeAnnounceBanner(name),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                      const Text(
+                        'Odam',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _FallaRoomRow(
+                        room: _myRoom!,
+                        highlight: true,
+                        onTap: () => unawaited(
+                          _joinRoom(
+                            roomId: _myRoom!.id,
+                            locked: _myRoom!.isLocked,
                           ),
                         ),
+                        onFollow: null,
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
+                child: Row(
                   children: [
-                    Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: () => context.push('/wallet'),
-                        borderRadius: BorderRadius.circular(16),
+                    for (final entry in const [
+                      (0, 'Son girilen'),
+                      (1, 'Katılınan'),
+                      (2, 'Takip'),
+                    ])
+                      Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                          child: Column(
-                            children: [
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Cüzdan',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    color: Colors.black.withValues(alpha: 0.35),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _HomeWalletChip(
-                                      title: 'VIP',
-                                      colors: const [
-                                        Color(0xFFFFF3C4),
-                                        Color(0xFFFFE082),
-                                      ],
-                                      accent: const Color(0xFFB8860B),
-                                      icon: Icons.workspace_premium,
-                                      onTap: () =>
-                                          context.push('/wallet?tab=gold'),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: _HomeWalletChip(
-                                      title: 'SVIP',
-                                      colors: const [
-                                        Color(0xFFFFE0D6),
-                                        Color(0xFFFFAB91),
-                                      ],
-                                      accent: const Color(0xFFE64A19),
-                                      icon: Icons.diamond,
-                                      onTap: () =>
-                                          context.push('/wallet?tab=diamond'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: _HomeTabChip(
+                            label: entry.$2,
+                            selected: _tab == entry.$1,
+                            onTap: () {
+                              setState(() => _tab = entry.$1);
+                              unawaited(_reload());
+                            },
                           ),
                         ),
                       ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => unawaited(_claimDaily(context, ref)),
-                        child: Text(l10n.claimDailyReward),
-                      ),
-                    ),
                   ],
                 ),
               ),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-                child: Row(
-                  children: [
-                    Text(
-                      l10n.popularRoomsTab,
-                      style: const TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 28,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppColors.teal,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            rooms.when(
-              loading: () => const SliverToBoxAdapter(
+            if (_loading)
+              const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.all(40),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-              ),
-              error: (error, _) => SliverToBoxAdapter(
+              )
+            else if (_error != null)
+              SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(friendlyRoomError(error)),
+                  child: Text(_error!),
+                ),
+              )
+            else if (_rooms.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Text(
+                    _tab == 2
+                        ? 'Henüz takip ettiğin oda yok. Odadayken takip ekleyebilirsin.'
+                        : _tab == 1
+                            ? 'Katıldığın oda geçmişi boş.'
+                            : 'Son girilen oda yok. Bir odaya girince burada görünür.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.black54),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                sliver: SliverList.separated(
+                  itemCount: _rooms.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final room = _rooms[index];
+                    return _FallaRoomRow(
+                      room: room,
+                      onTap: () => unawaited(
+                        _joinRoom(
+                          roomId: room.id,
+                          locked: room.isLocked,
+                        ),
+                      ),
+                      onFollow: () async {
+                        await ref
+                            .read(roomHistoryStoreProvider)
+                            .toggleFollow(room.id);
+                        if (_tab == 2) {
+                          unawaited(_reload());
+                        }
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Takip listesi güncellendi'),
+                            ),
+                          );
+                        }
+                      },
+                    );
+                  },
                 ),
               ),
-              data: (items) {
-                if (items.isEmpty) {
-                  return SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(l10n.noRoomsYet),
-                    ),
-                  );
-                }
-                return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-                  sliver: SliverList.separated(
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final room = items[index];
-                      return _FallaRoomRow(
-                        room: room,
-                        onTap: () => unawaited(
-                          _joinRoom(
-                            context,
-                            ref,
-                            roomId: room.id,
-                            locked: room.isLocked,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
           ],
         ),
       ),
@@ -335,46 +327,38 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeWalletChip extends StatelessWidget {
-  const _HomeWalletChip({
-    required this.title,
-    required this.colors,
-    required this.accent,
-    required this.icon,
+class _HomeTabChip extends StatelessWidget {
+  const _HomeTabChip({
+    required this.label,
+    required this.selected,
     required this.onTap,
   });
 
-  final String title;
-  final List<Color> colors;
-  final Color accent;
-  final IconData icon;
+  final String label;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Ink(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(colors: colors),
-        ),
-        child: Row(
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-              ),
+    return Material(
+      color: selected ? AppColors.teal.withValues(alpha: 0.16) : Colors.white,
+      borderRadius: BorderRadius.circular(99),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(99),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              color: selected ? AppColors.tealDeep : Colors.black54,
             ),
-            const Spacer(),
-            Icon(icon, color: accent),
-          ],
+          ),
         ),
       ),
     );
@@ -382,10 +366,17 @@ class _HomeWalletChip extends StatelessWidget {
 }
 
 class _FallaRoomRow extends StatelessWidget {
-  const _FallaRoomRow({required this.room, required this.onTap});
+  const _FallaRoomRow({
+    required this.room,
+    required this.onTap,
+    this.onFollow,
+    this.highlight = false,
+  });
 
   final VoiceRoom room;
   final VoidCallback onTap;
+  final VoidCallback? onFollow;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +388,16 @@ class _FallaRoomRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: Padding(
+        child: Container(
+          decoration: highlight
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.gold.withValues(alpha: 0.55),
+                    width: 1.4,
+                  ),
+                )
+              : null,
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
@@ -457,23 +457,32 @@ class _FallaRoomRow extends StatelessWidget {
                           l10n.roomSeatSummary(room.micSeatCount),
                           AppColors.coral,
                         ),
+                        if (room.displayId != null)
+                          _Chip('ID ${room.displayId}', AppColors.goldDeep),
                       ],
                     ),
                   ],
                 ),
               ),
-              Column(
-                children: [
-                  Icon(Icons.people_alt, color: Colors.grey.shade500, size: 18),
-                  Text(
-                    '${room.micSeatCount}',
-                    style: TextStyle(
-                      color: Colors.grey.shade700,
-                      fontWeight: FontWeight.w700,
+              if (onFollow != null)
+                IconButton(
+                  tooltip: 'Takip',
+                  onPressed: onFollow,
+                  icon: const Icon(Icons.favorite_border, color: AppColors.coral),
+                )
+              else
+                Column(
+                  children: [
+                    Icon(Icons.people_alt, color: Colors.grey.shade500, size: 18),
+                    Text(
+                      '${room.micSeatCount}',
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -494,14 +503,14 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

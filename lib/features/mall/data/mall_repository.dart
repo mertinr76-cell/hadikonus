@@ -79,6 +79,62 @@ class MallRepository {
     return int.parse('$result');
   }
 
+  Future<List<({int day, int coins})>> fetchDailyRewardSchedule() async {
+    final rows = await _client
+        .from('daily_rewards')
+        .select('day_number, coin_amount')
+        .order('day_number');
+    return [
+      for (final row in rows)
+        (
+          day: row['day_number'] as int,
+          coins: row['coin_amount'] as int,
+        ),
+    ];
+  }
+
+  /// Bugün alındı mı + sıradaki gün numarası (1–7).
+  Future<({bool claimedToday, int streakDay})> fetchDailyRewardStatus(
+    String userId,
+  ) async {
+    // TR (UTC+3) takvim günü — sunucudaki istanbul_today ile uyumlu.
+    final nowTr = DateTime.now().toUtc().add(const Duration(hours: 3));
+    final todayIso =
+        '${nowTr.year.toString().padLeft(4, '0')}-'
+        '${nowTr.month.toString().padLeft(2, '0')}-'
+        '${nowTr.day.toString().padLeft(2, '0')}';
+    final yesterday = nowTr.subtract(const Duration(days: 1));
+    final yesterdayIso =
+        '${yesterday.year.toString().padLeft(4, '0')}-'
+        '${yesterday.month.toString().padLeft(2, '0')}-'
+        '${yesterday.day.toString().padLeft(2, '0')}';
+
+    final todayRow = await _client
+        .from('daily_checkins')
+        .select('day_number')
+        .eq('user_id', userId)
+        .eq('claimed_on', todayIso)
+        .maybeSingle();
+    if (todayRow != null) {
+      return (
+        claimedToday: true,
+        streakDay: todayRow['day_number'] as int,
+      );
+    }
+
+    final yRow = await _client
+        .from('daily_checkins')
+        .select('day_number')
+        .eq('user_id', userId)
+        .eq('claimed_on', yesterdayIso)
+        .maybeSingle();
+    if (yRow != null) {
+      final last = yRow['day_number'] as int;
+      return (claimedToday: false, streakDay: (last % 7) + 1);
+    }
+    return (claimedToday: false, streakDay: 1);
+  }
+
   Future<int> convertDiamonds(int amount) async {
     final result = await _client.rpc(
       'convert_diamonds',
