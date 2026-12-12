@@ -990,16 +990,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
+                                        horizontal: 9,
+                                        vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(6),
                                         gradient: const LinearGradient(
                                           colors: [
-                                            Color(0xFFB8860B),
-                                            Color(0xFFFFC94A),
+                                            Color(0xFF8B1A1A),
+                                            Color(0xFFD4A017),
+                                            Color(0xFFFFD54F),
                                           ],
+                                        ),
+                                        border: Border.all(
+                                          color: const Color(0xFFFFE082)
+                                              .withValues(alpha: 0.55),
                                         ),
                                       ),
                                       child: Text(
@@ -1011,6 +1016,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                           color: Colors.white,
                                           fontWeight: FontWeight.w900,
                                           fontSize: 12,
+                                          letterSpacing: 0.2,
                                         ),
                                       ),
                                     ),
@@ -1122,34 +1128,31 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         style: TextStyle(color: scheme.error),
                       ),
                     ),
+                  // Mik sahnesi — içeriğe göre yükseklik (boş boşluk bırakma)
+                  if (session.loading && session.seats.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    MicStage(
+                      layout: session.room?.micLayout ?? 'ten',
+                      seats: session.seats,
+                      myUserId: me,
+                      canModerate: myMember?.isStaff == true,
+                      onSeatTap: (seat) => unawaited(
+                        _handleSeatTap(
+                          seat: seat,
+                          isStaff: myMember?.isStaff == true,
+                          onMic: session.seats.any((s) => s.userId == me),
+                          me: me,
+                        ),
+                      ),
+                    ),
+                  // —— Sohbet sekmeleri + feed (miklerin hemen altı) ——
                   Expanded(
-                    flex: 5,
-                    child: session.loading && session.seats.isEmpty
-                        ? const Center(child: CircularProgressIndicator())
-                        : SingleChildScrollView(
-                            child: MicStage(
-                              layout: session.room?.micLayout ?? 'ten',
-                              seats: session.seats,
-                              myUserId: me,
-                              canModerate: myMember?.isStaff == true,
-                              onSeatTap: (seat) => unawaited(
-                                _handleSeatTap(
-                                  seat: seat,
-                                  isStaff: myMember?.isStaff == true,
-                                  onMic: session.seats.any(
-                                    (s) => s.userId == me,
-                                  ),
-                                  me: me,
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                  // —— Sohbet sekmeleri + feed ——
-                  Expanded(
-                    flex: 4,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 56, 0),
+                      padding: const EdgeInsets.fromLTRB(12, 2, 58, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1161,32 +1164,48 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                 (2, 'Hediye'),
                               ])
                                 Padding(
-                                  padding: const EdgeInsets.only(right: 14),
+                                  padding: const EdgeInsets.only(right: 16),
                                   child: GestureDetector(
                                     onTap: () =>
                                         setState(() => _chatTab = entry.$1),
-                                    child: Text(
-                                      entry.$2,
-                                      style: TextStyle(
-                                        color: _chatTab == entry.$1
-                                            ? Colors.white
-                                            : Colors.white54,
-                                        fontWeight: _chatTab == entry.$1
-                                            ? FontWeight.w800
-                                            : FontWeight.w500,
-                                        fontSize: 13,
-                                      ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          entry.$2,
+                                          style: TextStyle(
+                                            color: _chatTab == entry.$1
+                                                ? Colors.white
+                                                : Colors.white60,
+                                            fontWeight: _chatTab == entry.$1
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Container(
+                                          width: 22,
+                                          height: 2.5,
+                                          decoration: BoxDecoration(
+                                            color: _chatTab == entry.$1
+                                                ? Colors.white
+                                                : Colors.transparent,
+                                            borderRadius:
+                                                BorderRadius.circular(99),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           Expanded(
                             child: ListView(
                               padding: EdgeInsets.zero,
                               children: [
-                                if (_chatTab != 2)
+                                if (_chatTab == 0)
                                   const Padding(
                                     padding: EdgeInsets.only(bottom: 8),
                                     child: Text(
@@ -1200,7 +1219,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                       ),
                                     ),
                                   ),
-                                if (_chatTab != 2 &&
+                                if (_chatTab == 0 &&
                                     session.room?.announcement.isNotEmpty ==
                                         true)
                                   _ChatBubble(
@@ -1227,7 +1246,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                       ),
                                     ),
                                   ),
-                                if (_chatTab != 2 &&
+                                if (_chatTab == 0 &&
                                     (myMember?.displayName != null ||
                                         me != null))
                                   _ChatBubble(
@@ -1277,7 +1296,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ),
                   if (_composerOpen)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 58, 6),
                       child: Container(
                         height: 40,
                         decoration: BoxDecoration(
@@ -1335,12 +1354,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             }
                           },
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _GlassCircleButton(
                           icon: Icons.volume_up_outlined,
                           onTap: () {},
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _GlassCircleButton(
                           icon: session.localMuted
                               ? Icons.mic_off
@@ -1348,17 +1367,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           onTap: () =>
                               unawaited(controller.toggleLocalMute()),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _GlassCircleButton(
                           icon: Icons.emoji_emotions_outlined,
                           onTap: () {},
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _GlassCircleButton(
                           icon: Icons.notifications_none,
                           onTap: () => unawaited(_showPacketSheet()),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _GlassCircleButton(
                           icon: Icons.apps,
                           onTap: () => unawaited(_showToolsSheet()),
@@ -1369,7 +1388,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFF26C6DA), Color(0xFF00897B)],
+                            colors: [Color(0xFFFF8A65), Color(0xFFE91E63)],
                           ),
                           child: const Icon(
                             Icons.card_giftcard_rounded,
@@ -1382,10 +1401,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ),
                 ],
               ),
-              // Sağ yan oyun kısayolu
+              // Sağ yan oyun kısayolu (mik ile sohbet arası)
               Positioned(
-                right: 10,
-                bottom: 86,
+                right: 8,
+                top: 210,
                 child: Column(
                   children: [
                     if (session.packets.isNotEmpty)

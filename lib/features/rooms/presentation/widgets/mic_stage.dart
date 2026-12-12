@@ -109,11 +109,11 @@ class MicStage extends StatelessWidget {
       case 'ten':
       default:
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
           child: Column(
             children: [
               _row([0, 1, 2, 3, 4], throne: false),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               _row([5, 6, 7, 8, 9], throne: false),
             ],
           ),
@@ -141,7 +141,7 @@ class SeatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
-    final size = isThrone ? 68.0 : 52.0;
+    final size = isThrone ? 70.0 : 56.0;
 
     Widget avatar;
     if (seat.isLocked) {
