@@ -32,6 +32,9 @@ class GameRoundResult {
     this.score,
     this.symbol,
     this.win,
+    this.winner,
+    this.target,
+    this.mult,
   });
 
   final String game;
@@ -41,6 +44,9 @@ class GameRoundResult {
   final int? score;
   final String? symbol;
   final bool? win;
+  final String? winner;
+  final String? target;
+  final int? mult;
 
   factory GameRoundResult.fromJson(Map<String, dynamic> json) {
     return GameRoundResult(
@@ -51,6 +57,9 @@ class GameRoundResult {
       score: (json['score'] as num?)?.toInt(),
       symbol: json['symbol'] as String?,
       win: json['win'] as bool?,
+      winner: json['winner'] as String?,
+      target: json['target'] as String?,
+      mult: (json['mult'] as num?)?.toInt(),
     );
   }
 }
@@ -64,6 +73,7 @@ class GamesRepository {
     required String roomId,
     required String gameCode,
     required int stake,
+    String? target,
   }) async {
     final result = await _client.rpc(
       'play_room_game',
@@ -71,6 +81,7 @@ class GamesRepository {
         'p_room_id': roomId,
         'p_game_code': gameCode,
         'p_stake': stake,
+        'p_target': target,
       },
     );
     return GameRoundResult.fromJson(Map<String, dynamic>.from(result as Map));

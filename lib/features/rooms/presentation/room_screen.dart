@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
-import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
+import 'package:hadikonus/features/games/presentation/room_casino_panel.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
@@ -50,6 +50,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   bool _composerOpen = false;
   bool _mentionOpen = false;
   String _mentionQuery = '';
+  bool _casinoOpen = false;
 
   @override
   void initState() {
@@ -2063,20 +2064,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                       ),
                     _AccentCircleButton(
-                      onTap: () => unawaited(
-                        showRoomGamesSheet(
-                          context,
-                          ref,
-                          roomId: widget.roomId,
-                        ),
-                      ),
+                      onTap: () => setState(() => _casinoOpen = !_casinoOpen),
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [Color(0xFF9C27B0), Color(0xFFE91E63)],
                       ),
-                      child: const Icon(
-                        Icons.sports_esports,
+                      child: Icon(
+                        _casinoOpen
+                            ? Icons.close
+                            : Icons.sports_esports,
                         color: Colors.white,
                         size: 26,
                       ),
@@ -2084,6 +2081,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   ],
                 ),
               ),
+              if (_casinoOpen)
+                RoomCasinoPanel(
+                  roomId: widget.roomId,
+                  onClose: () => setState(() => _casinoOpen = false),
+                ),
               GiftFlyTray(gift: session.giftBurst),
               if (session.giftBurst != null)
                 GiftBurstOverlay(
