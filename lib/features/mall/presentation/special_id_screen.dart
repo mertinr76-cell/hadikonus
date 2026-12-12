@@ -124,6 +124,16 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
         .where((p) => p.kind == 'lucky_id')
         .toList();
     final list = _filter(lucky);
+    final showcase = <(String, int)>[
+      ('42458888', 8888),
+      ('35089999', 9999),
+      ('80109999', 12000),
+      ('38869999', 15000),
+      ('78691111', 18000),
+      ('40454444', 22000),
+      ('KING', 100000),
+      ('VIP777', 250000),
+    ];
     final selected = _selected != null && list.any((p) => p.id == _selected!.id)
         ? list.firstWhere((p) => p.id == _selected!.id)
         : (list.isEmpty ? null : list.first);
@@ -342,16 +352,32 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
           Expanded(
             child: products.isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : list.isEmpty
-                    ? Center(
-                        child: Text(
-                          _letterMode
-                              ? 'Harfli ID yok — ara ile özel iste'
-                              : 'Bu seviyede rakam ID yok',
-                          style: const TextStyle(color: Colors.white54),
-                        ),
-                      )
-                    : GridView.builder(
+                : Builder(
+                    builder: (context) {
+                      final q = _search.text.trim().toLowerCase();
+                      final showcaseFiltered = showcase.where((e) {
+                        final id = e.$1;
+                        final isLetter = RegExp(r'[A-Za-z]').hasMatch(id);
+                        if (_letterMode != isLetter) {
+                          return false;
+                        }
+                        if (q.isNotEmpty && !id.toLowerCase().contains(q)) {
+                          return false;
+                        }
+                        return true;
+                      }).toList();
+                      final total = list.length + showcaseFiltered.length;
+                      if (total == 0) {
+                        return Center(
+                          child: Text(
+                            _letterMode
+                                ? 'Harfli ID yok — ara ile özel iste'
+                                : 'Bu seviyede rakam ID yok',
+                            style: const TextStyle(color: Colors.white54),
+                          ),
+                        );
+                      }
+                      return GridView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
@@ -360,93 +386,44 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                           crossAxisSpacing: 12,
                           childAspectRatio: 1.55,
                         ),
-                        itemCount: list.length,
+                        itemCount: total,
                         itemBuilder: (context, index) {
-                          final p = list[index];
-                          final owned = profile.value?.luckyId != null &&
-                              profile.value!.luckyId!.toLowerCase() ==
-                                  (p.luckyId ?? '').toLowerCase();
-                          final on = selected?.id == p.id;
-                          return GestureDetector(
-                            onTap: () => setState(() => _selected = p),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                gradient: LinearGradient(
-                                  colors: owned
-                                      ? const [
-                                          Color(0xFF1B3A2A),
-                                          Color(0xFF0E1A12),
-                                        ]
-                                      : const [
-                                          Color(0xFF2A2118),
-                                          Color(0xFF12100C),
-                                        ],
-                                ),
-                                border: Border.all(
-                                  color: on
-                                      ? const Color(0xFFFFD54F)
-                                      : const Color(0xFFFFD54F)
-                                          .withValues(alpha: 0.25),
-                                  width: on ? 1.6 : 1,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 28,
-                                        height: 28,
-                                        alignment: Alignment.center,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              Color(0xFFFFD54F),
-                                              Color(0xFFFF8F00),
-                                            ],
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'ID',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                      const Spacer(),
-                                      Text(
-                                        owned ? 'Sende' : '${p.coinPrice}',
-                                        style: TextStyle(
-                                          color: owned
-                                              ? Colors.white70
-                                              : const Color(0xFFFFD54F),
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
+                          if (index < list.length) {
+                            final p = list[index];
+                            final owned = profile.value?.luckyId != null &&
+                                profile.value!.luckyId!.toLowerCase() ==
+                                    (p.luckyId ?? '').toLowerCase();
+                            final on = selected?.id == p.id;
+                            return _IdCard(
+                              id: p.luckyId ?? '—',
+                              priceLabel: owned ? 'Sende' : '${p.coinPrice}',
+                              owned: owned,
+                              selected: on,
+                              onTap: () => setState(() => _selected = p),
+                            );
+                          }
+                          final e = showcaseFiltered[index - list.length];
+                          return _IdCard(
+                            id: e.$1,
+                            priceLabel: '${e.$2}',
+                            owned: false,
+                            selected: false,
+                            onTap: () {
+                              _search.text = e.$1;
+                              setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '${e.$1} vitrin — ara ile özel satın al',
                                   ),
-                                  const Spacer(),
-                                  Text(
-                                    p.luckyId ?? '—',
-                                    style: const TextStyle(
-                                      color: Color(0xFFFFB300),
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 22,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           );
                         },
-                      ),
+                      );
+                    },
+                  ),
           ),
           SafeArea(
             top: false,
@@ -487,6 +464,92 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _IdCard extends StatelessWidget {
+  const _IdCard({
+    required this.id,
+    required this.priceLabel,
+    required this.owned,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String id;
+  final String priceLabel;
+  final bool owned;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            colors: owned
+                ? const [Color(0xFF1B3A2A), Color(0xFF0E1A12)]
+                : const [Color(0xFF2A2118), Color(0xFF12100C)],
+          ),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFFFFD54F)
+                : const Color(0xFFFFD54F).withValues(alpha: 0.25),
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFFD54F), Color(0xFFFF8F00)],
+                    ),
+                  ),
+                  child: const Text(
+                    'ID',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  priceLabel,
+                  style: TextStyle(
+                    color: owned ? Colors.white70 : const Color(0xFFFFD54F),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              id,
+              style: const TextStyle(
+                color: Color(0xFFFFB300),
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
