@@ -10,13 +10,23 @@ alter table public.rooms
 alter table public.rooms
   add column if not exists throne_unlocked boolean not null default false;
 
+-- Önce temizle; her sahibin en yeni aktif odasına public_id yaz.
+update public.rooms set display_id = null where display_id is not null;
+
 update public.rooms r
 set display_id = p.public_id
 from public.profiles p
 where r.owner_id = p.id
-  and r.display_id is null;
+  and r.id = (
+    select r2.id
+    from public.rooms r2
+    where r2.owner_id = r.owner_id
+    order by r2.is_active desc, r2.created_at desc
+    limit 1
+  );
 
-create unique index if not exists rooms_display_id_uidx
+drop index if exists rooms_display_id_uidx;
+create unique index rooms_display_id_uidx
   on public.rooms (display_id)
   where display_id is not null;
 
@@ -154,7 +164,9 @@ begin
   end if;
 
   update public.rooms
-  set is_active = false, updated_at = now()
+  set is_active = false,
+      display_id = null,
+      updated_at = now()
   where owner_id = v_uid and is_active = true;
 
   insert into public.rooms (
