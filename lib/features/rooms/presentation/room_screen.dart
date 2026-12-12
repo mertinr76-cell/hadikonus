@@ -45,12 +45,122 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   String? _winnerShownFor;
   int _chatTab = 0; // 0 tüm, 1 sohbet, 2 hediye
   bool _composerOpen = false;
+  bool _mentionOpen = false;
+  String _mentionQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _chatController.addListener(_onChatTextChanged);
+  }
 
   @override
   void dispose() {
+    _chatController.removeListener(_onChatTextChanged);
     _chatController.dispose();
     _chatFocus.dispose();
     super.dispose();
+  }
+
+  void _onChatTextChanged() {
+    final text = _chatController.text;
+    final cursor = _chatController.selection.baseOffset;
+    if (cursor < 0 || cursor > text.length) {
+      if (_mentionOpen) {
+        setState(() => _mentionOpen = false);
+      }
+      return;
+    }
+    final before = text.substring(0, cursor);
+    final at = before.lastIndexOf('@');
+    if (at < 0) {
+      if (_mentionOpen) {
+        setState(() => _mentionOpen = false);
+      }
+      return;
+    }
+    if (at > 0) {
+      final prev = before[at - 1];
+      if (prev.trim().isNotEmpty && prev != '(') {
+        if (_mentionOpen) {
+          setState(() => _mentionOpen = false);
+        }
+        return;
+      }
+    }
+    final query = before.substring(at + 1);
+    if (query.contains(' ') || query.contains('\n')) {
+      if (_mentionOpen) {
+        setState(() => _mentionOpen = false);
+      }
+      return;
+    }
+    setState(() {
+      _mentionOpen = true;
+      _mentionQuery = query.toLowerCase();
+    });
+  }
+
+  void _insertMention(RoomMember member) {
+    final name = (member.displayName ?? 'üye').trim();
+    if (name.isEmpty) {
+      return;
+    }
+    final text = _chatController.text;
+    final cursor = _chatController.selection.baseOffset.clamp(0, text.length);
+    final before = text.substring(0, cursor);
+    final after = text.substring(cursor);
+    final at = before.lastIndexOf('@');
+    final prefix = at >= 0 ? before.substring(0, at) : before;
+    final inserted = '$prefix@$name ';
+    _chatController.value = TextEditingValue(
+      text: '$inserted$after',
+      selection: TextSelection.collapsed(offset: inserted.length),
+    );
+    setState(() {
+      _composerOpen = true;
+      _mentionOpen = false;
+    });
+    _chatFocus.requestFocus();
+  }
+
+  void _mentionMember({
+    required String userId,
+    String? displayName,
+  }) {
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    RoomMember? member;
+    for (final m in session.members) {
+      if (m.userId == userId) {
+        member = m;
+        break;
+      }
+    }
+    member ??= RoomMember(
+      roomId: widget.roomId,
+      userId: userId,
+      role: 'member',
+      isMuted: false,
+      displayName: displayName,
+    );
+    setState(() => _composerOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final name = (member!.displayName ?? 'üye').trim();
+      final current = _chatController.text;
+      final needsSpace =
+          current.isNotEmpty && !current.endsWith(' ') && !current.endsWith('\n');
+      final addition = '${needsSpace ? ' ' : ''}@$name ';
+      final next = '$current$addition';
+      _chatController.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: next.length),
+      );
+      _chatFocus.requestFocus();
+      setState(() => _mentionOpen = false);
+    });
   }
 
   Future<void> _openPkStart() {
@@ -696,6 +806,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         onGift: () => unawaited(_showGiftSheet()),
         onFollowRoom: () => unawaited(
           ref.read(roomHistoryStoreProvider).toggleFollow(widget.roomId),
+        ),
+        onMention: () => _mentionMember(
+          userId: seat.userId!,
+          displayName: seat.displayName,
         ),
       );
       return;
@@ -1453,6 +1567,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           members: session.members,
                           roomId: widget.roomId,
                           onGift: () => unawaited(_showGiftSheet()),
+                          onMention: (m) => _mentionMember(
+                            userId: m.userId,
+                            displayName: m.displayName,
+                          ),
                         ),
                       ],
                     ),
@@ -1655,7 +1773,22 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ),
                     ),
                   ),
-                  if (_composerOpen)
+                  if (_composerOpen) ...[
+                    if (_mentionOpen)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 58, 4),
+                        child: _MentionPicker(
+                          members: [
+                            for (final m in session.members)
+                              if (_mentionQuery.isEmpty ||
+                                  (m.displayName ?? '')
+                                      .toLowerCase()
+                                      .contains(_mentionQuery))
+                                m,
+                          ],
+                          onPick: _insertMention,
+                        ),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 58, 6),
                       child: Container(
@@ -1685,7 +1818,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                           onSubmitted: (value) async {
                             _chatController.clear();
-                            setState(() => _composerOpen = false);
+                            setState(() {
+                              _composerOpen = false;
+                              _mentionOpen = false;
+                            });
                             try {
                               await controller.sendChat(value);
                             } on Object catch (error) {
@@ -1701,6 +1837,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                       ),
                     ),
+                  ],
                   // —— Alt bar (Falla SS: geniş “Bir şey söyl…” + az ikon + hediye) ——
                   Padding(
                     padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
@@ -1935,14 +2072,134 @@ Widget _roomChatLine({
               fontSize: 12,
             ),
           ),
-          TextSpan(
-            text: message.body,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
-          ),
+          ..._mentionSpans(message.body),
         ],
       ),
     ),
   );
+}
+
+List<InlineSpan> _mentionSpans(String body) {
+  final spans = <InlineSpan>[];
+  final re = RegExp(r'@([^\s@]+)');
+  var start = 0;
+  for (final match in re.allMatches(body)) {
+    if (match.start > start) {
+      spans.add(
+        TextSpan(
+          text: body.substring(start, match.start),
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+        ),
+      );
+    }
+    spans.add(
+      TextSpan(
+        text: match.group(0),
+        style: const TextStyle(
+          color: Color(0xFF40C4FF),
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+    start = match.end;
+  }
+  if (start < body.length) {
+    spans.add(
+      TextSpan(
+        text: body.substring(start),
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+      ),
+    );
+  }
+  if (spans.isEmpty) {
+    spans.add(
+      TextSpan(
+        text: body,
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+      ),
+    );
+  }
+  return spans;
+}
+
+class _MentionPicker extends StatelessWidget {
+  const _MentionPicker({
+    required this.members,
+    required this.onPick,
+  });
+
+  final List<RoomMember> members;
+  final void Function(RoomMember member) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    if (members.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 140),
+        decoration: BoxDecoration(
+          color: const Color(0xEE1A1F2E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          itemCount: members.length.clamp(0, 8),
+          separatorBuilder: (_, _) =>
+              const Divider(height: 1, color: Colors.white12),
+          itemBuilder: (context, index) {
+            final m = members[index];
+            final name = m.displayName ?? 'Üye';
+            return InkWell(
+              onTap: () => onPick(m),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: const Color(0xFF5C6BC0),
+                      backgroundImage:
+                          m.avatarUrl != null && m.avatarUrl!.isNotEmpty
+                              ? NetworkImage(m.avatarUrl!)
+                              : null,
+                      child: m.avatarUrl == null || m.avatarUrl!.isEmpty
+                          ? Text(
+                              name.substring(0, 1).toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                              ),
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '@$name',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
@@ -2034,11 +2291,13 @@ class _RoomMemberAvatars extends ConsumerWidget {
     required this.members,
     required this.roomId,
     required this.onGift,
+    this.onMention,
   });
 
   final List<RoomMember> members;
   final String roomId;
   final VoidCallback onGift;
+  final void Function(RoomMember member)? onMention;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2091,6 +2350,9 @@ class _RoomMemberAvatars extends ConsumerWidget {
                                 .read(roomHistoryStoreProvider)
                                 .toggleFollow(roomId),
                           ),
+                          onMention: onMention == null
+                              ? null
+                              : () => onMention!(m),
                         ),
                       ),
                       child: CircleAvatar(

@@ -16,7 +16,7 @@ import 'package:hadikonus/features/rooms/presentation/create_room_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
-/// Ana “Oda” ekranı: kendi oda + Son girilen / Katılınan / Takip.
+/// Ana “Oda” ekranı: sayfa 0 kişisel, sayfa 1 keşif (İlgili/Popüler/Yeni).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -25,8 +25,10 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _section = 0; // 0 ilgili, 1 popüler, 2 yeni
-  int _tab = 0; // ilgili alt: 0 son, 1 katılınan, 2 takip
+  final _pageController = PageController();
+  int _homePage = 0; // 0 kişisel, 1 keşif
+  int _section = 0; // keşif: 0 ilgili, 1 popüler, 2 yeni
+  int _tab = 0; // kişisel: 0 son, 1 katılınan, 2 takip
   bool _dailyTried = false;
   List<VoiceRoom> _rooms = const [];
   VoiceRoom? _myRoom;
@@ -39,6 +41,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_bootstrap());
     });
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   Future<void> _bootstrap() async {
@@ -68,22 +76,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final my = await repo.fetchMyActiveRoom(user.id);
       List<VoiceRoom> list;
-      if (_section == 1) {
-        // Popüler: aktif odalar (başlık/kapak dolu olanlar öne)
-        list = await repo.listActiveRooms();
-        int score(VoiceRoom r) =>
-            (r.coverUrl != null && r.coverUrl!.isNotEmpty ? 2 : 0) +
-            (r.announcement.isNotEmpty ? 1 : 0) +
-            (r.title.trim().length > 4 ? 1 : 0);
-        list = [...list]..sort((a, b) => score(b).compareTo(score(a)));
-      } else if (_section == 2) {
-        // Yeni: en yeni oluşturulanlar
-        list = await repo.listActiveRooms();
-        list = [...list]..sort((a, b) {
-            final aAt = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-            final bAt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-            return bAt.compareTo(aAt);
-          });
+      if (_homePage == 1) {
+        if (_section == 1) {
+          list = await repo.listActiveRooms();
+          int score(VoiceRoom r) =>
+              (r.coverUrl != null && r.coverUrl!.isNotEmpty ? 2 : 0) +
+              (r.announcement.isNotEmpty ? 1 : 0) +
+              (r.title.trim().length > 4 ? 1 : 0);
+          list = [...list]..sort((a, b) => score(b).compareTo(score(a)));
+        } else if (_section == 2) {
+          list = await repo.listActiveRooms();
+          list = [...list]..sort((a, b) {
+              final aAt = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+              final bAt = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return bAt.compareTo(aAt);
+            });
+        } else {
+          // İlgili (keşif): aktif odalar
+          list = await repo.listActiveRooms();
+        }
       } else {
         switch (_tab) {
           case 1:
@@ -104,8 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (!mounted) {
         return;
       }
-      // İlgili alt sekmelerde Odam kartını tekrarlama; Popüler/Yeni'de kalsın.
-      final filtered = (my == null || _section != 0)
+      final filtered = (my == null || _homePage != 0)
           ? list
           : [for (final r in list) if (r.id != my.id) r];
       setState(() {
@@ -183,6 +193,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  String get _emptyCopy {
+    if (_homePage == 1) {
+      return _section == 1
+          ? 'Popüler oda henüz yok.'
+          : _section == 2
+              ? 'Yeni oda henüz yok.'
+              : 'İlgili oda henüz yok.';
+    }
+    return _tab == 2
+        ? 'Henüz takip ettiğin oda yok. Odadayken takip ekleyebilirsin.'
+        : _tab == 1
+            ? 'Katıldığın oda geçmişi boş.'
+            : 'Son girilen oda yok. Bir odaya girince burada görünür.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -190,197 +215,272 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: s.page,
-      body: RefreshIndicator(
-        color: AppColors.tealDeep,
-        onRefresh: _reload,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverAppBar(
-              floating: true,
-              backgroundColor: s.card,
-              foregroundColor: s.ink,
-              title: Text(
-                l10n.navHome,
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  color: s.ink,
-                ),
-              ),
-              actions: [
-                IconButton(
-                  tooltip: 'Oda oluştur',
-                  onPressed: () async {
-                    await showCreateRoomSheet(context, ref);
-                    unawaited(_reload());
-                  },
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-                IconButton(
-                  tooltip: l10n.leaderboardTitle,
-                  onPressed: () => context.push(AppRoutes.leaderboard),
-                  icon: const Icon(Icons.emoji_events_outlined),
-                ),
-              ],
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                child: Row(
-                  children: [
-                    for (final entry in const [
-                      (0, 'İlgili'),
-                      (1, 'Popüler'),
-                      (2, 'Yeni'),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: _HomeTabChip(
-                            label: entry.$2,
-                            selected: _section == entry.$1,
-                            onTap: () {
-                              setState(() => _section = entry.$1);
-                              unawaited(_reload());
-                            },
+      body: Column(
+        children: [
+          Material(
+            color: s.card,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: kToolbarHeight,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            l10n.navHome,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                              color: s.ink,
+                            ),
                           ),
                         ),
+                        IconButton(
+                          tooltip: 'Oda oluştur',
+                          onPressed: () async {
+                            await showCreateRoomSheet(context, ref);
+                            unawaited(_reload());
+                          },
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                        IconButton(
+                          tooltip: l10n.leaderboardTitle,
+                          onPressed: () => context.push(AppRoutes.leaderboard),
+                          icon: const Icon(Icons.emoji_events_outlined),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < 2; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: _homePage == i ? 16 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(99),
+                              color: _homePage == i
+                                  ? AppColors.teal
+                                  : s.muted.withValues(alpha: 0.35),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              onPageChanged: (page) {
+                setState(() => _homePage = page);
+                unawaited(_reload());
+              },
+              children: [
+                _buildPersonalPage(s),
+                _buildDiscoverPage(s),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPersonalPage(AppSurfaces s) {
+    return RefreshIndicator(
+      color: AppColors.tealDeep,
+      onRefresh: _reload,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (_myRoom != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Odam',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        color: s.ink,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    _FallaRoomRow(
+                      room: _myRoom!,
+                      highlight: true,
+                      onTap: () => unawaited(
+                        _joinRoom(
+                          roomId: _myRoom!.id,
+                          locked: _myRoom!.isLocked,
+                        ),
+                      ),
+                      onFollow: null,
+                    ),
                   ],
                 ),
               ),
             ),
-            if (_section == 0 && _myRoom != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Odam',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: s.ink,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+              child: Row(
+                children: [
+                  for (final entry in const [
+                    (0, 'Son girilen'),
+                    (1, 'Katılınan'),
+                    (2, 'Takip'),
+                  ])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _HomeTabChip(
+                          label: entry.$2,
+                          selected: _tab == entry.$1,
+                          onTap: () {
+                            setState(() => _tab = entry.$1);
+                            unawaited(_reload());
+                          },
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      _FallaRoomRow(
-                        room: _myRoom!,
-                        highlight: true,
-                        onTap: () => unawaited(
-                          _joinRoom(
-                            roomId: _myRoom!.id,
-                            locked: _myRoom!.isLocked,
-                          ),
-                        ),
-                        onFollow: null,
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-            if (_section == 0)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                  child: Row(
-                    children: [
-                      for (final entry in const [
-                        (0, 'Son girilen'),
-                        (1, 'Katılınan'),
-                        (2, 'Takip'),
-                      ])
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: _HomeTabChip(
-                              label: entry.$2,
-                              selected: _tab == entry.$1,
-                              onTap: () {
-                                setState(() => _tab = entry.$1);
-                                unawaited(_reload());
-                              },
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            if (_loading)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              )
-            else if (_error != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(_error!, style: TextStyle(color: s.ink)),
-                ),
-              )
-            else if (_rooms.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Text(
-                    _section == 1
-                        ? 'Popüler oda henüz yok.'
-                        : _section == 2
-                            ? 'Yeni oda henüz yok.'
-                            : _tab == 2
-                                ? 'Henüz takip ettiğin oda yok. Odadayken takip ekleyebilirsin.'
-                                : _tab == 1
-                                    ? 'Katıldığın oda geçmişi boş.'
-                                    : 'Son girilen oda yok. Bir odaya girince burada görünür.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: s.muted),
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                sliver: SliverList.separated(
-                  itemCount: _rooms.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final room = _rooms[index];
-                    return _FallaRoomRow(
-                      room: room,
-                      onTap: () => unawaited(
-                        _joinRoom(
-                          roomId: room.id,
-                          locked: room.isLocked,
-                        ),
-                      ),
-                      onFollow: () async {
-                        await ref
-                            .read(roomHistoryStoreProvider)
-                            .toggleFollow(room.id);
-                        if (_tab == 2) {
-                          unawaited(_reload());
-                        }
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Takip listesi güncellendi'),
-                            ),
-                          );
-                        }
-                      },
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
+            ),
+          ),
+          ..._roomListSlivers(s, showFollow: true),
+        ],
       ),
     );
+  }
+
+  Widget _buildDiscoverPage(AppSurfaces s) {
+    return RefreshIndicator(
+      color: AppColors.tealDeep,
+      onRefresh: _reload,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: Row(
+                children: [
+                  for (final entry in const [
+                    (0, 'İlgili'),
+                    (1, 'Popüler'),
+                    (2, 'Yeni'),
+                  ])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: _HomeTabChip(
+                          label: entry.$2,
+                          selected: _section == entry.$1,
+                          onTap: () {
+                            setState(() => _section = entry.$1);
+                            unawaited(_reload());
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          ..._roomListSlivers(s, showFollow: false),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _roomListSlivers(AppSurfaces s, {required bool showFollow}) {
+    if (_loading) {
+      return [
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      ];
+    }
+    if (_error != null) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_error!, style: TextStyle(color: s.ink)),
+          ),
+        ),
+      ];
+    }
+    if (_rooms.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Text(
+              _emptyCopy,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: s.muted),
+            ),
+          ),
+        ),
+      ];
+    }
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        sliver: SliverList.separated(
+          itemCount: _rooms.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final room = _rooms[index];
+            return _FallaRoomRow(
+              room: room,
+              onTap: () => unawaited(
+                _joinRoom(
+                  roomId: room.id,
+                  locked: room.isLocked,
+                ),
+              ),
+              onFollow: showFollow
+                  ? () async {
+                      await ref
+                          .read(roomHistoryStoreProvider)
+                          .toggleFollow(room.id);
+                      if (_tab == 2) {
+                        unawaited(_reload());
+                      }
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Takip listesi güncellendi'),
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+            );
+          },
+        ),
+      ),
+    ];
   }
 }
 

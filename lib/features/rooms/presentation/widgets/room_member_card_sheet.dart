@@ -15,6 +15,7 @@ Future<void> showRoomMemberCardSheet({
   String? fallbackAvatar,
   VoidCallback? onGift,
   VoidCallback? onFollowRoom,
+  VoidCallback? onMention,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -27,6 +28,7 @@ Future<void> showRoomMemberCardSheet({
         fallbackAvatar: fallbackAvatar,
         onGift: onGift,
         onFollowRoom: onFollowRoom,
+        onMention: onMention,
       );
     },
   );
@@ -39,6 +41,7 @@ class _RoomMemberCardBody extends ConsumerStatefulWidget {
     this.fallbackAvatar,
     this.onGift,
     this.onFollowRoom,
+    this.onMention,
   });
 
   final String userId;
@@ -46,6 +49,7 @@ class _RoomMemberCardBody extends ConsumerStatefulWidget {
   final String? fallbackAvatar;
   final VoidCallback? onGift;
   final VoidCallback? onFollowRoom;
+  final VoidCallback? onMention;
 
   @override
   ConsumerState<_RoomMemberCardBody> createState() =>
@@ -269,6 +273,21 @@ class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
                           ),
                         ],
                       ),
+                      if (widget.onMention != null) ...[
+                        const SizedBox(height: 10),
+                        _ActionBtn(
+                          label: 'Etiketle',
+                          icon: Icons.alternate_email,
+                          gradient: const [
+                            Color(0xFF26A69A),
+                            Color(0xFF00BCD4),
+                          ],
+                          onTap: () {
+                            Navigator.pop(context);
+                            widget.onMention?.call();
+                          },
+                        ),
+                      ],
                     ],
                   ),
       ),
@@ -354,6 +373,7 @@ Future<void> showMemberFromSeat({
   required MicSeat seat,
   VoidCallback? onGift,
   VoidCallback? onFollowRoom,
+  VoidCallback? onMention,
 }) {
   if (seat.userId == null) {
     return Future.value();
@@ -366,5 +386,6 @@ Future<void> showMemberFromSeat({
     fallbackAvatar: seat.avatarUrl,
     onGift: onGift,
     onFollowRoom: onFollowRoom,
+    onMention: onMention,
   );
 }
