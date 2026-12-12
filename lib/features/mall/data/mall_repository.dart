@@ -61,6 +61,13 @@ class MallRepository {
     );
   }
 
+  Future<void> purchaseCustomLuckyId(String luckyId) {
+    return _client.rpc(
+      'purchase_custom_lucky_id',
+      params: {'p_lucky_id': luckyId},
+    );
+  }
+
   Future<int> claimDailyReward() async {
     final result = await _client.rpc('claim_daily_reward');
     if (result is int) {

@@ -5,10 +5,12 @@ abstract final class AppRoutes {
   static const home = '/app/home';
   static const social = '/app/social';
   static const mall = '/app/mall';
+  static const games = '/app/games';
   static const wallet = '/app/wallet';
   static const profile = '/app/profile';
   static const settings = '/settings';
   static const editProfile = '/app/profile/edit';
+  static const specialId = '/special-id';
   static const room = '/room/:roomId';
   static const dm = '/dm/:userId';
   static const leaderboard = '/leaderboard';

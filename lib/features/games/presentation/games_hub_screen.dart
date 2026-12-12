@@ -1,0 +1,252 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:hadikonus/core/routing/routes.dart';
+import 'package:hadikonus/core/theme/app_colors.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/l10n/generated/app_localizations.dart';
+
+/// Falla “Oyun” sekmesi — popüler oyun kartları + oda listesi köprüsü.
+class GamesHubScreen extends ConsumerWidget {
+  const GamesHubScreen({super.key});
+
+  static const _games = [
+    _GameCard('LUDO', 'Ludo', Color(0xFF2E7D32)),
+    _GameCard('UNO', 'Kart', Color(0xFF1565C0)),
+    _GameCard('Domino', 'Domino', Color(0xFFE65100)),
+    _GameCard('Okey', '101 Okey', Color(0xFF6A1B9A)),
+    _GameCard('Zar', 'Oda oyunu', Color(0xFFAD1457)),
+    _GameCard('Şans', 'Mini oyun', Color(0xFF00838F)),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final wallet = ref.watch(myWalletProvider);
+    final rooms = ref.watch(activeRoomsProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            floating: true,
+            backgroundColor: Colors.white,
+            title: Text(
+              l10n.navGames,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                color: AppColors.ink,
+              ),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3E0),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.monetization_on,
+                          color: AppColors.gold,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${wallet.value?.coins ?? 0}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(width: 4),
+                        InkWell(
+                          onTap: () => context.push('/wallet'),
+                          child: const CircleAvatar(
+                            radius: 10,
+                            backgroundColor: Color(0xFF43A047),
+                            child: Icon(Icons.add, size: 14, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => context.push(AppRoutes.leaderboard),
+                icon: const Icon(Icons.emoji_events, color: AppColors.gold),
+              ),
+            ],
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                l10n.popularGamesTitle,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.85,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final game = _games[index];
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: game.color,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.sports_esports, color: Colors.white),
+                        const Spacer(),
+                        Text(
+                          game.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          game.subtitle,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                childCount: _games.length,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+              child: Text(
+                l10n.gameRoomsTitle,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+          rooms.when(
+            loading: () => const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+            error: (e, _) => SliverToBoxAdapter(child: Text('$e')),
+            data: (items) {
+              if (items.isEmpty) {
+                return SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.noRoomsYet),
+                  ),
+                );
+              }
+              return SliverList.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final room = items[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      child: ListTile(
+                        onTap: () => unawaited(() async {
+                          final repo = ref.read(roomsRepositoryProvider);
+                          try {
+                            await repo?.joinRoom(roomId: room.id);
+                            if (context.mounted) {
+                              await context.push(AppRoutes.roomPath(room.id));
+                            }
+                          } on Object catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(friendlyRoomError(error))),
+                              );
+                            }
+                          }
+                        }()),
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.teal.withValues(alpha: 0.2),
+                          child: const Icon(Icons.graphic_eq),
+                        ),
+                        title: Text(
+                          room.title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(l10n.roomSeatSummary(room.micSeatCount)),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.teal.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            l10n.waitingLabel,
+                            style: const TextStyle(
+                              color: AppColors.tealDeep,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        ],
+      ),
+    );
+  }
+}
+
+class _GameCard {
+  const _GameCard(this.title, this.subtitle, this.color);
+  final String title;
+  final String subtitle;
+  final Color color;
+}

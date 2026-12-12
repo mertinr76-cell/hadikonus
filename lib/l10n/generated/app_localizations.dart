@@ -317,6 +317,12 @@ abstract class AppLocalizations {
   /// **'Oda'**
   String get navHome;
 
+  /// No description provided for @navGames.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oyun'**
+  String get navGames;
+
   /// No description provided for @navSocial.
   ///
   /// In tr, this message translates to:
@@ -1202,7 +1208,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubShop.
   ///
   /// In tr, this message translates to:
-  /// **'Mağaza'**
+  /// **'Öğe Dükkanı'**
   String get hubShop;
 
   /// No description provided for @hubNoble.
@@ -1222,6 +1228,90 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Aile'**
   String get hubFamily;
+
+  /// No description provided for @hubAchievement.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başarı'**
+  String get hubAchievement;
+
+  /// No description provided for @hubGames.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oyun'**
+  String get hubGames;
+
+  /// No description provided for @popularGamesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Popüler sosyal oyunlar'**
+  String get popularGamesTitle;
+
+  /// No description provided for @gameRoomsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oyun odası'**
+  String get gameRoomsTitle;
+
+  /// No description provided for @waitingLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekleniyor'**
+  String get waitingLabel;
+
+  /// No description provided for @specialIdTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel ID'**
+  String get specialIdTitle;
+
+  /// No description provided for @specialIdCurrent.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu anki ID’n'**
+  String get specialIdCurrent;
+
+  /// No description provided for @specialIdHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Normal ID sayısal ve ücretsizdir. Özel ID marketten jetonla alınır (hak ediş / satın alma).'**
+  String get specialIdHelp;
+
+  /// No description provided for @specialIdCatalog.
+  ///
+  /// In tr, this message translates to:
+  /// **'Market katalogu'**
+  String get specialIdCatalog;
+
+  /// No description provided for @specialIdCustomTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kendi özel ID’ni yaz'**
+  String get specialIdCustomTitle;
+
+  /// No description provided for @specialIdCustomHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'3-8 harf/rakam. Varsayılan fiyat: 100.000.000 jeton.'**
+  String get specialIdCustomHelp;
+
+  /// No description provided for @specialIdCustomHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel ID'**
+  String get specialIdCustomHint;
+
+  /// No description provided for @specialIdBuyCustom.
+  ///
+  /// In tr, this message translates to:
+  /// **'100M jetonla al'**
+  String get specialIdBuyCustom;
+
+  /// No description provided for @specialIdBought.
+  ///
+  /// In tr, this message translates to:
+  /// **'Özel ID alındı'**
+  String get specialIdBought;
 }
 
 class _AppLocalizationsDelegate

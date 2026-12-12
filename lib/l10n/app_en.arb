@@ -42,6 +42,7 @@
   "pleaseWait": "Please wait",
   "checkEmail": "We sent a confirmation link. Confirm it, then sign in.",
   "navHome": "Room",
+  "navGames": "Games",
   "navSocial": "Moments",
   "navMall": "Shop",
   "navWallet": "Chat",
@@ -242,8 +243,22 @@
     }
   },
   "lockedRoomTag": "Locked",
-  "hubShop": "Shop",
+  "hubShop": "Item shop",
   "hubNoble": "Noble",
   "hubLevel": "Level",
-  "hubFamily": "Family"
+  "hubFamily": "Family",
+  "hubAchievement": "Achievements",
+  "hubGames": "Games",
+  "popularGamesTitle": "Popular social games",
+  "gameRoomsTitle": "Game rooms",
+  "waitingLabel": "Waiting",
+  "specialIdTitle": "Special ID",
+  "specialIdCurrent": "Your current ID",
+  "specialIdHelp": "Normal IDs are free numbers. Special IDs are bought with coins from the market.",
+  "specialIdCatalog": "Market catalog",
+  "specialIdCustomTitle": "Create your special ID",
+  "specialIdCustomHelp": "3-8 letters/digits. Default price: 100,000,000 coins.",
+  "specialIdCustomHint": "Special ID",
+  "specialIdBuyCustom": "Buy for 100M coins",
+  "specialIdBought": "Special ID purchased"
 }

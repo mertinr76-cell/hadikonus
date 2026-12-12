@@ -155,7 +155,7 @@ class SocialRepository {
     final rows = await _client
         .from('moments')
         .select(
-          'id, author_id, kind, body, media_path, created_at, profiles(display_name, avatar_url)',
+          'id, author_id, kind, body, media_path, created_at, profiles!moments_author_id_fkey(display_name, avatar_url)',
         )
         .order('created_at', ascending: false)
         .limit(50);

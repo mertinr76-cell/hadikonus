@@ -128,6 +128,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Room';
 
   @override
+  String get navGames => 'Games';
+
+  @override
   String get navSocial => 'Moments';
 
   @override
@@ -592,7 +595,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockedRoomTag => 'Locked';
 
   @override
-  String get hubShop => 'Shop';
+  String get hubShop => 'Item shop';
 
   @override
   String get hubNoble => 'Noble';
@@ -602,4 +605,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hubFamily => 'Family';
+
+  @override
+  String get hubAchievement => 'Achievements';
+
+  @override
+  String get hubGames => 'Games';
+
+  @override
+  String get popularGamesTitle => 'Popular social games';
+
+  @override
+  String get gameRoomsTitle => 'Game rooms';
+
+  @override
+  String get waitingLabel => 'Waiting';
+
+  @override
+  String get specialIdTitle => 'Special ID';
+
+  @override
+  String get specialIdCurrent => 'Your current ID';
+
+  @override
+  String get specialIdHelp =>
+      'Normal IDs are free numbers. Special IDs are bought with coins from the market.';
+
+  @override
+  String get specialIdCatalog => 'Market catalog';
+
+  @override
+  String get specialIdCustomTitle => 'Create your special ID';
+
+  @override
+  String get specialIdCustomHelp =>
+      '3-8 letters/digits. Default price: 100,000,000 coins.';
+
+  @override
+  String get specialIdCustomHint => 'Special ID';
+
+  @override
+  String get specialIdBuyCustom => 'Buy for 100M coins';
+
+  @override
+  String get specialIdBought => 'Special ID purchased';
 }

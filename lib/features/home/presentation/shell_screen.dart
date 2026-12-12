@@ -35,14 +35,14 @@ class ShellScreen extends StatelessWidget {
             label: l10n.navHome,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.auto_awesome_outlined),
-            selectedIcon: const Icon(Icons.auto_awesome),
-            label: l10n.navSocial,
+            icon: const Icon(Icons.sports_esports_outlined),
+            selectedIcon: const Icon(Icons.sports_esports),
+            label: l10n.navGames,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.storefront_outlined),
-            selectedIcon: const Icon(Icons.storefront_rounded),
-            label: l10n.navMall,
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore),
+            label: l10n.navSocial,
           ),
           NavigationDestination(
             icon: const Icon(Icons.chat_bubble_outline),
@@ -50,8 +50,8 @@ class ShellScreen extends StatelessWidget {
             label: l10n.navWallet,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person_rounded),
+            icon: const Icon(Icons.sentiment_satisfied_alt_outlined),
+            selectedIcon: const Icon(Icons.sentiment_satisfied_alt),
             label: l10n.navProfile,
           ),
         ],
