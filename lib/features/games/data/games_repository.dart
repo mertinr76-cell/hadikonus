@@ -35,6 +35,7 @@ class GameRoundResult {
     this.winner,
     this.target,
     this.mult,
+    this.grid,
   });
 
   final String game;
@@ -47,8 +48,20 @@ class GameRoundResult {
   final String? winner;
   final String? target;
   final int? mult;
+  final List<List<String>>? grid;
 
   factory GameRoundResult.fromJson(Map<String, dynamic> json) {
+    List<List<String>>? grid;
+    final rawGrid = json['grid'];
+    if (rawGrid is List) {
+      grid = rawGrid
+          .map(
+            (row) => (row as List)
+                .map((cell) => '$cell')
+                .toList(growable: false),
+          )
+          .toList(growable: false);
+    }
     return GameRoundResult(
       game: (json['game'] as String?) ?? '',
       stake: (json['stake'] as num?)?.toInt() ?? 0,
@@ -60,6 +73,7 @@ class GameRoundResult {
       winner: json['winner'] as String?,
       target: json['target'] as String?,
       mult: (json['mult'] as num?)?.toInt(),
+      grid: grid,
     );
   }
 }

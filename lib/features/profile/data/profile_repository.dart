@@ -7,6 +7,7 @@ import 'package:hadikonus/core/supabase/supabase_providers.dart';
 import 'package:hadikonus/core/theme/theme_mode_controller.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
+import 'package:hadikonus/features/profile/data/profile_card_models.dart';
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 
 class ProfileRepository {
@@ -24,6 +25,17 @@ class ProfileRepository {
       return null;
     }
     return UserProfile.fromJson(row);
+  }
+
+  Future<ProfileCardData?> fetchProfileCard(String userId) async {
+    final result = await _client.rpc(
+      'get_profile_card',
+      params: {'p_user_id': userId},
+    );
+    if (result == null) {
+      return null;
+    }
+    return ProfileCardData.fromJson(Map<String, dynamic>.from(result as Map));
   }
 
   Future<WalletBalances?> fetchWallet(String userId) async {
@@ -217,6 +229,51 @@ final myProfileProvider = FutureProvider<UserProfile?>((ref) async {
     return null;
   }
   return repo.fetchProfile(user.id);
+});
+
+final profileCardProvider =
+    FutureProvider.family<ProfileCardData?, String>((ref, userId) async {
+  final repo = ref.watch(profileRepositoryProvider);
+  if (repo == null) {
+    return null;
+  }
+  try {
+    return await repo.fetchProfileCard(userId);
+  } on Object {
+    // Migration yoksa eski profil ile yedekle.
+    final p = await repo.fetchProfile(userId);
+    if (p == null) {
+      return null;
+    }
+    return ProfileCardData(
+      id: p.id,
+      publicId: p.publicId,
+      username: p.username,
+      displayName: p.displayName,
+      avatarUrl: p.avatarUrl,
+      bio: p.bio,
+      level: p.level,
+      wealthXp: 0,
+      charmXp: 0,
+      activityXp: p.xp,
+      wealthLevel: 1,
+      charmLevel: 1,
+      activityLevel: 1,
+      svipLevel: p.svipLevel,
+      gender: p.gender,
+      luckyId: p.luckyId,
+      countryCode: 'TR',
+      medals: const [],
+    );
+  }
+});
+
+final myProfileCardProvider = FutureProvider<ProfileCardData?>((ref) async {
+  final user = ref.watch(authUserProvider);
+  if (user == null) {
+    return null;
+  }
+  return ref.watch(profileCardProvider(user.id).future);
 });
 
 final myWalletProvider = FutureProvider<WalletBalances?>((ref) async {

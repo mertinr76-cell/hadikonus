@@ -10,6 +10,7 @@ import 'package:hadikonus/features/home/presentation/shell_screen.dart';
 import 'package:hadikonus/features/mall/presentation/mall_screen.dart';
 import 'package:hadikonus/features/mall/presentation/special_id_screen.dart';
 import 'package:hadikonus/features/profile/presentation/edit_profile_screen.dart';
+import 'package:hadikonus/features/profile/presentation/level_info_screen.dart';
 import 'package:hadikonus/features/profile/presentation/profile_screen.dart';
 import 'package:hadikonus/features/rooms/presentation/room_screen.dart';
 import 'package:hadikonus/features/settings/presentation/settings_screen.dart';
@@ -70,6 +71,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.levelInfo,
+        builder: (context, state) => const LevelInfoScreen(),
       ),
       GoRoute(
         path: AppRoutes.room,

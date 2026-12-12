@@ -36,6 +36,8 @@ class _CasinoTab {
 
 const _tabs = <_CasinoTab>[
   _CasinoTab(code: 'plane', label: 'Uçak Oyunu', color: Color(0xFF29B6F6)),
+  _CasinoTab(code: 'olympus', label: 'Olympus', color: Color(0xFFFFD54F)),
+  _CasinoTab(code: 'sweet', label: 'Sweet', color: Color(0xFFFF4081)),
   _CasinoTab(code: 'fruit', label: 'Fruit Game', color: Color(0xFF7C4DFF)),
   _CasinoTab(code: 'jackpot', label: 'JACKPOT', color: Color(0xFFFF6D00)),
   _CasinoTab(code: 'sphinx', label: 'SPHINX', color: Color(0xFFFFC107)),
@@ -137,6 +139,42 @@ class _RoomCasinoPanelState extends ConsumerState<RoomCasinoPanel> {
                       roomId: widget.roomId,
                       onClose: widget.onClose,
                     ),
+                  'olympus' => _ClusterSlotGame(
+                      roomId: widget.roomId,
+                      code: 'olympus',
+                      title: 'GATES OF OLYMPUS',
+                      accent: const Color(0xFFFFD54F),
+                      pool: const [
+                        '⚡',
+                        '👑',
+                        '💍',
+                        '🏺',
+                        '🟣',
+                        '🔵',
+                        '🟢',
+                        '🔴',
+                        '🟡',
+                      ],
+                      onClose: widget.onClose,
+                    ),
+                  'sweet' => _ClusterSlotGame(
+                      roomId: widget.roomId,
+                      code: 'sweet',
+                      title: 'SWEET BONANZA',
+                      accent: const Color(0xFFFF4081),
+                      pool: const [
+                        '🍬',
+                        '🍭',
+                        '🍉',
+                        '🍇',
+                        '🍎',
+                        '🍌',
+                        '🔔',
+                        '💜',
+                        '❤️',
+                      ],
+                      onClose: widget.onClose,
+                    ),
                   'fruit' => _FruitBoardGame(
                       roomId: widget.roomId,
                       onClose: widget.onClose,
@@ -175,6 +213,8 @@ class _RoomCasinoPanelState extends ConsumerState<RoomCasinoPanel> {
 
   IconData _iconFor(String code) => switch (code) {
         'plane' => Icons.flight_takeoff,
+        'olympus' => Icons.bolt,
+        'sweet' => Icons.icecream,
         'fruit' => Icons.spa,
         'jackpot' => Icons.emoji_events,
         'sphinx' => Icons.temple_buddhist,
@@ -1886,4 +1926,269 @@ class _PlaneSkyPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PlaneSkyPainter oldDelegate) =>
       oldDelegate.progress != progress;
+}
+
+// ─── Olympus / Sweet 6×5 cluster slot ─────────────────────────────
+
+class _ClusterSlotGame extends ConsumerStatefulWidget {
+  const _ClusterSlotGame({
+    required this.roomId,
+    required this.code,
+    required this.title,
+    required this.accent,
+    required this.pool,
+    required this.onClose,
+  });
+
+  final String roomId;
+  final String code;
+  final String title;
+  final Color accent;
+  final List<String> pool;
+  final VoidCallback onClose;
+
+  @override
+  ConsumerState<_ClusterSlotGame> createState() => _ClusterSlotGameState();
+}
+
+class _ClusterSlotGameState extends ConsumerState<_ClusterSlotGame> {
+  static const _rows = 5;
+  static const _cols = 6;
+  var _bet = 100;
+  var _busy = false;
+  var _today = 0;
+  var _win = 0;
+  var _mult = 0;
+  String? _status;
+  late List<List<String>> _grid;
+
+  @override
+  void initState() {
+    super.initState();
+    _grid = _randomGrid();
+  }
+
+  List<List<String>> _randomGrid() {
+    final rnd = math.Random();
+    return List.generate(
+      _rows,
+      (_) => List.generate(
+        _cols,
+        (_) => widget.pool[rnd.nextInt(widget.pool.length)],
+      ),
+    );
+  }
+
+  Future<void> _spin() async {
+    if (_busy) {
+      return;
+    }
+    final bal = ref.read(myWalletProvider).asData?.value?.coins ?? 0;
+    if (bal < _bet) {
+      setState(() => _status = 'Yetersiz altın');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _status = 'Dönüyor…';
+      _win = 0;
+      _mult = 0;
+    });
+    final tease = Timer.periodic(const Duration(milliseconds: 70), (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _grid = _randomGrid());
+    });
+    try {
+      final result = await _play(
+        ref,
+        roomId: widget.roomId,
+        code: widget.code,
+        stake: _bet,
+      );
+      tease.cancel();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        if (result?.grid != null && result!.grid!.isNotEmpty) {
+          _grid = result.grid!;
+        } else {
+          _grid = _randomGrid();
+        }
+        _win = result?.payout ?? 0;
+        _mult = result?.mult ?? 0;
+        if (_win > 0) {
+          _today += _win;
+          _status =
+              '${result?.symbol ?? 'KAZAN'} x$_mult → +${_fmt(_win)}';
+        } else {
+          _status = 'Kaçırdın — ${_fmt(_bet)} kayıp';
+        }
+      });
+    } on Object catch (e) {
+      tease.cancel();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _status = friendlyRoomError(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOlympus = widget.code == 'olympus';
+    final bg = isOlympus
+        ? const [Color(0xFF1A1030), Color(0xFF3D2A00), Color(0xFF0D1B2A)]
+        : const [Color(0xFF3A0A28), Color(0xFF5C1040), Color(0xFF1A0510)];
+    return _PanelChrome(
+      title: widget.title,
+      accent: widget.accent,
+      onClose: widget.onClose,
+      todayWon: _today,
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: bg,
+                ),
+                border: Border.all(color: widget.accent, width: 2),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    isOlympus ? '⚡ ZEUS MULTIPLIER ⚡' : '🍬 TUMBLE PAYS 🍬',
+                    style: TextStyle(
+                      color: widget.accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        for (var r = 0; r < _rows; r++) ...[
+                          if (r > 0) const SizedBox(height: 3),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                for (var c = 0; c < _cols; c++) ...[
+                                  if (c > 0) const SizedBox(width: 3),
+                                  Expanded(
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 90),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black54,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: widget.accent
+                                              .withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        _grid[r][c],
+                                        style: const TextStyle(fontSize: 16),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (_status != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        _status!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _win > 0 ? widget.accent : Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Row(
+              children: [
+                _MiniStat(label: 'BAHIS', value: _fmt(_bet)),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(
+                            () => _bet = (_bet - 20).clamp(20, 500000),
+                          ),
+                  icon: const Icon(Icons.remove_circle, color: Colors.white70),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(
+                            () => _bet = (_bet + 20).clamp(20, 500000),
+                          ),
+                  icon: const Icon(Icons.add_circle, color: Colors.white70),
+                ),
+                _MiniStat(label: 'KAT', value: 'x$_mult'),
+                const Spacer(),
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _bet = 500),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: widget.accent.withValues(alpha: 0.85),
+                    foregroundColor: Colors.black,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('MAX', style: TextStyle(fontSize: 11)),
+                ),
+                const SizedBox(width: 6),
+                FilledButton(
+                  onPressed: _busy ? null : () => unawaited(_spin()),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isOlympus
+                        ? const Color(0xFFFF6D00)
+                        : const Color(0xFFE91E63),
+                    foregroundColor: Colors.white,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: Text(
+                    _busy ? '…' : 'SPIN',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

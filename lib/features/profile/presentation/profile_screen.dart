@@ -7,6 +7,7 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/gender_badge.dart';
+import 'package:hadikonus/features/profile/presentation/widgets/level_pills.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -18,6 +19,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
+    final card = ref.watch(myProfileCardProvider);
     final svip = ref.watch(mySvipProvider);
     final gender = ref.watch(myGenderProvider).value;
     final cp = ref.watch(myCpProvider);
@@ -177,6 +179,17 @@ class ProfileScreen extends ConsumerWidget {
                                     onDark: isDark,
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 6),
+                              LevelPillsRow(
+                                wealthLevel:
+                                    card.value?.wealthLevel ?? 1,
+                                charmLevel: card.value?.charmLevel ?? 1,
+                                activityLevel:
+                                    card.value?.activityLevel ?? 1,
+                                compact: true,
+                                onTap: () =>
+                                    context.push(AppRoutes.levelInfo),
                               ),
                               if (value.bio.isNotEmpty) ...[
                                 const SizedBox(height: 4),
@@ -341,7 +354,7 @@ class ProfileScreen extends ConsumerWidget {
                           icon: Icons.stars,
                           label: l10n.hubLevel,
                           color: const Color(0xFF43A047),
-                          onTap: () => context.push(AppRoutes.vip),
+                          onTap: () => context.push(AppRoutes.levelInfo),
                         ),
                         _HubTile(
                           icon: Icons.inventory_2,

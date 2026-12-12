@@ -19,6 +19,8 @@ type OddsRow = {
 
 const LABELS: Record<string, string> = {
   plane: "Uçak Oyunu (Aviator)",
+  olympus: "Gates of Olympus",
+  sweet: "Sweet Bonanza",
   fruit: "Fruit Game",
   greedy: "Greedy Baby",
   jackpot: "JACKPOT",
@@ -199,11 +201,28 @@ export default function GamesOddsPage() {
                   </label>
                 </>
               ) : (
-                <p className="muted">
-                  Bu oyun için house_edge şu an bilgilendirme / ileride slot
-                  ağırlıklarına bağlanacak. Min/max bahis ve açık/kapalı
-                  çalışır.
-                </p>
+                <>
+                  <label>
+                    House edge % (slot kazanma bandı ≈ 100−edge)
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="50"
+                      value={row.house_edge_pct}
+                      onChange={(e) =>
+                        patch(row.game_code, {
+                          house_edge_pct: Number(e.target.value),
+                        })
+                      }
+                      required
+                    />
+                  </label>
+                  <p className="muted">
+                    Olympus / Sweet 6×5 grid; house edge yükseldikçe kazanma
+                    oranı düşer. Min/max bahis ve açık/kapalı da geçerli.
+                  </p>
+                </>
               )}
               <div
                 style={{
