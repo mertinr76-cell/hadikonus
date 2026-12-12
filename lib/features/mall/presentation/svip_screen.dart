@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/features/mall/data/svip_models.dart';
 import 'package:hadikonus/features/mall/data/svip_repository.dart';
+import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 
 /// Falla tarzı SVIP merkezi — çekim puanı ile seviye.
 class SvipScreen extends ConsumerStatefulWidget {
@@ -148,24 +149,51 @@ class _SvipScreenState extends ConsumerState<SvipScreen> {
                       shape: BoxShape.circle,
                       color: Color(0xFF141820),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.shield,
-                          color: Color(0xFFFFD54F),
-                          size: 42,
-                        ),
-                        Text(
-                          'SVIP $shown',
-                          style: const TextStyle(
-                            color: Color(0xFFFFD54F),
-                            fontWeight: FontWeight.w900,
-                            fontSize: 18,
+                    clipBehavior: Clip.antiAlias,
+                    child: shown >= 8 && shown <= 11
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.asset(
+                                FallaAssets.svipCover(shown.clamp(8, 11)),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const ColoredBox(
+                                  color: Color(0xFF141820),
+                                ),
+                              ),
+                              const ColoredBox(
+                                color: Color(0x66000000),
+                              ),
+                              Center(
+                                child: Text(
+                                  'SVIP $shown',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD54F),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.shield,
+                                color: Color(0xFFFFD54F),
+                                size: 42,
+                              ),
+                              Text(
+                                'SVIP $shown',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFD54F),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 18,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

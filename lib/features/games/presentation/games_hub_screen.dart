@@ -9,6 +9,7 @@ import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 /// Falla “Oyun” sekmesi — popüler oyun kartları + oda listesi köprüsü.
@@ -16,12 +17,12 @@ class GamesHubScreen extends ConsumerWidget {
   const GamesHubScreen({super.key});
 
   static const _games = [
-    _GameCard('LUDO', 'Ludo', Color(0xFF2E7D32)),
-    _GameCard('UNO', 'Kart', Color(0xFF1565C0)),
-    _GameCard('Domino', 'Domino', Color(0xFFE65100)),
-    _GameCard('Okey', '101 Okey', Color(0xFF6A1B9A)),
-    _GameCard('Zar', 'Oda oyunu', Color(0xFFAD1457)),
-    _GameCard('Şans', 'Mini oyun', Color(0xFF00838F)),
+    _GameCard('LUDO', 'Ludo', Color(0xFF2E7D32), FallaAssets.gameLudo),
+    _GameCard('UNO', 'Kart', Color(0xFF1565C0), FallaAssets.gameUno),
+    _GameCard('Domino', 'Domino', Color(0xFFE65100), FallaAssets.gameDomino),
+    _GameCard('Okey', '101 Okey', Color(0xFF6A1B9A), FallaAssets.gameOkey),
+    _GameCard('Zar', 'Oda oyunu', Color(0xFFAD1457), FallaAssets.gameZar),
+    _GameCard('Şans', 'Mini oyun', Color(0xFF00838F), FallaAssets.gameSans),
   ];
 
   @override
@@ -121,30 +122,62 @@ class GamesHubScreen extends ConsumerWidget {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final game = _games[index];
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: game.color,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        const Icon(Icons.sports_esports, color: Colors.white),
-                        const Spacer(),
-                        Text(
-                          game.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 15,
-                          ),
+                        ColoredBox(color: game.color),
+                        Image.asset(
+                          game.asset,
+                          fit: BoxFit.cover,
+                          opacity: const AlwaysStoppedAnimation(0.55),
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
-                        Text(
-                          game.subtitle,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 11,
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Image.asset(
+                                game.asset,
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.sports_esports,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                game.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 6,
+                                      color: Colors.black54,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                game.subtitle,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  fontSize: 11,
+                                  shadows: const [
+                                    Shadow(
+                                      blurRadius: 6,
+                                      color: Colors.black54,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -259,8 +292,9 @@ class GamesHubScreen extends ConsumerWidget {
 }
 
 class _GameCard {
-  const _GameCard(this.title, this.subtitle, this.color);
+  const _GameCard(this.title, this.subtitle, this.color, this.asset);
   final String title;
   final String subtitle;
   final Color color;
+  final String asset;
 }

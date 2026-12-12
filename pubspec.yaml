@@ -74,4 +74,8 @@ flutter:
     - assets/themes/
     - assets/imported/room_skins/
     - assets/imported/portraits/
-    - assets/imported/flash/
+    - assets/imported/frames/
+    - assets/imported/seat_fx/
+    - assets/imported/games/
+    - assets/imported/effects/
+    - assets/imported/svip/
