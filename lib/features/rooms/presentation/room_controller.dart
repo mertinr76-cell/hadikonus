@@ -8,6 +8,7 @@ import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
+import 'package:hadikonus/features/rooms/presentation/room_hold.dart';
 import 'package:hadikonus/features/rooms/voice_session.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -102,11 +103,15 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   VoiceSession? _voice;
   RealtimeChannel? _channel;
   Timer? _poll;
+  dynamic _keepAlive;
+  bool _bootstrapped = false;
+
   /// Bu oturumda odaya girildiği an — eski sohbetler gösterilmez.
   DateTime? _sessionJoinedAt;
 
   @override
   RoomSessionState build() {
+    _keepAlive ??= ref.keepAlive();
     ref.onDispose(() {
       _poll?.cancel();
       final channel = _channel;
@@ -117,6 +122,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       final voice = _voice;
       _voice = null;
       unawaited(voice?.leave() ?? Future<void>.value());
+      _bootstrapped = false;
     });
 
     Future.microtask(_bootstrap);
@@ -124,6 +130,9 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   }
 
   Future<void> _bootstrap() async {
+    if (_bootstrapped) {
+      return;
+    }
     final repo = _repo;
     final user = ref.read(authUserProvider);
     if (repo == null || user == null) {
@@ -161,6 +170,7 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       } on Object {
         // Ses açılamasa bile oda UI çalışır.
       }
+      _bootstrapped = true;
       state = state.copyWith(
         voiceJoined: _voice!.isJoined,
         voiceBroadcasting: _voice!.isBroadcasting,
@@ -172,6 +182,14 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         error: friendlyRoomError(error),
       );
     }
+  }
+
+  /// Odayı küçült: çıkmadan uygulamada gez.
+  void minimizeToPip() {
+    final title = state.room?.title ?? 'Oda';
+    ref.read(heldRoomProvider.notifier).hold(
+          HeldRoom(roomId: roomId, title: title),
+        );
   }
 
   Future<void> refresh({bool quiet = false}) async {
@@ -378,8 +396,18 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   }
 
   Future<void> leave() async {
+    final held = ref.read(heldRoomProvider);
+    if (held?.roomId == roomId) {
+      ref.read(heldRoomProvider.notifier).clear();
+    }
     await _voice?.leave();
-    await _repo?.leaveRoom(roomId);
+    try {
+      await _repo?.leaveRoom(roomId);
+    } on Object {
+      // Sahip leave_room yapamaz; yine de UI'dan çıkar.
+    }
+    _keepAlive?.close();
+    _keepAlive = null;
   }
 
   void clearGiftBurst() {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
@@ -266,8 +267,76 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       // Ayrılma hatası olsa bile geri dön.
     }
     if (mounted) {
-      context.pop();
+      context.go(AppRoutes.home);
     }
+  }
+
+  Future<void> _showPowerSheet() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.picture_in_picture_alt_rounded,
+                      color: Color(0xFFFFC94A)),
+                  title: const Text(
+                    'Odayı küçült',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Odadan çıkmadan uygulamada gez',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                  onTap: () => Navigator.pop(context, 'minimize'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.logout_rounded, color: Colors.white70),
+                  title: const Text(
+                    'Odadan çık',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(context, 'leave'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || action == null) {
+      return;
+    }
+    final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
+    if (action == 'minimize') {
+      controller.minimizeToPip();
+      context.go(AppRoutes.home);
+      return;
+    }
+    await _leave();
   }
 
   Future<void> _showMicLayoutSheet() async {
@@ -882,7 +951,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     child: Row(
                       children: [
                         IconButton(
-                          onPressed: () => unawaited(_leave()),
+                          onPressed: () => unawaited(_showPowerSheet()),
                           icon: const Icon(Icons.power_settings_new),
                           color: Colors.white,
                         ),
@@ -987,17 +1056,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ],
                     ),
                   ),
-                  if (session.room?.announcement.isNotEmpty == true)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        session.room!.announcement,
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                    ),
                   if (session.error != null)
                     Padding(
                       padding: const EdgeInsets.all(12),
@@ -1074,45 +1132,57 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     ),
                   Expanded(
                     flex: 4,
-                    child: Container(
-                      margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ListView.builder(
-                        itemCount: session.messages.length,
-                        itemBuilder: (context, index) {
-                          final message = session.messages[index];
-                          final name =
-                              message.senderName ??
-                              (message.isSystem ? l10n.systemLabel : '…');
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '$name · ',
-                                    style: TextStyle(
-                                      color: message.isGift
-                                          ? AppColors.nightGold
-                                          : AppColors.nightTeal,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: message.body,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 72, 0),
+                      child: ListView(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'HadiKonuş’a hoş geldiniz, lütfen medenice sohbet edin. '
+                              'Kaba, hileli, yasadışı mesajlar gönderenler banlanacaktır.',
+                              style: TextStyle(
+                                color: Color(0xFF69F0AE),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                                height: 1.35,
                               ),
                             ),
-                          );
-                        },
+                          ),
+                          if (session.room?.announcement.isNotEmpty == true)
+                            _ChatBubble(
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    const TextSpan(
+                                      text: 'Duyuru:\n',
+                                      style: TextStyle(
+                                        color: Color(0xFF69F0AE),
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: session.room!.announcement,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          for (final message in session.messages)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: _roomChatLine(
+                                message: message,
+                                systemLabel: l10n.systemLabel,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -1314,6 +1384,94 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 }
 
+
+Widget _roomChatLine({
+  required RoomChatMessage message,
+  required String systemLabel,
+}) {
+  final welcomeSuffix = ' odaya hoş geldiniz';
+  if (message.isSystem && message.body.endsWith(welcomeSuffix)) {
+    final name = message.body.substring(
+      0,
+      message.body.length - welcomeSuffix.length,
+    );
+    return _ChatBubble(
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+          children: [
+            const TextSpan(text: ''),
+            TextSpan(
+              text: name,
+              style: const TextStyle(
+                color: Color(0xFF69F0AE),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const TextSpan(text: ' odaya hoş geldiniz'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  if (message.isSystem) {
+    return _ChatBubble(
+      child: Text(
+        message.body,
+        style: const TextStyle(
+          color: Color(0xFF69F0AE),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  final name = message.senderName ?? systemLabel;
+  return _ChatBubble(
+    child: Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$name · ',
+            style: TextStyle(
+              color: message.isGift ? AppColors.nightGold : AppColors.nightTeal,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+          TextSpan(
+            text: message.body,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ChatBubble extends StatelessWidget {
+  const _ChatBubble({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
 
 class _GlassCircleButton extends StatelessWidget {
   const _GlassCircleButton({required this.icon, required this.onTap});

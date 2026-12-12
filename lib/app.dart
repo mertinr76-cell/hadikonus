@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/routing/app_router.dart';
 import 'package:hadikonus/core/theme/app_theme.dart';
 import 'package:hadikonus/core/theme/theme_mode_controller.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_pip_overlay.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class HadiKonusApp extends ConsumerWidget {
@@ -24,6 +25,9 @@ class HadiKonusApp extends ConsumerWidget {
       locale: ref.watch(appLocaleOverrideProvider),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
+      builder: (context, child) {
+        return RoomPipOverlay(child: child ?? const SizedBox.shrink());
+      },
     );
   }
 }
