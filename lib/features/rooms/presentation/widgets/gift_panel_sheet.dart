@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 /// Falla tarzı hediye paneli: sekmeler + grid + miktar + Gönder.
@@ -90,22 +91,6 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
       return const [];
     }
     return widget.gifts.where((g) => g.category == category).toList();
-  }
-
-  IconData _iconFor(GiftCatalogItem gift) {
-    if (gift.isFullscreen) {
-      return Icons.auto_awesome;
-    }
-    switch (gift.category) {
-      case 'relationship':
-        return Icons.favorite;
-      case 'event':
-        return Icons.celebration;
-      case 'country':
-        return Icons.public;
-      default:
-        return Icons.card_giftcard;
-    }
   }
 
   @override
@@ -224,28 +209,11 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
                             child: Column(
                               children: [
                                 Expanded(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: SweepGradient(
-                                        colors: gift.isFullscreen
-                                            ? const [
-                                                AppColors.nightGold,
-                                                AppColors.coral,
-                                                AppColors.teal,
-                                                AppColors.nightGold,
-                                              ]
-                                            : const [
-                                                Color(0xFF455A64),
-                                                AppColors.teal,
-                                                Color(0xFF455A64),
-                                              ],
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      _iconFor(gift),
-                                      color: Colors.white,
-                                      size: 22,
+                                  child: Center(
+                                    child: GiftArt(
+                                      assetKey: gift.assetKey,
+                                      size: 52,
+                                      isFullscreen: gift.isFullscreen,
                                     ),
                                   ),
                                 ),

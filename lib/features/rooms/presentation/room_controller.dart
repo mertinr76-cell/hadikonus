@@ -314,6 +314,15 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     await refresh(quiet: true);
   }
 
+  Future<void> setMicLayout(String layout) async {
+    final room = await _repo?.setMicLayout(roomId: roomId, layout: layout);
+    ref.invalidate(myWalletProvider);
+    if (room != null) {
+      state = state.copyWith(room: room);
+    }
+    await refresh(quiet: true);
+  }
+
   Future<void> setRole({required String userId, required String role}) async {
     await _repo?.setRoomRole(roomId: roomId, userId: userId, role: role);
     await refresh(quiet: true);

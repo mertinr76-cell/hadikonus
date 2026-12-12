@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 
 /// Falla `FlyGiftLayout` benzeri sol şerit hediye tepsisi (orijinal çizim).
 class GiftFlyTray extends StatelessWidget {
@@ -37,26 +38,7 @@ class GiftFlyTray extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: SweepGradient(
-                      colors: [
-                        AppColors.nightGold,
-                        AppColors.coral,
-                        AppColors.teal,
-                        AppColors.nightGold,
-                      ],
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.card_giftcard,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
+                GiftArt(assetKey: gift!.assetKey, size: 40),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

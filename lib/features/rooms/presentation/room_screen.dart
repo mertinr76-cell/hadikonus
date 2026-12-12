@@ -14,6 +14,8 @@ import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
@@ -44,6 +46,202 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
     if (mounted) {
       context.pop();
+    }
+  }
+
+  Future<void> _showMicLayoutSheet() async {
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    final room = session.room;
+    final me = ref.read(authUserProvider)?.id;
+    if (room == null || me == null || room.ownerId != me) {
+      return;
+    }
+    final wallet = ref.read(myWalletProvider).value;
+    final picked = await MicLayoutSheet.show(
+      context: context,
+      current: room.micLayout,
+      throneUnlocked: room.throneUnlocked,
+      coinBalance: wallet?.coins ?? 0,
+    );
+    if (picked == null || !mounted || picked == room.micLayout) {
+      return;
+    }
+    if (picked == 'throne' && !room.throneUnlocked) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Tahtlı mik düzeni'),
+          content: const Text(
+            'Üste 2 taht + alta 10 mik. İlk açılış 7000 jeton. Onaylıyor musun?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('7000 öde'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) {
+        return;
+      }
+    }
+    try {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .setMicLayout(picked);
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRoomError(error))),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleSeatTap({
+    required MicSeat seat,
+    required bool isStaff,
+    required bool onMic,
+    required String? me,
+  }) async {
+    final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
+
+    Future<void> run(Future<void> Function() action) async {
+      try {
+        await action();
+      } on Object catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(friendlyRoomError(error))),
+          );
+        }
+      }
+    }
+
+    if (seat.userId == me) {
+      await run(controller.leaveSeat);
+      return;
+    }
+
+    if (isStaff && seat.isEmpty) {
+      final action = await showModalBottomSheet<String>(
+        context: context,
+        backgroundColor: const Color(0xFF0E1A1C),
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(
+                  seat.isLocked ? Icons.lock_open : Icons.lock,
+                  color: Colors.white,
+                ),
+                title: Text(
+                  seat.isLocked ? 'Mik kilit aç' : 'Mik kilitle',
+                  style: const TextStyle(color: Colors.white),
+                ),
+                onTap: () => Navigator.pop(
+                  context,
+                  seat.isLocked ? 'unlock' : 'lock',
+                ),
+              ),
+              if (!seat.isLocked)
+                ListTile(
+                  leading: const Icon(Icons.mic, color: Colors.white),
+                  title: const Text(
+                    'Mike otur',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () => Navigator.pop(context, 'sit'),
+                ),
+              if (seat.userId != null)
+                ListTile(
+                  leading: const Icon(Icons.person_off, color: Colors.white),
+                  title: const Text(
+                    'Mikten indir',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: () => Navigator.pop(context, 'clear'),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (action == null || !mounted) {
+        return;
+      }
+      await run(() async {
+        switch (action) {
+          case 'lock':
+            await controller.setSeatState(
+              seatIndex: seat.seatIndex,
+              locked: true,
+              muted: seat.isMuted,
+              clear: true,
+            );
+          case 'unlock':
+            await controller.setSeatState(
+              seatIndex: seat.seatIndex,
+              locked: false,
+              muted: seat.isMuted,
+              clear: false,
+            );
+          case 'sit':
+            await controller.takeSeat(seat.seatIndex);
+          case 'clear':
+            await controller.setSeatState(
+              seatIndex: seat.seatIndex,
+              locked: seat.isLocked,
+              muted: seat.isMuted,
+              clear: true,
+            );
+        }
+      });
+      return;
+    }
+
+    if (seat.isEmpty && !seat.isLocked) {
+      if (onMic) {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Mik değiştir?'),
+            content: Text('NO.${seat.seatIndex + 1} mikine geçmek istiyor musun?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Değiştir'),
+              ),
+            ],
+          ),
+        );
+        if (ok == true && mounted) {
+          await run(() => controller.takeSeat(seat.seatIndex));
+        }
+        return;
+      }
+      await run(() => controller.takeSeat(seat.seatIndex));
+      return;
+    }
+
+    if (isStaff && !seat.isEmpty) {
+      await run(
+        () => controller.setSeatState(
+          seatIndex: seat.seatIndex,
+          locked: seat.isLocked,
+          muted: seat.isMuted,
+          clear: true,
+        ),
+      );
     }
   }
 
@@ -518,16 +716,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                         ),
                                       ),
                                       Text(
-                                        session.voiceJoined
-                                            ? (session.voiceBroadcasting
-                                                  ? l10n.voiceOnMic
-                                                  : l10n.voiceListening)
-                                            : l10n.voiceOffline,
+                                        session.room?.displayId != null
+                                            ? 'ID ${session.room!.displayId}'
+                                            : (session.voiceJoined
+                                                  ? (session.voiceBroadcasting
+                                                        ? l10n.voiceOnMic
+                                                        : l10n.voiceListening)
+                                                  : l10n.voiceOffline),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          color: AppColors.nightTeal,
+                                          color: AppColors.nightGold,
                                           fontSize: 11,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ],
@@ -558,6 +759,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             color: Colors.white,
                           ),
                         ),
+                        if (session.room?.ownerId == me)
+                          IconButton(
+                            tooltip: 'Mik düzeni',
+                            onPressed: () => unawaited(_showMicLayoutSheet()),
+                            icon: const Icon(
+                              Icons.grid_view_rounded,
+                              color: AppColors.nightGold,
+                            ),
+                          ),
                         if (myMember?.isStaff == true)
                           IconButton(
                             onPressed: () => unawaited(_showAdminSheet()),
@@ -609,70 +819,23 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     flex: 5,
                     child: session.loading && session.seats.isEmpty
                         ? const Center(child: CircularProgressIndicator())
-                        : GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 4,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 12,
-                                  childAspectRatio: 0.78,
+                        : SingleChildScrollView(
+                            child: MicStage(
+                              layout: session.room?.micLayout ?? 'ten',
+                              seats: session.seats,
+                              myUserId: me,
+                              canModerate: myMember?.isStaff == true,
+                              onSeatTap: (seat) => unawaited(
+                                _handleSeatTap(
+                                  seat: seat,
+                                  isStaff: myMember?.isStaff == true,
+                                  onMic: session.seats.any(
+                                    (s) => s.userId == me,
+                                  ),
+                                  me: me,
                                 ),
-                            itemCount: session.seats.length,
-                            itemBuilder: (context, index) {
-                              final seat = session.seats[index];
-                              Future<void> runSeatAction(
-                                Future<void> Function() action,
-                              ) async {
-                                try {
-                                  await action();
-                                } on Object catch (error) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          friendlyRoomError(error),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                }
-                              }
-
-                              return _SeatTile(
-                                seat: seat,
-                                isMine: seat.userId == me,
-                                canModerate: myMember?.isStaff == true,
-                                onTap: () async {
-                                  await runSeatAction(() async {
-                                    if (seat.userId == me) {
-                                      await controller.leaveSeat();
-                                    } else if (seat.isEmpty && !seat.isLocked) {
-                                      await controller.takeSeat(seat.seatIndex);
-                                    } else if (myMember?.isStaff == true) {
-                                      await controller.setSeatState(
-                                        seatIndex: seat.seatIndex,
-                                        locked: !seat.isLocked,
-                                        muted: seat.isMuted,
-                                        clear: seat.userId != null,
-                                      );
-                                    }
-                                  });
-                                },
-                                onLongPress: myMember?.isStaff != true
-                                    ? null
-                                    : () async {
-                                        await runSeatAction(() async {
-                                          await controller.setSeatState(
-                                            seatIndex: seat.seatIndex,
-                                            locked: !seat.isLocked,
-                                            muted: seat.isMuted,
-                                            clear: false,
-                                          );
-                                        });
-                                      },
-                              );
-                            },
+                              ),
+                            ),
                           ),
                   ),
                   if (session.packets.isNotEmpty)
@@ -1022,123 +1185,3 @@ class _RoomChromeButton extends StatelessWidget {
   }
 }
 
-class _SeatTile extends StatelessWidget {
-  const _SeatTile({
-    required this.seat,
-    required this.isMine,
-    required this.canModerate,
-    required this.onTap,
-    this.onLongPress,
-  });
-
-  final MicSeat seat;
-  final bool isMine;
-  final bool canModerate;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final filled = !seat.isEmpty;
-    final isThrone = seat.seatIndex <= 1;
-    final ring = seat.isLocked
-        ? Colors.white24
-        : isMine
-            ? AppColors.nightGold
-            : isThrone
-                ? const Color(0xFFFFC107)
-                : filled
-                    ? AppColors.gold.withValues(alpha: 0.85)
-                    : Colors.white24;
-    final IconData icon;
-    if (seat.isLocked) {
-      icon = Icons.lock;
-    } else if (filled) {
-      icon = Icons.person;
-    } else if (isThrone) {
-      icon = Icons.chair;
-    } else {
-      icon = Icons.mic_none;
-    }
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      customBorder: const CircleBorder(),
-      child: Column(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            width: isThrone ? 72 : 64,
-            height: isThrone ? 72 : 64,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: SweepGradient(
-                colors: seat.isLocked
-                    ? const [Color(0xFF546E7A), Color(0xFF37474F), Color(0xFF546E7A)]
-                    : [
-                        ring,
-                        isThrone
-                            ? const Color(0xFFFF80AB)
-                            : AppColors.coral.withValues(alpha: filled ? 0.9 : 0.35),
-                        ring,
-                      ],
-              ),
-              boxShadow: [
-                if ((filled || isMine || isThrone) && !seat.isLocked)
-                  BoxShadow(
-                    color: (isThrone ? const Color(0xFFFFC107) : AppColors.gold)
-                        .withValues(alpha: 0.4),
-                    blurRadius: isThrone ? 16 : 12,
-                  ),
-              ],
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: seat.isLocked
-                    ? const Color(0xFF37474F)
-                    : filled
-                        ? AppColors.nightPanel
-                        : isThrone
-                            ? const Color(0xFF3E2723)
-                            : AppColors.nightChip,
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.35),
-                ),
-              ),
-              child: Icon(
-                icon,
-                color: seat.isMuted
-                    ? Colors.white54
-                    : seat.isLocked
-                        ? Colors.white70
-                        : isThrone
-                            ? const Color(0xFFFF80AB)
-                            : AppColors.nightGold,
-                size: isThrone ? 30 : 24,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            filled
-                ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
-                : 'NO.${seat.seatIndex + 1}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: isThrone ? const Color(0xFFFFC107) : Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (seat.isMuted)
-            const Icon(Icons.volume_off, size: 12, color: Colors.white70),
-          if (canModerate && filled)
-            const Icon(Icons.more_horiz, size: 12, color: Colors.white54),
-        ],
-      ),
-    );
-  }
-}

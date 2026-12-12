@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 
 /// Tam ekran hediye patlaması — SVGA gelene kadar premium placeholder.
 class GiftBurstOverlay extends StatefulWidget {
@@ -114,17 +115,9 @@ class _GiftBurstOverlayState extends State<GiftBurstOverlay>
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: EdgeInsets.all(widget.gift.isFullscreen ? 34 : 24),
+                padding: EdgeInsets.all(widget.gift.isFullscreen ? 18 : 12),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const SweepGradient(
-                    colors: [
-                      AppColors.nightGold,
-                      AppColors.coral,
-                      Color(0xFFFF6B9D),
-                      AppColors.nightGold,
-                    ],
-                  ),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.coral.withValues(alpha: 0.55),
@@ -133,12 +126,10 @@ class _GiftBurstOverlayState extends State<GiftBurstOverlay>
                     ),
                   ],
                 ),
-                child: Icon(
-                  widget.gift.isFullscreen
-                      ? Icons.auto_awesome
-                      : Icons.card_giftcard_rounded,
-                  size: widget.gift.isFullscreen ? 84 : 64,
-                  color: Colors.white,
+                child: GiftArt(
+                  assetKey: widget.gift.assetKey,
+                  size: widget.gift.isFullscreen ? 140 : 96,
+                  isFullscreen: widget.gift.isFullscreen,
                 ),
               ),
               const SizedBox(height: 18),

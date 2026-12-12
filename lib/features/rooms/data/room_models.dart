@@ -10,6 +10,9 @@ class VoiceRoom {
     this.coverUrl,
     this.announcement = '',
     this.musicUrl,
+    this.displayId,
+    this.micLayout = 'ten',
+    this.throneUnlocked = false,
     this.createdAt,
   });
 
@@ -23,7 +26,12 @@ class VoiceRoom {
   final bool isActive;
   final String backgroundKey;
   final String? musicUrl;
+  final int? displayId;
+  final String micLayout;
+  final bool throneUnlocked;
   final DateTime? createdAt;
+
+  bool get hasThrones => micLayout == 'throne';
 
   factory VoiceRoom.fromJson(Map<String, dynamic> json) {
     return VoiceRoom(
@@ -32,11 +40,14 @@ class VoiceRoom {
       title: (json['title'] as String?) ?? 'Oda',
       coverUrl: json['cover_url'] as String?,
       announcement: (json['announcement'] as String?) ?? '',
-      micSeatCount: (json['mic_seat_count'] as num?)?.toInt() ?? 8,
+      micSeatCount: (json['mic_seat_count'] as num?)?.toInt() ?? 10,
       isLocked: json['is_locked'] as bool? ?? false,
       isActive: json['is_active'] as bool? ?? true,
       backgroundKey: (json['background_key'] as String?) ?? 'night',
       musicUrl: json['music_url'] as String?,
+      displayId: (json['display_id'] as num?)?.toInt(),
+      micLayout: (json['mic_layout'] as String?) ?? 'ten',
+      throneUnlocked: json['throne_unlocked'] as bool? ?? false,
       createdAt: json['created_at'] == null
           ? null
           : DateTime.tryParse(json['created_at'] as String),

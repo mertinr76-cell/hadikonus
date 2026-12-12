@@ -38,24 +38,35 @@ class RoomsRepository {
     String backgroundKey = 'night',
     String? password,
   }) async {
-    final inserted = await _client
-        .from('rooms')
-        .insert({
-          'owner_id': ownerId,
-          'title': title.trim(),
-          'mic_seat_count': micSeatCount,
-          'announcement': announcement.trim(),
-          'background_key': backgroundKey,
-        })
-        .select()
-        .single();
+    final inserted = await _client.rpc(
+      'create_voice_room',
+      params: {
+        'p_title': title.trim(),
+        'p_mic_seat_count': micSeatCount,
+        'p_announcement': announcement.trim(),
+        'p_background_key': backgroundKey,
+        'p_password': password?.trim().isEmpty == true
+            ? null
+            : password?.trim(),
+      },
+    );
+    return VoiceRoom.fromJson(
+      Map<String, dynamic>.from(inserted as Map),
+    );
+  }
 
-    final room = VoiceRoom.fromJson(inserted);
-    if (password != null && password.trim().isNotEmpty) {
-      await setRoomLock(roomId: room.id, password: password.trim());
-    }
-    await joinRoom(roomId: room.id);
-    return room;
+  Future<VoiceRoom> setMicLayout({
+    required String roomId,
+    required String layout,
+  }) async {
+    final row = await _client.rpc(
+      'set_room_mic_layout',
+      params: {
+        'p_room_id': roomId,
+        'p_layout': layout,
+      },
+    );
+    return VoiceRoom.fromJson(Map<String, dynamic>.from(row as Map));
   }
 
   Future<void> joinRoom({required String roomId, String? password}) {

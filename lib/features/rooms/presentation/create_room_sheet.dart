@@ -30,7 +30,6 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
   final _title = TextEditingController();
   final _password = TextEditingController();
   final _announcement = TextEditingController();
-  int _seats = 8;
   String _backgroundKey = 'night';
   bool _busy = false;
 
@@ -62,7 +61,7 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
       final room = await repo.createRoom(
         ownerId: user.id,
         title: title,
-        micSeatCount: _seats,
+        micSeatCount: 10,
         announcement: _announcement.text,
         backgroundKey: _backgroundKey,
         password: _password.text.trim().isEmpty ? null : _password.text.trim(),
@@ -113,18 +112,10 @@ class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
             decoration: InputDecoration(labelText: l10n.roomAnnouncementLabel),
             maxLines: 2,
           ),
-          const SizedBox(height: 12),
-          Text(l10n.seatCountLabel),
           const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: [
-              ButtonSegment(value: 8, label: Text(l10n.seatsEight)),
-              ButtonSegment(value: 12, label: Text(l10n.seatsTwelve)),
-            ],
-            selected: {_seats},
-            onSelectionChanged: (values) {
-              setState(() => _seats = values.first);
-            },
+          const Text(
+            'Mik düzenini oda içinde değiştirebilirsin (5 / 5+5 / 10+10 / taht).',
+            style: TextStyle(fontSize: 12, color: Colors.white54),
           ),
           const SizedBox(height: 12),
           Text(l10n.roomLookLabel),
