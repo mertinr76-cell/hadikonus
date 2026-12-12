@@ -621,12 +621,30 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             itemCount: session.seats.length,
                             itemBuilder: (context, index) {
                               final seat = session.seats[index];
+                              Future<void> runSeatAction(
+                                Future<void> Function() action,
+                              ) async {
+                                try {
+                                  await action();
+                                } on Object catch (error) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          friendlyRoomError(error),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
+                              }
+
                               return _SeatTile(
                                 seat: seat,
                                 isMine: seat.userId == me,
                                 canModerate: myMember?.isStaff == true,
                                 onTap: () async {
-                                  try {
+                                  await runSeatAction(() async {
                                     if (seat.userId == me) {
                                       await controller.leaveSeat();
                                     } else if (seat.isEmpty && !seat.isLocked) {
@@ -639,20 +657,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                         clear: seat.userId != null,
                                       );
                                     }
-                                  } on Object catch (error) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            friendlyRoomError(error),
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  }
+                                  });
                                 },
+                                onLongPress: myMember?.isStaff != true
+                                    ? null
+                                    : () async {
+                                        await runSeatAction(() async {
+                                          await controller.setSeatState(
+                                            seatIndex: seat.seatIndex,
+                                            locked: !seat.isLocked,
+                                            muted: seat.isMuted,
+                                            clear: false,
+                                          );
+                                        });
+                                      },
                               );
                             },
                           ),
@@ -1010,12 +1028,14 @@ class _SeatTile extends StatelessWidget {
     required this.isMine,
     required this.canModerate,
     required this.onTap,
+    this.onLongPress,
   });
 
   final MicSeat seat;
   final bool isMine;
   final bool canModerate;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -1042,6 +1062,7 @@ class _SeatTile extends StatelessWidget {
     }
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       customBorder: const CircleBorder(),
       child: Column(
         children: [
