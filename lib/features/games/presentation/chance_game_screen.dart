@@ -20,15 +20,21 @@ Future<void> showChanceGameScreen(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Kapat',
-    barrierColor: Colors.black87,
-    transitionDuration: const Duration(milliseconds: 280),
+    barrierColor: const Color(0xEE050505),
+    transitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (context, anim, secondary) {
-      return FadeTransition(
-        opacity: anim,
-        child: ChanceGameScreen(
-          roomId: roomId,
-          gameCode: gameCode,
-          initialStake: initialStake,
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        child: FadeTransition(
+          opacity: anim,
+          child: ChanceGameScreen(
+            roomId: roomId,
+            gameCode: gameCode,
+            initialStake: initialStake,
+          ),
         ),
       );
     },
@@ -39,74 +45,86 @@ class ChanceGameMeta {
   const ChanceGameMeta({
     required this.code,
     required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.accent2,
-    this.asset,
+    required this.tagline,
+    required this.payHint,
+    required this.felt,
+    required this.rail,
+    required this.neon,
     required this.icon,
+    this.asset,
   });
 
   final String code;
   final String title;
-  final String subtitle;
-  final Color accent;
-  final Color accent2;
-  final String? asset;
+  final String tagline;
+  final String payHint;
+  final Color felt;
+  final Color rail;
+  final Color neon;
   final IconData icon;
+  final String? asset;
+
+  static const chips = <int>[10, 50, 100, 500, 1000];
 
   static const all = <ChanceGameMeta>[
     ChanceGameMeta(
       code: 'dice',
-      title: 'Zar',
-      subtitle: 'Zar at — yüksek gelirse kazan',
-      accent: Color(0xFFFF8A65),
-      accent2: Color(0xFFFFD54F),
+      title: 'ZAR MASASI',
+      tagline: 'Yüksek zar = büyük ödeme',
+      payHint: '6 → ×4 · 5 → ×2',
+      felt: Color(0xFF0F3D2E),
+      rail: Color(0xFF5D4037),
+      neon: Color(0xFFFFD54F),
       icon: Icons.casino,
     ),
     ChanceGameMeta(
       code: 'luck',
-      title: 'Şans',
-      subtitle: 'Şans çemberi — %20 kazanma',
-      accent: Color(0xFF7C4DFF),
-      accent2: Color(0xFFFF4081),
+      title: 'ŞANS ÇEMBERİ',
+      tagline: 'İğne %20 bölgede dursun',
+      payHint: 'Kazanırsan ×2–×4',
+      felt: Color(0xFF1A1030),
+      rail: Color(0xFF3E2723),
+      neon: Color(0xFFFF4081),
       asset: FallaAssets.gameSans,
       icon: Icons.auto_awesome,
     ),
     ChanceGameMeta(
       code: 'slot777',
-      title: 'Slot 777',
-      subtitle: 'Üç makara — jackpot 777',
-      accent: Color(0xFFFFC107),
-      accent2: Color(0xFFE53935),
+      title: 'SLOT 777',
+      tagline: 'Klasik üç makara',
+      payHint: '777 → ×5 jackpot',
+      felt: Color(0xFF1B0A0A),
+      rail: Color(0xFFB8860B),
+      neon: Color(0xFFFFC107),
       asset: FallaAssets.gameOkey,
       icon: Icons.view_week_rounded,
     ),
     ChanceGameMeta(
       code: 'wheel',
-      title: 'Çark',
-      subtitle: 'Çarkı çevir — altına denk gel',
-      accent: Color(0xFF26C6DA),
-      accent2: Color(0xFFFFCA28),
+      title: 'ALTIN ÇARK',
+      tagline: 'Çevir — altına denk getir',
+      payHint: 'Altın dilim → ×3–×5',
+      felt: Color(0xFF062A33),
+      rail: Color(0xFF4E342E),
+      neon: Color(0xFF26C6DA),
       asset: FallaAssets.gameLudo,
       icon: Icons.donut_large,
     ),
     ChanceGameMeta(
       code: 'fruit',
-      title: 'Meyve',
-      subtitle: 'Üç meyve hizala',
-      accent: Color(0xFF66BB6A),
-      accent2: Color(0xFFFFEE58),
+      title: 'MEYVE SLOT',
+      tagline: 'Üç aynı meyve hizala',
+      payHint: 'Üçlü → ×4',
+      felt: Color(0xFF12301A),
+      rail: Color(0xFF5D4037),
+      neon: Color(0xFF69F0AE),
       asset: FallaAssets.gameUno,
       icon: Icons.spa,
     ),
   ];
 
-  static ChanceGameMeta of(String code) {
-    return all.firstWhere(
-      (g) => g.code == code,
-      orElse: () => all.first,
-    );
-  }
+  static ChanceGameMeta of(String code) =>
+      all.firstWhere((g) => g.code == code, orElse: () => all.first);
 }
 
 class ChanceGameScreen extends ConsumerStatefulWidget {
@@ -127,76 +145,75 @@ class ChanceGameScreen extends ConsumerStatefulWidget {
 
 class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
     with TickerProviderStateMixin {
-  late int _stake = widget.initialStake;
+  late int _stake;
   var _busy = false;
   GameRoundResult? _result;
   String? _error;
+  var _sessionWon = 0;
+  var _sessionLost = 0;
+  var _sessionNet = 0;
+  final _history = <_Hist>[];
 
   late final AnimationController _spin = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2200),
+    duration: const Duration(milliseconds: 2800),
   );
-  late final AnimationController _pulse = AnimationController(
+  late final AnimationController _winBurst = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 1400),
+  );
+  late final AnimationController _ambient = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
   )..repeat(reverse: true);
 
-  // Visual state during / after spin
   int _diceFace = 1;
   double _wheelTurns = 0;
-  List<String> _slotFaces = const ['7', '7', '7'];
+  List<String> _slotFaces = const ['7', 'BAR', '7'];
   List<String> _fruitFaces = const ['🍒', '🍋', '🍉'];
-  double _luckMeter = 0;
+  double _luckAngle = 0;
+  final _rng = math.Random();
 
   ChanceGameMeta get _meta => ChanceGameMeta.of(widget.gameCode);
 
   @override
+  void initState() {
+    super.initState();
+    _stake = widget.initialStake.clamp(1, 1000);
+  }
+
+  @override
   void dispose() {
     _spin.dispose();
-    _pulse.dispose();
+    _winBurst.dispose();
+    _ambient.dispose();
     super.dispose();
   }
 
   Future<void> _play() async {
     final repo = ref.read(gamesRepositoryProvider);
+    final wallet = ref.read(myWalletProvider).asData?.value;
     if (repo == null || _busy) {
       return;
     }
+    if (wallet != null && wallet.coins < _stake) {
+      setState(() => _error = 'Yetersiz altın — cüzdanını kontrol et.');
+      return;
+    }
+
     setState(() {
       _busy = true;
       _error = null;
       _result = null;
     });
-    _spin
-      ..reset()
-      ..forward();
+    _winBurst.reset();
+    unawaited(_spin.forward(from: 0));
 
-    // Local tease animation while waiting for RPC
-    final tease = Timer.periodic(const Duration(milliseconds: 80), (_) {
+    final tease = Timer.periodic(const Duration(milliseconds: 55), (_) {
       if (!mounted || !_busy) {
         return;
       }
-      setState(() {
-        switch (widget.gameCode) {
-          case 'dice':
-            _diceFace = 1 + math.Random().nextInt(6);
-          case 'luck':
-            _luckMeter = math.Random().nextDouble();
-          case 'slot777':
-            _slotFaces = List.generate(
-              3,
-              (_) => const ['7', 'X', 'A', '9', 'B'][math.Random().nextInt(5)],
-            );
-          case 'wheel':
-            _wheelTurns += 0.17;
-          case 'fruit':
-            const pool = ['🍒', '🍋', '🍉', '🍇', '🍊'];
-            _fruitFaces = List.generate(
-              3,
-              (_) => pool[math.Random().nextInt(pool.length)],
-            );
-        }
-      });
+      setState(() => _teaseVisuals());
     });
 
     try {
@@ -206,16 +223,39 @@ class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
         stake: _stake,
       );
       ref.invalidate(myWalletProvider);
+      // Dramatik duruş: spin en az ~1.8s
+      final left = const Duration(milliseconds: 1800) -
+          Duration(milliseconds: (_spin.value * 2800).round());
+      if (left > Duration.zero) {
+        await Future<void>.delayed(left);
+      }
       tease.cancel();
       if (!mounted) {
         return;
       }
-      await _spin.forward(from: _spin.value);
       _applyResult(result);
       setState(() {
         _result = result;
         _busy = false;
+        if (result.payout > 0) {
+          _sessionWon += 1;
+          _sessionNet += result.payout - _stake;
+          unawaited(_winBurst.forward(from: 0));
+        } else {
+          _sessionLost += 1;
+          _sessionNet -= _stake;
+        }
+        _history.insert(
+          0,
+          _Hist(win: result.payout > 0, payout: result.payout, stake: _stake),
+        );
+        if (_history.length > 8) {
+          _history.removeLast();
+        }
       });
+      if (_spin.status != AnimationStatus.completed) {
+        await _spin.forward();
+      }
     } on Object catch (error) {
       tease.cancel();
       if (!mounted) {
@@ -229,28 +269,50 @@ class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
     }
   }
 
+  void _teaseVisuals() {
+    switch (widget.gameCode) {
+      case 'dice':
+        _diceFace = 1 + _rng.nextInt(6);
+      case 'luck':
+        _luckAngle += 0.35;
+      case 'slot777':
+        const pool = ['7', 'BAR', '★', 'A', '9', 'K'];
+        _slotFaces = List.generate(3, (_) => pool[_rng.nextInt(pool.length)]);
+      case 'wheel':
+        _wheelTurns += 0.09;
+      case 'fruit':
+        const pool = ['🍒', '🍋', '🍉', '🍇', '🍊', '⭐'];
+        _fruitFaces = List.generate(3, (_) => pool[_rng.nextInt(pool.length)]);
+    }
+  }
+
   void _applyResult(GameRoundResult result) {
     switch (widget.gameCode) {
       case 'dice':
         _diceFace = (result.roll ?? 1).clamp(1, 6);
       case 'luck':
-        _luckMeter = ((result.score ?? 0) / 100).clamp(0.0, 1.0);
+        // Win lands near "hot" zone (~ top); lose elsewhere.
+        _luckAngle = result.win == true || result.payout > 0
+            ? -math.pi / 2 + (_rng.nextDouble() * 0.35 - 0.17)
+            : math.pi * (0.4 + _rng.nextDouble() * 1.4);
       case 'slot777':
-        final s = (result.symbol ?? 'XXX').padRight(3, 'X');
-        if (s == '777') {
+        final s = (result.symbol ?? 'XXX');
+        if (s == '777' || result.payout > 0 && s.contains('777')) {
           _slotFaces = const ['7', '7', '7'];
         } else {
+          final padded = s.padRight(3, 'X');
           _slotFaces = [
-            s.substring(0, 1),
-            s.length > 1 ? s.substring(1, 2) : 'X',
-            s.length > 2 ? s.substring(2, 3) : 'X',
+            padded[0],
+            padded.length > 1 ? padded[1] : 'X',
+            padded.length > 2 ? padded[2] : 'X',
           ];
         }
       case 'wheel':
-        _wheelTurns = (result.win == true ? 6.12 : 5.37);
+        // Land pointer on gold vs empty
+        _wheelTurns = result.payout > 0 ? 8.125 : 7.62;
       case 'fruit':
         final sym = result.symbol ?? '';
-        if (result.win == true) {
+        if (result.payout > 0) {
           if (sym.contains('🍋')) {
             _fruitFaces = const ['🍋', '🍋', '🍋'];
           } else if (sym.contains('🍉')) {
@@ -268,174 +330,153 @@ class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
     }
   }
 
+  void _pickChip(int value) {
+    if (_busy) {
+      return;
+    }
+    setState(() => _stake = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final meta = _meta;
-    final win = _result?.win == true || (_result?.payout ?? 0) > 0;
+    final wallet = ref.watch(myWalletProvider).asData?.value;
+    final coins = wallet?.coins;
+    final win = (_result?.payout ?? 0) > 0;
 
     return Material(
       color: Colors.transparent,
       child: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 720),
+            constraints: const BoxConstraints(maxWidth: 440, maxHeight: 780),
             child: Container(
-              margin: const EdgeInsets.all(12),
+              margin: const EdgeInsets.fromLTRB(8, 6, 8, 10),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    const Color(0xFF14121C),
-                    meta.accent.withValues(alpha: 0.35),
-                    const Color(0xFF0B0A10),
-                  ],
-                ),
-                border: Border.all(
-                  color: meta.accent.withValues(alpha: 0.55),
-                  width: 1.4,
-                ),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: meta.rail, width: 3),
                 boxShadow: [
                   BoxShadow(
-                    color: meta.accent.withValues(alpha: 0.35),
+                    color: meta.neon.withValues(alpha: 0.22),
                     blurRadius: 28,
-                    spreadRadius: 1,
                   ),
                 ],
               ),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                        ),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                meta.title,
-                                style: TextStyle(
-                                  color: meta.accent2,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 20,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                              Text(
-                                meta.subtitle,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white60,
-                                  fontSize: 12,
-                                ),
-                              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(23),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              meta.felt,
+                              Color.lerp(meta.felt, Colors.black, 0.45)!,
+                              const Color(0xFF090909),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 48),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([_spin, _pulse]),
-                        builder: (context, _) {
-                          return _GameStage(
-                            code: widget.gameCode,
-                            meta: meta,
-                            spin: _spin.value,
-                            pulse: _pulse.value,
-                            diceFace: _diceFace,
-                            wheelTurns: _wheelTurns,
-                            slotFaces: _slotFaces,
-                            fruitFaces: _fruitFaces,
-                            luckMeter: _luckMeter,
-                            celebrating: win && !_busy,
-                          );
-                        },
                       ),
                     ),
-                  ),
-                  if (_result != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: _ResultBanner(result: _result!, accent: meta.accent),
-                    ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Color(0xFFFF8A80)),
+                    // Felt pattern
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _FeltDotsPainter(
+                          color: Colors.white.withValues(alpha: 0.035),
+                        ),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    Column(
                       children: [
-                        Row(
-                          children: [
-                            const Text(
-                              'Bahis',
-                              style: TextStyle(
-                                color: Colors.white70,
+                        _CasinoHeader(
+                          meta: meta,
+                          coins: coins,
+                          onClose: () => Navigator.pop(context),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: _PaytableStrip(meta: meta),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _spin,
+                                _ambient,
+                                _winBurst,
+                              ]),
+                              builder: (context, _) {
+                                return _MachineFrame(
+                                  rail: meta.rail,
+                                  neon: meta.neon,
+                                  glow: _ambient.value,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      _GameCanvas(
+                                        code: widget.gameCode,
+                                        meta: meta,
+                                        spin: _spin.value,
+                                        diceFace: _diceFace,
+                                        wheelTurns: _wheelTurns,
+                                        slotFaces: _slotFaces,
+                                        fruitFaces: _fruitFaces,
+                                        luckAngle: _luckAngle,
+                                        busy: _busy,
+                                      ),
+                                      if (win && _winBurst.value > 0)
+                                        _CoinRain(progress: _winBurst.value),
+                                      if (win && !_busy)
+                                        Align(
+                                          alignment: Alignment.topCenter,
+                                          child: _JackpotBanner(
+                                            payout: _result!.payout,
+                                            neon: meta.neon,
+                                            pulse: _ambient.value,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        _SessionStrip(
+                          won: _sessionWon,
+                          lost: _sessionLost,
+                          net: _sessionNet,
+                          history: _history,
+                          neon: meta.neon,
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFFFF8A80),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Expanded(
-                              child: Slider(
-                                value: _stake.toDouble(),
-                                min: 1,
-                                max: 100,
-                                divisions: 99,
-                                activeColor: meta.accent,
-                                label: '$_stake',
-                                onChanged: _busy
-                                    ? null
-                                    : (v) => setState(() => _stake = v.round()),
-                              ),
-                            ),
-                            Text(
-                              '$_stake',
-                              style: TextStyle(
-                                color: meta.accent2,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        FilledButton(
-                          onPressed: _busy ? null : () => unawaited(_play()),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: meta.accent,
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
                           ),
-                          child: Text(
-                            _busy ? 'Oynanıyor…' : 'Oyna',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 16,
-                            ),
-                          ),
+                        _BetRail(
+                          stake: _stake,
+                          busy: _busy,
+                          neon: meta.neon,
+                          rail: meta.rail,
+                          onChip: _pickChip,
+                          onPlay: () => unawaited(_play()),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -445,457 +486,1031 @@ class _ChanceGameScreenState extends ConsumerState<ChanceGameScreen>
   }
 }
 
-class _ResultBanner extends StatelessWidget {
-  const _ResultBanner({required this.result, required this.accent});
+class _Hist {
+  const _Hist({required this.win, required this.payout, required this.stake});
+  final bool win;
+  final int payout;
+  final int stake;
+}
 
-  final GameRoundResult result;
-  final Color accent;
+class _CasinoHeader extends StatelessWidget {
+  const _CasinoHeader({
+    required this.meta,
+    required this.coins,
+    required this.onClose,
+  });
+
+  final ChanceGameMeta meta;
+  final int? coins;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final win = result.payout > 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: onClose,
+            icon: const Icon(Icons.close, color: Colors.white70),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                Text(
+                  meta.title,
+                  style: TextStyle(
+                    color: meta.neon,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  meta.tagline,
+                  style: const TextStyle(color: Colors.white60, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: meta.neon.withValues(alpha: 0.55)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.monetization_on, color: meta.neon, size: 16),
+                const SizedBox(width: 4),
+                Text(
+                  coins == null ? '…' : _fmt(coins!),
+                  style: TextStyle(
+                    color: meta.neon,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+    );
+  }
+}
+
+String _fmt(int n) {
+  final s = '$n';
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    final fromEnd = s.length - i;
+    buf.write(s[i]);
+    if (fromEnd > 1 && fromEnd % 3 == 1) {
+      buf.write('.');
+    }
+  }
+  return buf.toString();
+}
+
+class _PaytableStrip extends StatelessWidget {
+  const _PaytableStrip({required this.meta});
+  final ChanceGameMeta meta;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: win
-            ? accent.withValues(alpha: 0.22)
-            : Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: win ? accent : Colors.white24,
-        ),
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: meta.neon.withValues(alpha: 0.25)),
       ),
       child: Text(
-        win
-            ? 'Kazandın! +${result.payout} altın'
-            : 'Bu tur kaybettin — tekrar dene',
+        'ÖDEME TABLOSU · ${meta.payHint} · uygulama altını',
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: win ? accent : Colors.white70,
-          fontWeight: FontWeight.w800,
+          color: meta.neon.withValues(alpha: 0.9),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.3,
         ),
       ),
     );
   }
 }
 
-class _GameStage extends StatelessWidget {
-  const _GameStage({
+class _MachineFrame extends StatelessWidget {
+  const _MachineFrame({
+    required this.rail,
+    required this.neon,
+    required this.glow,
+    required this.child,
+  });
+
+  final Color rail;
+  final Color neon;
+  final double glow;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: rail, width: 4),
+        boxShadow: [
+          BoxShadow(
+            color: neon.withValues(alpha: 0.12 + 0.18 * glow),
+            blurRadius: 22,
+          ),
+        ],
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF1C1510),
+            Color.lerp(rail, Colors.black, 0.7)!,
+          ],
+        ),
+      ),
+      padding: const EdgeInsets.all(8),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: const Color(0xFF0A0A0C),
+          border: Border.all(color: neon.withValues(alpha: 0.35)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _GameCanvas extends StatelessWidget {
+  const _GameCanvas({
     required this.code,
     required this.meta,
     required this.spin,
-    required this.pulse,
     required this.diceFace,
     required this.wheelTurns,
     required this.slotFaces,
     required this.fruitFaces,
-    required this.luckMeter,
-    required this.celebrating,
+    required this.luckAngle,
+    required this.busy,
   });
 
   final String code;
   final ChanceGameMeta meta;
   final double spin;
-  final double pulse;
   final int diceFace;
   final double wheelTurns;
   final List<String> slotFaces;
   final List<String> fruitFaces;
-  final double luckMeter;
-  final bool celebrating;
+  final double luckAngle;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: Colors.black.withValues(alpha: 0.35),
-        border: Border.all(color: Colors.white12),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (meta.asset != null)
-            Opacity(
-              opacity: code == 'wheel' || code == 'slot777' ? 0.14 : 0.22,
-              child: Image.asset(
-                meta.asset!,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-          Center(
-            child: switch (code) {
-              'dice' => _DiceStage(
-                  face: diceFace,
-                  spin: spin,
-                  pulse: pulse,
-                  accent: meta.accent,
-                ),
-              'luck' => _LuckStage(
-                  meter: luckMeter,
-                  pulse: pulse,
-                  accent: meta.accent,
-                  accent2: meta.accent2,
-                ),
-              'slot777' => _SlotStage(
-                  faces: slotFaces,
-                  spin: spin,
-                  accent: meta.accent,
-                ),
-              'wheel' => _WheelStage(
-                  turns: wheelTurns + spin * 4,
-                  accent: meta.accent,
-                  accent2: meta.accent2,
-                  celebrating: celebrating,
-                ),
-              'fruit' => _FruitStage(
-                  faces: fruitFaces,
-                  spin: spin,
-                  accent: meta.accent,
-                ),
-              _ => Icon(meta.icon, size: 72, color: meta.accent),
-            },
-          ),
-          if (celebrating)
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      meta.accent2.withValues(alpha: 0.28 * pulse),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+    return switch (code) {
+      'dice' => _DiceTable(face: diceFace, spin: spin, neon: meta.neon),
+      'luck' => _LuckWheel(
+          angle: luckAngle + (busy ? spin * 12 : 0),
+          neon: meta.neon,
+          busy: busy,
+        ),
+      'slot777' => _SlotMachine(
+          faces: slotFaces,
+          spin: spin,
+          neon: meta.neon,
+          busy: busy,
+        ),
+      'wheel' => _FortuneWheel(
+          turns: wheelTurns,
+          neon: meta.neon,
+          busy: busy,
+          spin: spin,
+        ),
+      'fruit' => _FruitMachine(
+          faces: fruitFaces,
+          spin: spin,
+          neon: meta.neon,
+          busy: busy,
+        ),
+      _ => Icon(meta.icon, color: meta.neon, size: 64),
+    };
   }
 }
 
-class _DiceStage extends StatelessWidget {
-  const _DiceStage({
+class _DiceTable extends StatelessWidget {
+  const _DiceTable({
     required this.face,
     required this.spin,
-    required this.pulse,
-    required this.accent,
+    required this.neon,
   });
-
   final int face;
   final double spin;
-  final double pulse;
-  final Color accent;
+  final Color neon;
 
   @override
   Widget build(BuildContext context) {
-    final angle = spin < 1 ? spin * math.pi * 6 : 0.0;
-    final scale = 1 + (spin < 1 ? math.sin(spin * math.pi) * 0.18 : 0.04 * pulse);
-    return Transform.rotate(
-      angle: angle,
-      child: Transform.scale(
-        scale: scale,
-        child: Container(
-          width: 132,
-          height: 132,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              colors: [Colors.white, accent.withValues(alpha: 0.85)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: 0.45),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            '$face',
-            style: const TextStyle(
-              fontSize: 64,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF1A1A22),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LuckStage extends StatelessWidget {
-  const _LuckStage({
-    required this.meter,
-    required this.pulse,
-    required this.accent,
-    required this.accent2,
-  });
-
-  final double meter;
-  final double pulse;
-  final Color accent;
-  final Color accent2;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 180,
-      height: 180,
-      child: CustomPaint(
-        painter: _LuckRingPainter(
-          progress: meter,
-          accent: accent,
-          accent2: accent2,
-          glow: pulse,
-        ),
-        child: Center(
-          child: Text(
-            '${(meter * 100).round()}',
-            style: TextStyle(
-              color: accent2,
-              fontSize: 42,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LuckRingPainter extends CustomPainter {
-  _LuckRingPainter({
-    required this.progress,
-    required this.accent,
-    required this.accent2,
-    required this.glow,
-  });
-
-  final double progress;
-  final Color accent;
-  final Color accent2;
-  final double glow;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width / 2 - 10;
-    final bg = Paint()
-      ..color = Colors.white12
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 14;
-    canvas.drawCircle(c, r, bg);
-    final fg = Paint()
-      ..shader = SweepGradient(
-        colors: [accent, accent2, accent],
-      ).createShader(Rect.fromCircle(center: c, radius: r))
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 14;
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r),
-      -math.pi / 2,
-      progress * math.pi * 2,
-      false,
-      fg,
-    );
-    final glowPaint = Paint()
-      ..color = accent2.withValues(alpha: 0.15 + 0.2 * glow)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16);
-    canvas.drawCircle(c, r * progress.clamp(0.2, 1.0), glowPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _LuckRingPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.glow != glow;
-}
-
-class _SlotStage extends StatelessWidget {
-  const _SlotStage({
-    required this.faces,
-    required this.spin,
-    required this.accent,
-  });
-
-  final List<String> faces;
-  final double spin;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    final rolling = spin > 0 && spin < 1;
+    final angle = rolling ? spin * math.pi * 10 : 0.0;
+    final bounce = rolling ? math.sin(spin * math.pi * 6) * 18 : 0.0;
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        for (var i = 0; i < 3; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Transform.translate(
-            offset: Offset(0, math.sin((spin * 18) + i) * (spin < 1 ? 10 : 0)),
-            child: Container(
-              width: 72,
-              height: 96,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF2A2A35), Color(0xFF121218)],
-                ),
-                border: Border.all(color: accent, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                faces[i],
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 40,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
+        CustomPaint(size: Size.infinite, painter: _CrapsFeltPainter()),
+        Transform.translate(
+          offset: Offset(0, -bounce),
+          child: Transform.rotate(
+            angle: angle,
+            child: _DiceCube(face: face, neon: neon),
           ),
-        ],
+        ),
       ],
     );
   }
 }
 
-class _WheelStage extends StatelessWidget {
-  const _WheelStage({
-    required this.turns,
-    required this.accent,
-    required this.accent2,
-    required this.celebrating,
-  });
+class _CrapsFeltPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = const Color(0xFF0B3D2C));
+    final line = Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect.deflate(18),
+        const Radius.circular(12),
+      ),
+      line,
+    );
+    final tp = TextPainter(
+      text: const TextSpan(
+        text: 'PASS  ·  HIGH  ·  LOW',
+        style: TextStyle(
+          color: Colors.white38,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset((size.width - tp.width) / 2, size.height - 28));
+  }
 
-  final double turns;
-  final Color accent;
-  final Color accent2;
-  final bool celebrating;
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _DiceCube extends StatelessWidget {
+  const _DiceCube({required this.face, required this.neon});
+  final int face;
+  final Color neon;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 210,
-      height: 210,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Transform.rotate(
-            angle: turns * math.pi * 2,
-            child: CustomPaint(
-              size: const Size(210, 210),
-              painter: _WheelPainter(accent: accent, accent2: accent2),
-            ),
+    return Container(
+      width: 118,
+      height: 118,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF8E1), Color(0xFFFFECB3)],
+        ),
+        border: Border.all(color: neon, width: 2),
+        boxShadow: [
+          BoxShadow(color: neon.withValues(alpha: 0.4), blurRadius: 18),
+          const BoxShadow(
+            color: Colors.black54,
+            blurRadius: 12,
+            offset: Offset(0, 8),
           ),
-          const Icon(Icons.arrow_drop_down, color: Colors.white, size: 42),
-          if (celebrating)
-            Text(
-              'ALTIN',
-              style: TextStyle(
-                color: accent2,
-                fontWeight: FontWeight.w900,
-                fontSize: 18,
-                shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
-              ),
-            ),
         ],
       ),
+      child: CustomPaint(painter: _DicePipsPainter(face: face)),
     );
   }
 }
 
-class _WheelPainter extends CustomPainter {
-  _WheelPainter({required this.accent, required this.accent2});
+class _DicePipsPainter extends CustomPainter {
+  _DicePipsPainter({required this.face});
+  final int face;
 
-  final Color accent;
-  final Color accent2;
+  static const _map = <int, List<Offset>>{
+    1: [Offset(0.5, 0.5)],
+    2: [Offset(0.28, 0.28), Offset(0.72, 0.72)],
+    3: [Offset(0.28, 0.28), Offset(0.5, 0.5), Offset(0.72, 0.72)],
+    4: [
+      Offset(0.28, 0.28),
+      Offset(0.72, 0.28),
+      Offset(0.28, 0.72),
+      Offset(0.72, 0.72),
+    ],
+    5: [
+      Offset(0.28, 0.28),
+      Offset(0.72, 0.28),
+      Offset(0.5, 0.5),
+      Offset(0.28, 0.72),
+      Offset(0.72, 0.72),
+    ],
+    6: [
+      Offset(0.28, 0.25),
+      Offset(0.72, 0.25),
+      Offset(0.28, 0.5),
+      Offset(0.72, 0.5),
+      Offset(0.28, 0.75),
+      Offset(0.72, 0.75),
+    ],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFF1A1A22);
+    for (final p in _map[face] ?? _map[1]!) {
+      canvas.drawCircle(
+        Offset(p.dx * size.width, p.dy * size.height),
+        size.shortestSide * 0.09,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DicePipsPainter oldDelegate) =>
+      oldDelegate.face != face;
+}
+
+class _LuckWheel extends StatelessWidget {
+  const _LuckWheel({
+    required this.angle,
+    required this.neon,
+    required this.busy,
+  });
+  final double angle;
+  final Color neon;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.rotate(
+          angle: angle,
+          child: CustomPaint(
+            size: const Size(210, 210),
+            painter: _LuckSegmentsPainter(neon: neon),
+          ),
+        ),
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF121212),
+            border: Border.all(color: neon, width: 2),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            busy ? '…' : 'GO',
+            style: TextStyle(
+              color: neon,
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+            ),
+          ),
+        ),
+        const Positioned(
+          top: 8,
+          child: Icon(Icons.arrow_drop_down, color: Colors.white, size: 36),
+        ),
+      ],
+    );
+  }
+}
+
+class _LuckSegmentsPainter extends CustomPainter {
+  _LuckSegmentsPainter({required this.neon});
+  final Color neon;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = size.width / 2;
-    const n = 8;
+    const n = 10;
     for (var i = 0; i < n; i++) {
+      final hot = i == 0 || i == 1; // ~20%
       final paint = Paint()
-        ..color = i.isEven ? accent : accent2.withValues(alpha: 0.85);
+        ..color = hot ? neon.withValues(alpha: 0.9) : const Color(0xFF2A2A35);
       canvas.drawArc(
         Rect.fromCircle(center: c, radius: r),
-        i * math.pi * 2 / n,
+        -math.pi / 2 + i * math.pi * 2 / n,
         math.pi * 2 / n,
         true,
         paint,
       );
     }
-    canvas.drawCircle(c, r * 0.22, Paint()..color = const Color(0xFF1A1A22));
     canvas.drawCircle(
       c,
       r,
       Paint()
-        ..color = Colors.white24
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = 3
+        ..color = Colors.white24,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _WheelPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LuckSegmentsPainter oldDelegate) => false;
 }
 
-class _FruitStage extends StatelessWidget {
-  const _FruitStage({
+class _SlotMachine extends StatelessWidget {
+  const _SlotMachine({
     required this.faces,
     required this.spin,
-    required this.accent,
+    required this.neon,
+    required this.busy,
   });
-
   final List<String> faces;
   final double spin;
-  final Color accent;
+  final Color neon;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (var i = 0; i < faces.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
-          Transform.scale(
-            scale: 1 + (spin < 1 ? math.sin(spin * math.pi * 4 + i) * 0.12 : 0),
-            child: Container(
-              width: 78,
-              height: 78,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1E2A1E),
-                border: Border.all(color: accent, width: 2.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Text(faces[i], style: const TextStyle(fontSize: 36)),
-            ),
+        Text(
+          'JACKPOT 777',
+          style: TextStyle(
+            color: neon,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 3,
+            fontSize: 13,
           ),
-        ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF140C08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: neon, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0)
+                  Container(
+                    width: 2,
+                    height: 88,
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    color: neon.withValues(alpha: 0.35),
+                  ),
+                _Reel(
+                  face: faces[i],
+                  offset: busy ? math.sin((spin * 40) + i * 2) * 12 : 0,
+                  neon: neon,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          busy ? 'ÇEVİRİLİYOR…' : 'BAHIS HAZIR',
+          style: TextStyle(
+            color: neon.withValues(alpha: 0.8),
+            fontWeight: FontWeight.w800,
+            fontSize: 11,
+            letterSpacing: 1.4,
+          ),
+        ),
       ],
     );
   }
+}
+
+class _Reel extends StatelessWidget {
+  const _Reel({required this.face, required this.offset, required this.neon});
+  final String face;
+  final double offset;
+  final Color neon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: Offset(0, offset),
+      child: Container(
+        width: 70,
+        height: 92,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF2B2118), Color(0xFF0E0A07)],
+          ),
+          border: Border.all(color: Colors.white24),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          face,
+          style: TextStyle(
+            color: neon,
+            fontWeight: FontWeight.w900,
+            fontSize: face.length > 1 ? 22 : 36,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FortuneWheel extends StatelessWidget {
+  const _FortuneWheel({
+    required this.turns,
+    required this.neon,
+    required this.busy,
+    required this.spin,
+  });
+  final double turns;
+  final Color neon;
+  final bool busy;
+  final double spin;
+
+  @override
+  Widget build(BuildContext context) {
+    final angle = (busy ? turns + spin * 5 : turns) * math.pi * 2;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.rotate(
+          angle: angle,
+          child: CustomPaint(
+            size: const Size(220, 220),
+            painter: _CasinoWheelPainter(neon: neon),
+          ),
+        ),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF1A1208),
+            border: Border.all(color: neon, width: 2),
+          ),
+          alignment: Alignment.center,
+          child: Icon(Icons.diamond, color: neon, size: 20),
+        ),
+        const Positioned(
+          top: 4,
+          child: Icon(Icons.arrow_drop_down, color: Colors.white, size: 40),
+        ),
+      ],
+    );
+  }
+}
+
+class _CasinoWheelPainter extends CustomPainter {
+  _CasinoWheelPainter({required this.neon});
+  final Color neon;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+    const labels = ['ALTIN', 'BOŞ', '×2', 'BOŞ', 'ALTIN', 'BOŞ', '×3', 'BOŞ'];
+    for (var i = 0; i < 8; i++) {
+      final gold = labels[i] == 'ALTIN' || labels[i].startsWith('×');
+      final paint = Paint()
+        ..color = gold
+            ? (i.isEven ? neon : const Color(0xFFFFD54F))
+            : (i.isEven ? const Color(0xFF1E2A30) : const Color(0xFF263238));
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r),
+        i * math.pi / 4,
+        math.pi / 4,
+        true,
+        paint,
+      );
+    }
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = const Color(0xFFB8860B),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FruitMachine extends StatelessWidget {
+  const _FruitMachine({
+    required this.faces,
+    required this.spin,
+    required this.neon,
+    required this.busy,
+  });
+  final List<String> faces;
+  final double spin;
+  final Color neon;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'FRUIT LINES',
+          style: TextStyle(
+            color: neon,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < faces.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  busy ? math.sin(spin * 30 + i * 1.7) * 14 : 0,
+                ),
+                child: Container(
+                  width: 82,
+                  height: 82,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1B3A24), Color(0xFF0A160E)],
+                    ),
+                    border: Border.all(color: neon, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: neon.withValues(alpha: 0.3),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(faces[i], style: const TextStyle(fontSize: 38)),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          height: 3,
+          width: 220,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.transparent, neon, Colors.transparent],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _JackpotBanner extends StatelessWidget {
+  const _JackpotBanner({
+    required this.payout,
+    required this.neon,
+    required this.pulse,
+  });
+  final int payout;
+  final Color neon;
+  final double pulse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Transform.scale(
+        scale: 1 + pulse * 0.05,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: neon, width: 2),
+            boxShadow: [
+              BoxShadow(color: neon.withValues(alpha: 0.5), blurRadius: 16),
+            ],
+          ),
+          child: Text(
+            'KAZANDIN +$payout ALTIN',
+            style: TextStyle(
+              color: neon,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CoinRain extends StatelessWidget {
+  const _CoinRain({required this.progress});
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: CustomPaint(
+        painter: _CoinRainPainter(progress: progress),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _CoinRainPainter extends CustomPainter {
+  _CoinRainPainter({required this.progress});
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFFFFD54F);
+    final rng = math.Random(7);
+    for (var i = 0; i < 28; i++) {
+      final x = rng.nextDouble() * size.width;
+      final y = (rng.nextDouble() * size.height * 0.6) +
+          progress * size.height * (0.4 + rng.nextDouble() * 0.6);
+      final r = 3.0 + rng.nextDouble() * 5;
+      canvas.drawCircle(Offset(x, y % (size.height + 20)), r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoinRainPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _SessionStrip extends StatelessWidget {
+  const _SessionStrip({
+    required this.won,
+    required this.lost,
+    required this.net,
+    required this.history,
+    required this.neon,
+  });
+
+  final int won;
+  final int lost;
+  final int net;
+  final List<_Hist> history;
+  final Color neon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+      child: Row(
+        children: [
+          Text(
+            'W $won  L $lost',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Net ${net >= 0 ? '+' : ''}$net',
+            style: TextStyle(
+              color: net >= 0 ? neon : const Color(0xFFFF8A80),
+              fontWeight: FontWeight.w900,
+              fontSize: 11,
+            ),
+          ),
+          const Spacer(),
+          for (final h in history.take(6))
+            Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.only(left: 4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: h.win ? neon : Colors.white24,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BetRail extends StatelessWidget {
+  const _BetRail({
+    required this.stake,
+    required this.busy,
+    required this.neon,
+    required this.rail,
+    required this.onChip,
+    required this.onPlay,
+  });
+
+  final int stake;
+  final bool busy;
+  final Color neon;
+  final Color rail;
+  final ValueChanged<int> onChip;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        border: Border(top: BorderSide(color: rail.withValues(alpha: 0.7))),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Text(
+                'BAHIS',
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final c in ChanceGameMeta.chips)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _Chip(
+                            value: c,
+                            selected: stake == c,
+                            neon: neon,
+                            onTap: busy ? null : () => onChip(c),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: busy
+                      ? [Colors.white24, Colors.white12]
+                      : [neon, Color.lerp(neon, Colors.white, 0.25)!],
+                ),
+                boxShadow: busy
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: neon.withValues(alpha: 0.45),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: busy ? null : onPlay,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Center(
+                    child: Text(
+                      busy ? 'OYNANIYOR…' : 'SPIN · $stake ALTIN',
+                      style: const TextStyle(
+                        color: Color(0xFF111111),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Gerçek para değil — yalnızca uygulama içi altın',
+            style: TextStyle(color: Colors.white38, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.value,
+    required this.selected,
+    required this.neon,
+    required this.onTap,
+  });
+
+  final int value;
+  final bool selected;
+  final Color neon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: selected
+                  ? [neon, Color.lerp(neon, Colors.black, 0.35)!]
+                  : [const Color(0xFF3A2A18), const Color(0xFF1A1208)],
+            ),
+            border: Border.all(
+              color: selected ? Colors.white : neon.withValues(alpha: 0.5),
+              width: selected ? 2.5 : 1.5,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              '$value',
+              style: TextStyle(
+                color: selected ? const Color(0xFF111111) : neon,
+                fontWeight: FontWeight.w900,
+                fontSize: value >= 1000 ? 9 : 11,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeltDotsPainter extends CustomPainter {
+  _FeltDotsPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const step = 14.0;
+    for (var y = 0.0; y < size.height; y += step) {
+      for (var x = 0.0; x < size.width; x += step) {
+        canvas.drawCircle(Offset(x, y), 1.1, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

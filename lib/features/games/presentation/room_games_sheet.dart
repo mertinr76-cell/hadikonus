@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/features/games/presentation/chance_game_screen.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
 
@@ -14,7 +15,7 @@ Future<void> showRoomGamesSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xFF16151E),
+    backgroundColor: const Color(0xFF0C1210),
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -44,9 +45,11 @@ class _RoomGamesSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final coins = ref.watch(myWalletProvider).asData?.value?.coins;
+
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,22 +65,58 @@ class _RoomGamesSheet extends ConsumerWidget {
                 ),
               ),
             ),
-            const Text(
-              'Oda oyunları',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 18,
-              ),
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CASINO LOBİ',
+                        style: TextStyle(
+                          color: Color(0xFFFFD54F),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Uygulama altını ile oyna · gerçek para yok',
+                        style: TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black45,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: const Color(0xFFFFD54F)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.monetization_on,
+                        color: Color(0xFFFFD54F),
+                        size: 16,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        coins == null ? '…' : '$coins',
+                        style: const TextStyle(
+                          color: Color(0xFFFFD54F),
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Her oyunun kendi ekranı var — yaklaşık %20 kazanma',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white54, fontSize: 12),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -86,11 +125,11 @@ class _RoomGamesSheet extends ConsumerWidget {
                 crossAxisCount: 2,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 1.25,
+                childAspectRatio: 1.15,
               ),
               itemBuilder: (context, index) {
                 final meta = ChanceGameMeta.all[index];
-                return _GameTile(
+                return _LobbyTile(
                   meta: meta,
                   onTap: () => unawaited(_openGame(context, ref, meta)),
                 );
@@ -118,10 +157,11 @@ class _RoomGamesSheet extends ConsumerWidget {
               },
               icon: const Icon(Icons.sports_mma, color: Color(0xFFFFC94A)),
               label: const Text(
-                'PK Maçı (20 altın)',
+                'PK MASASI (20 altın)',
                 style: TextStyle(
                   color: Color(0xFFFFC94A),
                   fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
                 ),
               ),
               style: OutlinedButton.styleFrom(
@@ -136,8 +176,8 @@ class _RoomGamesSheet extends ConsumerWidget {
   }
 }
 
-class _GameTile extends StatelessWidget {
-  const _GameTile({required this.meta, required this.onTap});
+class _LobbyTile extends StatelessWidget {
+  const _LobbyTile({required this.meta, required this.onTap});
 
   final ChanceGameMeta meta;
   final VoidCallback onTap;
@@ -148,32 +188,38 @@ class _GameTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: meta.rail, width: 2),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                meta.accent.withValues(alpha: 0.55),
-                const Color(0xFF1A1A22),
+                meta.felt,
+                Color.lerp(meta.felt, Colors.black, 0.55)!,
               ],
             ),
-            border: Border.all(color: meta.accent.withValues(alpha: 0.7)),
+            boxShadow: [
+              BoxShadow(
+                color: meta.neon.withValues(alpha: 0.18),
+                blurRadius: 12,
+              ),
+            ],
           ),
           child: Stack(
             children: [
               if (meta.asset != null)
                 Positioned(
-                  right: -8,
-                  bottom: -10,
+                  right: -6,
+                  bottom: -8,
                   child: Opacity(
-                    opacity: 0.35,
+                    opacity: 0.28,
                     child: Image.asset(
                       meta.asset!,
-                      width: 78,
-                      height: 78,
+                      width: 72,
+                      height: 72,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
@@ -184,19 +230,20 @@ class _GameTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(meta.icon, color: meta.accent2, size: 26),
+                    Icon(meta.icon, color: meta.neon, size: 24),
                     const Spacer(),
                     Text(
                       meta.title,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: meta.neon,
                         fontWeight: FontWeight.w900,
-                        fontSize: 15,
+                        fontSize: 13,
+                        letterSpacing: 0.4,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      meta.subtitle,
+                      meta.tagline,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
