@@ -53,7 +53,7 @@ class _RoomCasinoPanelState extends ConsumerState<RoomCasinoPanel> {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Container(
-          height: height * 0.58,
+          height: height * 0.62,
           decoration: const BoxDecoration(
             color: Color(0xFF121018),
             borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
@@ -447,76 +447,98 @@ class _FruitBoardGameState extends ConsumerState<_FruitBoardGame> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: GridView.builder(
-                itemCount: _fruits.length + 1,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 1.05,
-                ),
-                itemBuilder: (context, i) {
-                  if (i == 4) {
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final cellH = (constraints.maxHeight - 12) / 3;
+                  final cellW = (constraints.maxWidth - 12) / 3;
+                  Widget cell(int i) {
+                    if (i == 4) {
+                      return Container(
+                        width: cellW,
+                        height: cellH,
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          _busy ? '…' : '${_round % 100}'.padLeft(2, '0'),
+                          style: const TextStyle(
+                            color: Color(0xFFFF5252),
+                            fontWeight: FontWeight.w900,
+                            fontSize: 26,
+                          ),
+                        ),
+                      );
+                    }
+                    final fi = i > 4 ? i - 1 : i;
+                    final f = _fruits[fi];
+                    final selected = _highlight == f.id;
+                    final bet = _bets[f.id] ?? 0;
+                    return SizedBox(
+                      width: cellW,
+                      height: cellH,
+                      child: InkWell(
+                        onTap: _busy ? null : () => unawaited(_placeOn(f.id)),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _busy ? '…' : '${_round % 100}'.padLeft(2, '0'),
-                        style: const TextStyle(
-                          color: Color(0xFFFF5252),
-                          fontWeight: FontWeight.w900,
-                          fontSize: 28,
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF3A1A5C), Color(0xFF1A0A2E)],
+                            ),
+                            border: Border.all(
+                              color: selected
+                                  ? const Color(0xFF69F0AE)
+                                  : const Color(0xFFFFD54F)
+                                      .withValues(alpha: 0.5),
+                              width: selected ? 2.5 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(f.emoji, style: const TextStyle(fontSize: 22)),
+                              Text(
+                                '${f.mult} kat',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFD54F),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              if (bet > 0)
+                                Text(
+                                  _fmt(bet),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     );
                   }
-                  final fi = i > 4 ? i - 1 : i;
-                  final f = _fruits[fi];
-                  final selected = _highlight == f.id;
-                  final bet = _bets[f.id] ?? 0;
-                  return InkWell(
-                    onTap: _busy ? null : () => unawaited(_placeOn(f.id)),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF3A1A5C), Color(0xFF1A0A2E)],
-                        ),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF69F0AE)
-                              : const Color(0xFFFFD54F).withValues(alpha: 0.5),
-                          width: selected ? 2.5 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(f.emoji, style: const TextStyle(fontSize: 26)),
-                          Text(
-                            '${f.mult} kat',
-                            style: const TextStyle(
-                              color: Color(0xFFFFD54F),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
+
+                  return Column(
+                    children: [
+                      for (var row = 0; row < 3; row++) ...[
+                        if (row > 0) const SizedBox(height: 6),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              for (var col = 0; col < 3; col++) ...[
+                                if (col > 0) const SizedBox(width: 6),
+                                Expanded(child: cell(row * 3 + col)),
+                              ],
+                            ],
                           ),
-                          if (bet > 0)
-                            Text(
-                              _fmt(bet),
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 10,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      ],
+                    ],
                   );
                 },
               ),
@@ -950,25 +972,35 @@ class _SlotCabinetGameState extends ConsumerState<_SlotCabinetGame> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+              padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
               child: Row(
                 children: [
                   _MiniStat(label: 'COST', value: '$_cost'),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     onPressed: _busy
                         ? null
                         : () => setState(
                               () => _cost = (_cost - 10).clamp(10, 500),
                             ),
-                    icon: const Icon(Icons.remove_circle, color: Colors.white70),
+                    icon: const Icon(
+                      Icons.remove_circle,
+                      color: Colors.white70,
+                      size: 22,
+                    ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     onPressed: _busy
                         ? null
                         : () => setState(
                               () => _cost = (_cost + 10).clamp(10, 500),
                             ),
-                    icon: const Icon(Icons.add_circle, color: Colors.white70),
+                    icon: const Icon(
+                      Icons.add_circle,
+                      color: Colors.white70,
+                      size: 22,
+                    ),
                   ),
                   _MiniStat(label: 'LINES', value: '$_lines'),
                   const Spacer(),
@@ -981,21 +1013,24 @@ class _SlotCabinetGameState extends ConsumerState<_SlotCabinetGame> {
                             }),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF7C4DFF),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    child: const Text('MAX'),
+                    child: const Text('MAX', style: TextStyle(fontSize: 12)),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   FilledButton(
                     onPressed: _busy ? null : () => unawaited(_spin()),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF40C4FF),
                       foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
                     ),
-                    child: Text(_busy ? '…' : 'SPIN'),
+                    child: Text(
+                      _busy ? '…' : 'SPIN',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
                   ),
                 ],
               ),
