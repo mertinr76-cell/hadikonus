@@ -19,6 +19,8 @@ import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.d
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/pk_overlay.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
+import 'package:hadikonus/features/home/data/room_history_store.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_member_card_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
@@ -635,13 +637,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       return;
     }
 
-    if (isStaff && !seat.isEmpty) {
-      await run(
-        () => controller.setSeatState(
-          seatIndex: seat.seatIndex,
-          locked: seat.isLocked,
-          muted: seat.isMuted,
-          clear: true,
+    // Dolu koltuk: profil kartı (kayıttaki gibi isim/avatar tıklanınca)
+    if (!seat.isEmpty && seat.userId != null) {
+      await showRoomMemberCardSheet(
+        context: context,
+        ref: ref,
+        userId: seat.userId!,
+        fallbackName: seat.displayName,
+        fallbackAvatar: seat.avatarUrl,
+        onGift: () => unawaited(_showGiftSheet()),
+        onFollowRoom: () => unawaited(
+          ref.read(roomHistoryStoreProvider).toggleFollow(widget.roomId),
         ),
       );
     }
@@ -1151,7 +1157,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         ],
                         const Spacer(),
-                        _RoomMemberAvatars(members: session.members),
+                        _RoomMemberAvatars(
+                          members: session.members,
+                          roomId: widget.roomId,
+                          onGift: () => unawaited(_showGiftSheet()),
+                        ),
                       ],
                     ),
                   ),
@@ -1625,27 +1635,33 @@ class _TopIconButton extends StatelessWidget {
   }
 }
 
-class _RoomMemberAvatars extends StatelessWidget {
-  const _RoomMemberAvatars({required this.members});
+class _RoomMemberAvatars extends ConsumerWidget {
+  const _RoomMemberAvatars({
+    required this.members,
+    required this.roomId,
+    required this.onGift,
+  });
 
   final List<RoomMember> members;
+  final String roomId;
+  final VoidCallback onGift;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final list = members;
     return Container(
       height: 32,
       padding: const EdgeInsets.only(left: 4, right: 6),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
+        color: Colors.black.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white24),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (list.isNotEmpty)
             SizedBox(
-              // Tek üyede dar; çok üyede kaydırılabilir şerit
               width: (8 + list.length * 28.0).clamp(28.0, 132.0),
               height: 28,
               child: ListView.builder(
@@ -1656,8 +1672,22 @@ class _RoomMemberAvatars extends StatelessWidget {
                   final letter = (m.displayName ?? '?').trim();
                   return Padding(
                     padding: const EdgeInsets.only(right: 4),
-                    child: Tooltip(
-                      message: m.displayName ?? m.userId,
+                    child: GestureDetector(
+                      onTap: () => unawaited(
+                        showRoomMemberCardSheet(
+                          context: context,
+                          ref: ref,
+                          userId: m.userId,
+                          fallbackName: m.displayName,
+                          fallbackAvatar: m.avatarUrl,
+                          onGift: onGift,
+                          onFollowRoom: () => unawaited(
+                            ref
+                                .read(roomHistoryStoreProvider)
+                                .toggleFollow(roomId),
+                          ),
+                        ),
+                      ),
                       child: CircleAvatar(
                         radius: 12,
                         backgroundColor: const Color(0xFF5C6BC0),

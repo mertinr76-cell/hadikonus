@@ -278,7 +278,7 @@ class ProfileScreen extends ConsumerWidget {
                           icon: Icons.auto_awesome,
                           label: 'Etki',
                           color: const Color(0xFFAB47BC),
-                          onTap: () => context.push('/mall'),
+                          onTap: () => context.push(AppRoutes.vip),
                         ),
                         _HubTile(
                           icon: Icons.sports_esports,
@@ -293,10 +293,10 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.editProfile),
                         ),
                         _HubTile(
-                          icon: Icons.visibility,
-                          label: 'Gizemli',
+                          icon: Icons.inventory_2,
+                          label: 'Çanta',
                           color: const Color(0xFF7E57C2),
-                          onTap: () => context.push(AppRoutes.settings),
+                          onTap: () => context.push(AppRoutes.bag),
                         ),
                         _HubTile(
                           icon: Icons.shopping_bag,
@@ -311,10 +311,10 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.specialId),
                         ),
                         _HubTile(
-                          icon: Icons.military_tech,
-                          label: 'Başlık',
+                          icon: Icons.workspace_premium,
+                          label: 'VIP',
                           color: const Color(0xFFEC407A),
-                          onTap: () => context.push(AppRoutes.leaderboard),
+                          onTap: () => context.push(AppRoutes.vip),
                         ),
                       ],
                     ),

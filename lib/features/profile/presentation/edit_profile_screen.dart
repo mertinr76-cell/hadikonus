@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
@@ -34,6 +35,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String? _luckyId;
   Uint8List? _avatarPreview;
   Uint8List? _coverPreview;
+  String _gender = 'belirtilmedi';
+  String _country = 'TR';
+  static const _genders = ['belirtilmedi', 'erkek', 'kadın', 'diğer'];
+  static const _countries = [
+    'TR',
+    'AZ',
+    'DE',
+    'NL',
+    'GB',
+    'US',
+    'FR',
+    'SA',
+    'AE',
+    'IQ',
+  ];
 
   @override
   void initState() {
@@ -58,6 +74,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _coverUrl = profile.coverUrl;
     _publicId = profile.publicId;
     _luckyId = profile.luckyId;
+    final prefs = await SharedPreferences.getInstance();
+    _gender = prefs.getString('profile_gender_${profile.id}') ?? 'belirtilmedi';
+    _country = prefs.getString('profile_country_${profile.id}') ?? 'TR';
     setState(() => _ready = true);
   }
 
@@ -212,6 +231,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         avatarUrl: _avatarUrl,
         coverUrl: _coverUrl,
       );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_gender_${user.id}', _gender);
+      await prefs.setString('profile_country_${user.id}', _country);
       ref.invalidate(myProfileProvider);
       if (mounted) {
         context.pop();
@@ -423,6 +445,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   decoration: InputDecoration(
                     labelText: l10n.usernameLabel,
                   ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  // ignore: deprecated_member_use
+                  value: _gender,
+                  decoration: const InputDecoration(labelText: 'Cinsiyet'),
+                  items: [
+                    for (final g in _genders)
+                      DropdownMenuItem(value: g, child: Text(g)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() => _gender = v);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  // ignore: deprecated_member_use
+                  value: _country,
+                  decoration: const InputDecoration(labelText: 'Ülke'),
+                  items: [
+                    for (final c in _countries)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() => _country = v);
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

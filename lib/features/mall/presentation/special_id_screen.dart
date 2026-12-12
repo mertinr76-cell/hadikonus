@@ -3,14 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/mall/data/mall_models.dart';
 import 'package:hadikonus/features/mall/data/mall_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
-/// Marketten özel ID — katalog + özel metin (varsayılan 100M jeton).
+/// Marketten özel ID — parıltılı vitrin.
 class SpecialIdScreen extends ConsumerStatefulWidget {
   const SpecialIdScreen({super.key});
 
@@ -96,109 +95,195 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: const Color(0xFF1008181A),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: Text(l10n.specialIdTitle),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: Text(
+          l10n.specialIdTitle,
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF3D1A5C), Color(0xFF1A1030)],
+              ),
+              border: Border.all(
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.4),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFF2D95).withValues(alpha: 0.25),
+                  blurRadius: 18,
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   l10n.specialIdCurrent,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 UserIdBadges(
                   publicId: profile.value?.publicId ?? 0,
                   luckyId: profile.value?.luckyId,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   '${l10n.coinsLabel}: ${wallet.value?.coins ?? 0}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.specialIdHelp,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: const TextStyle(
+                    color: Color(0xFFFFD54F),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Text(
             l10n.specialIdCatalog,
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ...luckyProducts.map((product) {
             final owned = profile.value?.luckyId != null &&
                 profile.value!.luckyId!.toLowerCase() ==
                     (product.luckyId ?? '').toLowerCase();
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.teal.withValues(alpha: 0.2),
-                  child: Text(
-                    product.luckyId ?? 'ID',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.tealDeep,
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: owned
+                      ? const [Color(0xFF004D40), Color(0xFF1B5E20)]
+                      : const [Color(0xFF4A148C), Color(0xFF880E4F)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFFD54F).withValues(alpha: 0.2),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFD54F), Color(0xFFFF6F00)],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              const Color(0xFFFFD54F).withValues(alpha: 0.45),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      product.luckyId ?? 'ID',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                        color: Colors.black,
+                      ),
                     ),
                   ),
-                ),
-                title: Text(
-                  product.nameTr,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  '${product.coinPrice} ${l10n.coinsLabel}',
-                ),
-                trailing: FilledButton(
-                  onPressed: (_busy || owned)
-                      ? null
-                      : () => unawaited(_buyCatalog(product)),
-                  child: Text(owned ? l10n.ownedLabel : l10n.buyAction),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product.nameTr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          '${product.coinPrice} ${l10n.coinsLabel}',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: (_busy || owned)
+                        ? null
+                        : () => unawaited(_buyCatalog(product)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFD54F),
+                      foregroundColor: Colors.black,
+                    ),
+                    child: Text(owned ? l10n.ownedLabel : l10n.buyAction),
+                  ),
+                ],
               ),
             );
           }),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Text(
             l10n.specialIdCustomTitle,
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.specialIdCustomHelp,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+            ),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _custom,
+            style: const TextStyle(color: Colors.white),
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
               labelText: l10n.specialIdCustomHint,
+              labelStyle: const TextStyle(color: Colors.white54),
               hintText: 'KING',
+              hintStyle: const TextStyle(color: Colors.white30),
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.08),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy ? null : () => unawaited(_buyCustom()),
-            child: Text(
-              _busy ? l10n.pleaseWait : l10n.specialIdBuyCustom,
+          SizedBox(
+            height: 48,
+            child: FilledButton(
+              onPressed: _busy ? null : () => unawaited(_buyCustom()),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFF2D95),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: Text(
+                _busy ? l10n.pleaseWait : l10n.specialIdBuyCustom,
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
             ),
           ),
         ],

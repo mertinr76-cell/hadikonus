@@ -24,7 +24,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _tab = 0; // 0 son, 1 katılınan, 2 takip
+  int _section = 0; // 0 ilgili, 1 popüler, 2 yeni
+  int _tab = 0; // ilgili alt: 0 son, 1 katılınan, 2 takip
   bool _dailyTried = false;
   List<VoiceRoom> _rooms = const [];
   VoiceRoom? _myRoom;
@@ -66,21 +67,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       final my = await repo.fetchMyActiveRoom(user.id);
       List<VoiceRoom> list;
-      switch (_tab) {
-        case 1:
-          list = await repo.listJoinedRooms(user.id);
-        case 2:
-          final ids = await history.followedIds();
-          list = await repo.listRoomsByIds(ids);
-        case 0:
-        default:
-          final ids = await history.recentIds();
-          if (ids.isEmpty) {
-            // İlk açılışta boş kalmasın: aktif odalardan bir dilim.
-            list = (await repo.listActiveRooms()).take(12).toList();
-          } else {
+      if (_section == 1) {
+        // Popüler: aktif odalar (üye sayısı yerine yeni/aktif sırası)
+        list = await repo.listActiveRooms();
+      } else if (_section == 2) {
+        // Yeni: en yeni oluşturulanlar
+        list = await repo.listActiveRooms();
+      } else {
+        switch (_tab) {
+          case 1:
+            list = await repo.listJoinedRooms(user.id);
+          case 2:
+            final ids = await history.followedIds();
             list = await repo.listRoomsByIds(ids);
-          }
+          case 0:
+          default:
+            final ids = await history.recentIds();
+            if (ids.isEmpty) {
+              list = (await repo.listActiveRooms()).take(12).toList();
+            } else {
+              list = await repo.listRoomsByIds(ids);
+            }
+        }
       }
       if (!mounted) {
         return;
@@ -203,7 +211,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
             ),
-            if (_myRoom != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    for (final entry in const [
+                      (0, 'İlgili'),
+                      (1, 'Popüler'),
+                      (2, 'Yeni'),
+                    ])
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: _HomeTabChip(
+                            label: entry.$2,
+                            selected: _section == entry.$1,
+                            onTap: () {
+                              setState(() => _section = entry.$1);
+                              unawaited(_reload());
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (_section == 0 && _myRoom != null)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -233,33 +268,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
               ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
-                child: Row(
-                  children: [
-                    for (final entry in const [
-                      (0, 'Son girilen'),
-                      (1, 'Katılınan'),
-                      (2, 'Takip'),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: _HomeTabChip(
-                            label: entry.$2,
-                            selected: _tab == entry.$1,
-                            onTap: () {
-                              setState(() => _tab = entry.$1);
-                              unawaited(_reload());
-                            },
+            if (_section == 0)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                  child: Row(
+                    children: [
+                      for (final entry in const [
+                        (0, 'Son girilen'),
+                        (1, 'Katılınan'),
+                        (2, 'Takip'),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: _HomeTabChip(
+                              label: entry.$2,
+                              selected: _tab == entry.$1,
+                              onTap: () {
+                                setState(() => _tab = entry.$1);
+                                unawaited(_reload());
+                              },
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
             if (_loading)
               const SliverToBoxAdapter(
                 child: Padding(

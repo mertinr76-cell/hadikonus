@@ -19,6 +19,8 @@ import 'package:hadikonus/features/social/presentation/dm_thread_screen.dart';
 import 'package:hadikonus/features/social/presentation/social_hub_screen.dart';
 import 'package:hadikonus/features/splash/presentation/splash_screen.dart';
 import 'package:hadikonus/features/social/presentation/dm_inbox_screen.dart';
+import 'package:hadikonus/features/mall/presentation/bag_screen.dart';
+import 'package:hadikonus/features/mall/presentation/vip_privileges_screen.dart';
 import 'package:hadikonus/features/wallet/presentation/wallet_screen.dart';
 
 final splashDelayProvider = Provider<Duration>(
@@ -94,6 +96,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.specialId,
         builder: (context, state) => const SpecialIdScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.bag,
+        builder: (context, state) => const BagScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.vip,
+        builder: (context, state) => const VipPrivilegesScreen(),
       ),
       GoRoute(
         path: '/mall',
