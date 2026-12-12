@@ -127,6 +127,7 @@ class FamilyInfo {
     required this.memberCount,
     this.bio = '',
     this.emblemKey = 'crown',
+    this.emblemUrl,
     this.myRole,
   });
 
@@ -138,10 +139,13 @@ class FamilyInfo {
   final int memberCount;
   final String bio;
   final String emblemKey;
+  final String? emblemUrl;
   final String? myRole;
 
   bool get canManage => myRole == 'leader' || myRole == 'elder';
   bool get isLeader => myRole == 'leader';
+  bool get hasMediaEmblem =>
+      emblemUrl != null && emblemUrl!.trim().isNotEmpty;
 
   factory FamilyInfo.fromJson(
     Map<String, dynamic> json, {
@@ -157,6 +161,7 @@ class FamilyInfo {
       memberCount: memberCount,
       bio: (json['bio'] as String?) ?? '',
       emblemKey: (json['emblem_key'] as String?) ?? 'crown',
+      emblemUrl: json['emblem_url'] as String?,
       myRole: myRole,
     );
   }

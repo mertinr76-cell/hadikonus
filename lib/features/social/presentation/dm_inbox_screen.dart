@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
-import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -135,13 +134,7 @@ class DmInboxScreen extends ConsumerWidget {
                   return Material(
                     color: s.card,
                     child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.gold.withValues(alpha: 0.22),
-                        child: Icon(
-                          familyEmblemIcon(clan.emblemKey),
-                          color: AppColors.goldDeep,
-                        ),
-                      ),
+                      leading: FamilyEmblemAvatar(family: clan),
                       title: Text(
                         'Klan · ${clan.name}',
                         style: TextStyle(

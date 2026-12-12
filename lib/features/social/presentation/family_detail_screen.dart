@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
-import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
@@ -21,7 +21,8 @@ class FamilyDetailScreen extends ConsumerWidget {
   Future<void> _editProfile(BuildContext context, WidgetRef ref, FamilyInfo family) async {
     final nameCtrl = TextEditingController(text: family.name);
     final bioCtrl = TextEditingController(text: family.bio);
-    var emblem = family.emblemKey;
+    String? emblemUrl = family.emblemUrl;
+    var uploading = false;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -29,6 +30,47 @@ class FamilyDetailScreen extends ConsumerWidget {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setModal) {
+            Future<void> pickMedia() async {
+              final picker = ImagePicker();
+              final file = await picker.pickImage(
+                source: ImageSource.gallery,
+                imageQuality: 88,
+                maxWidth: 1024,
+              );
+              if (file == null) {
+                return;
+              }
+              setModal(() => uploading = true);
+              try {
+                final bytes = await file.readAsBytes();
+                final name = file.name.toLowerCase();
+                final ext = name.contains('.')
+                    ? name.split('.').last
+                    : (file.mimeType?.split('/').last ?? 'jpg');
+                final url = await ref
+                    .read(socialRepositoryProvider)
+                    ?.uploadFamilyEmblem(
+                      familyId: family.id,
+                      bytes: bytes,
+                      ext: ext,
+                      mimeType: file.mimeType,
+                    );
+                if (url != null) {
+                  setModal(() => emblemUrl = url);
+                }
+              } on Object catch (error) {
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    SnackBar(content: Text(friendlySocialError(error))),
+                  );
+                }
+              } finally {
+                if (ctx.mounted) {
+                  setModal(() => uploading = false);
+                }
+              }
+            }
+
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -57,32 +99,71 @@ class FamilyDetailScreen extends ConsumerWidget {
                     decoration: const InputDecoration(labelText: 'Biyografi'),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Sembol', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const Text(
+                    'Klan görseli / GIF',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Row(
                     children: [
-                      for (final key in FamilyEmblems.keys)
-                        ChoiceChip(
-                          selected: emblem == key,
-                          label: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(familyEmblemIcon(key), size: 16),
-                              const SizedBox(width: 4),
-                              Text(FamilyEmblems.labelTr(key)),
-                            ],
-                          ),
-                          onSelected: (_) => setModal(() => emblem = key),
+                      FamilyEmblemAvatar(
+                        family: FamilyInfo(
+                          id: family.id,
+                          name: family.name,
+                          leaderId: family.leaderId,
+                          level: family.level,
+                          xp: family.xp,
+                          memberCount: family.memberCount,
+                          bio: family.bio,
+                          emblemKey: family.emblemKey,
+                          emblemUrl: emblemUrl,
+                          myRole: family.myRole,
                         ),
+                        radius: 32,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: uploading
+                                  ? null
+                                  : () => unawaited(pickMedia()),
+                              icon: uploading
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.gif_box_outlined),
+                              label: Text(
+                                uploading
+                                    ? 'Yükleniyor...'
+                                    : 'Görsel / GIF seç',
+                              ),
+                            ),
+                            if (emblemUrl != null && emblemUrl!.isNotEmpty)
+                              TextButton(
+                                onPressed: uploading
+                                    ? null
+                                    : () => setModal(() => emblemUrl = ''),
+                                child: const Text('Görseli kaldır'),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () => Navigator.pop(ctx, true),
+                      onPressed: uploading
+                          ? null
+                          : () => Navigator.pop(ctx, true),
                       child: const Text('Kaydet'),
                     ),
                   ),
@@ -105,7 +186,7 @@ class FamilyDetailScreen extends ConsumerWidget {
             familyId: family.id,
             name: name,
             bio: bio,
-            emblemKey: emblem,
+            emblemUrl: emblemUrl,
           );
       ref.invalidate(myFamilyProvider);
       ref.invalidate(familiesProvider);
@@ -267,16 +348,7 @@ class FamilyDetailScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor:
-                                AppColors.gold.withValues(alpha: 0.2),
-                            child: Icon(
-                              familyEmblemIcon(family.emblemKey),
-                              color: AppColors.goldDeep,
-                              size: 28,
-                            ),
-                          ),
+                          FamilyEmblemAvatar(family: family, radius: 28),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(

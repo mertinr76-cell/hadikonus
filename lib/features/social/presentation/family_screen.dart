@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
-import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/app_surfaces.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/features/social/presentation/family_emblem.dart';
@@ -122,13 +121,7 @@ class FamilyScreen extends ConsumerWidget {
                 ] else ...[
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.gold.withValues(alpha: 0.2),
-                      child: Icon(
-                        familyEmblemIcon(mine.value!.emblemKey),
-                        color: AppColors.goldDeep,
-                      ),
-                    ),
+                    leading: FamilyEmblemAvatar(family: mine.value!),
                     title: Text(
                       mine.value!.name,
                       style: TextStyle(
@@ -193,14 +186,7 @@ class FamilyScreen extends ConsumerWidget {
                   Card(
                     color: s.card,
                     child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.gold.withValues(alpha: 0.15),
-                        child: Icon(
-                          familyEmblemIcon(family.emblemKey),
-                          color: AppColors.goldDeep,
-                          size: 18,
-                        ),
-                      ),
+                      leading: FamilyEmblemAvatar(family: family, radius: 20),
                       title: Text(
                         family.name,
                         style: TextStyle(

@@ -70,15 +70,10 @@ class _FamilyChatScreenState extends ConsumerState<FamilyChatScreen> {
         foregroundColor: s.ink,
         title: Row(
           children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: AppColors.gold.withValues(alpha: 0.2),
-              child: Icon(
-                familyEmblemIcon(family?.emblemKey ?? 'crown'),
-                color: AppColors.goldDeep,
-                size: 18,
-              ),
-            ),
+            if (family != null)
+              FamilyEmblemAvatar(family: family, radius: 16)
+            else
+              const Icon(Icons.groups_rounded, color: AppColors.goldDeep),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

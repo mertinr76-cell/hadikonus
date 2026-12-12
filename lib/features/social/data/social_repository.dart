@@ -421,6 +421,7 @@ class SocialRepository {
     String? name,
     String? bio,
     String? emblemKey,
+    String? emblemUrl,
   }) {
     return _client.rpc(
       'update_family_profile',
@@ -429,8 +430,52 @@ class SocialRepository {
         'p_name': name,
         'p_bio': bio,
         'p_emblem_key': emblemKey,
+        'p_emblem_url': emblemUrl,
       },
     );
+  }
+
+  Future<String> uploadFamilyEmblem({
+    required String familyId,
+    required List<int> bytes,
+    required String ext,
+    String? mimeType,
+  }) async {
+    final session = _client.auth.currentSession;
+    if (session == null) {
+      throw StateError('Oturum yok. Tekrar giriş yap.');
+    }
+    final userId = session.user.id;
+    var clean = ext.replaceAll('.', '').toLowerCase().trim();
+    if (clean == 'jpeg') clean = 'jpg';
+    if (clean.isEmpty) {
+      clean = switch (mimeType) {
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        _ => 'jpg',
+      };
+    }
+    final path =
+        '$userId/clan-$familyId-${DateTime.now().millisecondsSinceEpoch}.$clean';
+    final contentType = switch (clean) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      _ => 'image/jpeg',
+    };
+    final data = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+    try {
+      await _client.storage.from('covers').uploadBinary(
+        path,
+        data,
+        fileOptions: FileOptions(upsert: true, contentType: contentType),
+      );
+    } on StorageException catch (error) {
+      throw StateError(error.message);
+    }
+    final publicUrl = _client.storage.from('covers').getPublicUrl(path);
+    return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   Future<void> setFamilyMemberRole({
