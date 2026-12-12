@@ -320,7 +320,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(_error!),
+                  child: Text(_error!, style: TextStyle(color: s.ink)),
                 ),
               )
             else if (_rooms.isEmpty)
@@ -338,7 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     ? 'Katıldığın oda geçmişi boş.'
                                     : 'Son girilen oda yok. Bir odaya girince burada görünür.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.black54),
+                    style: TextStyle(color: s.muted),
                   ),
                 ),
               )
