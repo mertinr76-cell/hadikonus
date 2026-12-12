@@ -43,139 +43,139 @@ class ProfileScreen extends ConsumerWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
-                expandedHeight: 188,
+                expandedHeight: 148,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: Colors.white,
-                    padding: const EdgeInsets.fromLTRB(16, 68, 16, 10),
-                    child: Column(
+                    padding: const EdgeInsets.fromLTRB(16, 68, 16, 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            GestureDetector(
-                              onTap: () =>
-                                  context.push(AppRoutes.editProfile),
-                              child: Container(
-                                padding: const EdgeInsets.all(2.5),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFFFD54F),
-                                      Color(0xFFFF2D95),
-                                      Color(0xFF00E5FF),
-                                    ],
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFFF2D95)
-                                          .withValues(alpha: 0.28),
-                                      blurRadius: 12,
-                                    ),
-                                  ],
-                                ),
-                                child: CircleAvatar(
-                                  radius: 34,
-                                  backgroundColor: Colors.white,
-                                  backgroundImage: value.avatarUrl != null &&
-                                          value.avatarUrl!.isNotEmpty
-                                      ? NetworkImage(value.avatarUrl!)
-                                      : null,
-                                  child: value.avatarUrl == null ||
-                                          value.avatarUrl!.isEmpty
-                                      ? Text(
-                                          value.displayName.isEmpty
-                                              ? '?'
-                                              : value.displayName
-                                                  .substring(0, 1)
-                                                  .toUpperCase(),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 24,
-                                          ),
-                                        )
-                                      : null,
-                                ),
+                        GestureDetector(
+                          onTap: () => context.push(AppRoutes.editProfile),
+                          child: Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFFFFD54F),
+                                  Color(0xFFFF2D95),
+                                  Color(0xFF00E5FF),
+                                ],
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFFF2D95)
+                                      .withValues(alpha: 0.28),
+                                  blurRadius: 12,
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          value.displayName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 18,
-                                            color: AppColors.ink,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      _FancyBadge(
-                                        label: 'SVIP',
-                                        colors: const [
-                                          Color(0xFFFF6E40),
-                                          Color(0xFFFFAB40),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 4),
-                                      _FancyBadge(
-                                        label: 'LV.${value.level}',
-                                        colors: const [
-                                          Color(0xFFB8860B),
-                                          Color(0xFFFFD54F),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  if (value.username != null)
-                                    Text(
-                                      '@${value.username}',
+                            child: CircleAvatar(
+                              radius: 34,
+                              backgroundColor: Colors.white,
+                              backgroundImage: value.avatarUrl != null &&
+                                      value.avatarUrl!.isNotEmpty
+                                  ? NetworkImage(value.avatarUrl!)
+                                  : null,
+                              child: value.avatarUrl == null ||
+                                      value.avatarUrl!.isEmpty
+                                  ? Text(
+                                      value.displayName.isEmpty
+                                          ? '?'
+                                          : value.displayName
+                                              .substring(0, 1)
+                                              .toUpperCase(),
                                       style: const TextStyle(
-                                        color: Colors.black45,
-                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 24,
                                       ),
-                                    ),
-                                  const SizedBox(height: 4),
-                                  UserIdBadges(
-                                    publicId: value.publicId,
-                                    luckyId: value.luckyId,
-                                  ),
-                                  if (value.bio.isNotEmpty) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      value.bio,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      value.displayName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Colors.black54,
-                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 18,
+                                        color: AppColors.ink,
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                  const SizedBox(width: 6),
+                                  _FancyBadge(
+                                    label: 'SVIP',
+                                    colors: const [
+                                      Color(0xFFFF6E40),
+                                      Color(0xFFFFAB40),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  _FancyBadge(
+                                    label: 'LV.${value.level}',
+                                    colors: const [
+                                      Color(0xFFB8860B),
+                                      Color(0xFFFFD54F),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            _StatChip(label: 'Ziyaretçi', value: '0'),
-                            _StatChip(label: 'Takipçi', value: '0'),
-                            _StatChip(label: 'Takip', value: '0'),
-                          ],
+                              if (value.username != null)
+                                Text(
+                                  '@${value.username}',
+                                  style: const TextStyle(
+                                    color: Colors.black45,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              const SizedBox(height: 4),
+                              UserIdBadges(
+                                publicId: value.publicId,
+                                luckyId: value.luckyId,
+                              ),
+                              if (value.bio.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  value.bio,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.black54,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: const Row(
+                    children: [
+                      _StatChip(label: 'Ziyaretçi', value: '0'),
+                      _StatChip(label: 'Takipçi', value: '0'),
+                      _StatChip(label: 'Takip', value: '0'),
+                    ],
                   ),
                 ),
               ),

@@ -1645,55 +1645,46 @@ class _RoomMemberAvatars extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 132),
-            child: list.isEmpty
-                ? const SizedBox(width: 8)
-                : SizedBox(
-                    height: 28,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: list.length,
-                      itemBuilder: (context, index) {
-                        final m = list[index];
-                        final letter = (m.displayName ?? '?').trim();
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            left: index == 0 ? 2 : 0,
-                            right: 4,
-                          ),
-                          child: Tooltip(
-                            message: m.displayName ?? m.userId,
-                            child: CircleAvatar(
-                              radius: 12,
-                              backgroundColor: const Color(0xFF5C6BC0),
-                              backgroundImage:
-                                  m.avatarUrl != null &&
-                                      m.avatarUrl!.isNotEmpty
-                                  ? NetworkImage(m.avatarUrl!)
-                                  : null,
-                              child: m.avatarUrl == null ||
-                                      m.avatarUrl!.isEmpty
-                                  ? Text(
-                                      letter.isEmpty
-                                          ? '?'
-                                          : letter
-                                              .substring(0, 1)
-                                              .toUpperCase(),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        );
-                      },
+          if (list.isNotEmpty)
+            SizedBox(
+              // Tek üyede dar; çok üyede kaydırılabilir şerit
+              width: (8 + list.length * 28.0).clamp(28.0, 132.0),
+              height: 28,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: list.length,
+                itemBuilder: (context, index) {
+                  final m = list[index];
+                  final letter = (m.displayName ?? '?').trim();
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Tooltip(
+                      message: m.displayName ?? m.userId,
+                      child: CircleAvatar(
+                        radius: 12,
+                        backgroundColor: const Color(0xFF5C6BC0),
+                        backgroundImage:
+                            m.avatarUrl != null && m.avatarUrl!.isNotEmpty
+                                ? NetworkImage(m.avatarUrl!)
+                                : null,
+                        child: m.avatarUrl == null || m.avatarUrl!.isEmpty
+                            ? Text(
+                                letter.isEmpty
+                                    ? '?'
+                                    : letter.substring(0, 1).toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              )
+                            : null,
+                      ),
                     ),
-                  ),
-          ),
+                  );
+                },
+              ),
+            ),
           const Icon(Icons.person, color: Colors.white70, size: 14),
           const SizedBox(width: 2),
           Text(
