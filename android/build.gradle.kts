@@ -5,6 +5,11 @@ allprojects {
     }
 }
 
+// Agora safeExtGet('compileSdkVersion', …) buradan okur.
+extra["compileSdkVersion"] = 37
+extra["targetSdkVersion"] = 37
+extra["minSdkVersion"] = 24
+
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")

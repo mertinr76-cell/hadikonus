@@ -43,7 +43,7 @@ class ProfileScreen extends ConsumerWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
-                expandedHeight: 148,
+                expandedHeight: 168,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: Colors.white,
