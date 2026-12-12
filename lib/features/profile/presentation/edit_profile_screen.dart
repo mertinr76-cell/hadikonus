@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -35,9 +36,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   String? _luckyId;
   Uint8List? _avatarPreview;
   Uint8List? _coverPreview;
-  String _gender = 'belirtilmedi';
+  String _gender = ProfileGender.unspecified;
   String _country = 'TR';
-  static const _genders = ['belirtilmedi', 'erkek', 'kadın', 'diğer'];
+  static const _genders = ProfileGender.all;
   static const _countries = [
     'TR',
     'AZ',
@@ -75,7 +76,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _publicId = profile.publicId;
     _luckyId = profile.luckyId;
     final prefs = await SharedPreferences.getInstance();
-    _gender = prefs.getString('profile_gender_${profile.id}') ?? 'belirtilmedi';
+    final fromDb = ProfileGender.normalize(profile.gender);
+    final fromPrefs =
+        prefs.getString('profile_gender_${profile.id}') ?? ProfileGender.unspecified;
+    _gender = fromDb != ProfileGender.unspecified
+        ? fromDb
+        : ProfileGender.normalize(fromPrefs);
     _country = prefs.getString('profile_country_${profile.id}') ?? 'TR';
     setState(() => _ready = true);
   }
@@ -223,14 +229,27 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     setState(() => _busy = true);
     try {
-      await repo.updateProfile(
-        userId: user.id,
-        displayName: _name.text,
-        username: _username.text,
-        bio: _bio.text,
-        avatarUrl: _avatarUrl,
-        coverUrl: _coverUrl,
-      );
+      try {
+        await repo.updateProfile(
+          userId: user.id,
+          displayName: _name.text,
+          username: _username.text,
+          bio: _bio.text,
+          avatarUrl: _avatarUrl,
+          coverUrl: _coverUrl,
+          gender: ProfileGender.normalize(_gender),
+        );
+      } on Object {
+        // gender kolonu henüz yoksa diğer alanları yine kaydet.
+        await repo.updateProfile(
+          userId: user.id,
+          displayName: _name.text,
+          username: _username.text,
+          bio: _bio.text,
+          avatarUrl: _avatarUrl,
+          coverUrl: _coverUrl,
+        );
+      }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('profile_gender_${user.id}', _gender);
       await prefs.setString('profile_country_${user.id}', _country);
@@ -453,7 +472,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   decoration: const InputDecoration(labelText: 'Cinsiyet'),
                   items: [
                     for (final g in _genders)
-                      DropdownMenuItem(value: g, child: Text(g)),
+                      DropdownMenuItem(
+                        value: g,
+                        child: Row(
+                          children: [
+                            Icon(ProfileGender.icon(g),
+                                size: 18, color: ProfileGender.badgeColor(g)),
+                            const SizedBox(width: 8),
+                            Text(ProfileGender.labelTr(g)),
+                          ],
+                        ),
+                      ),
                   ],
                   onChanged: (v) {
                     if (v != null) {

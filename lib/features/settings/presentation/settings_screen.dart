@@ -9,6 +9,8 @@ import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/core/theme/theme_mode_controller.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/profile/data/gender.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 /// Falla tarzı ayarlar listesi — profil düzenle / dil / çıkış burada.
@@ -68,11 +70,59 @@ class SettingsScreen extends ConsumerWidget {
     };
   }
 
+  Future<void> _pickGender(BuildContext context, WidgetRef ref) async {
+    final current = await ref.read(myGenderProvider.future);
+    if (!context.mounted) {
+      return;
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  'Cinsiyet',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                ),
+              ),
+              for (final g in ProfileGender.all)
+                ListTile(
+                  leading: Icon(
+                    ProfileGender.icon(g),
+                    color: ProfileGender.badgeColor(g),
+                  ),
+                  title: Text(ProfileGender.labelTr(g)),
+                  subtitle: g == ProfileGender.male
+                      ? const Text('Mik ses halkası: mavi')
+                      : g == ProfileGender.female
+                          ? const Text('Mik ses halkası: mor')
+                          : null,
+                  trailing: current == g ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.pop(context, g),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked == null) {
+      return;
+    }
+    await persistMyGender(ref, picked);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final mode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeControllerProvider);
+    final gender = ref.watch(myGenderProvider).value;
+    final genderLabel = ProfileGender.labelTr(gender);
     final themeLabel = switch (mode) {
       ThemeMode.light => l10n.themeLight,
       ThemeMode.dark => l10n.themeDark,
@@ -101,6 +151,14 @@ class SettingsScreen extends ConsumerWidget {
             title: l10n.editProfile,
             dark: isDark,
             onTap: () => context.push(AppRoutes.editProfile),
+          ),
+          _SettingsTile(
+            icon: Icons.wc_outlined,
+            title: 'Cinsiyet',
+            trailing: genderLabel,
+            trailingColor: ProfileGender.badgeColor(gender),
+            dark: isDark,
+            onTap: () => unawaited(_pickGender(context, ref)),
           ),
           _SettingsTile(
             icon: Icons.shield_outlined,

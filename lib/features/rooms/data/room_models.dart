@@ -66,6 +66,7 @@ class MicSeat {
     this.avatarUrl,
     this.activeFrameId,
     this.luckyId,
+    this.gender,
   });
 
   final String roomId;
@@ -77,9 +78,25 @@ class MicSeat {
   final String? avatarUrl;
   final String? activeFrameId;
   final String? luckyId;
+  final String? gender;
 
   bool get isEmpty => userId == null;
   bool get hasFrame => activeFrameId != null && activeFrameId!.isNotEmpty;
+
+  MicSeat copyWith({String? gender}) {
+    return MicSeat(
+      roomId: roomId,
+      seatIndex: seatIndex,
+      isLocked: isLocked,
+      isMuted: isMuted,
+      userId: userId,
+      displayName: displayName,
+      avatarUrl: avatarUrl,
+      activeFrameId: activeFrameId,
+      luckyId: luckyId,
+      gender: gender ?? this.gender,
+    );
+  }
 
   factory MicSeat.fromJson(Map<String, dynamic> json) {
     final profile = json['profiles'];
@@ -97,6 +114,7 @@ class MicSeat {
       avatarUrl: profileMap?['avatar_url'] as String?,
       activeFrameId: profileMap?['active_frame_id'] as String?,
       luckyId: profileMap?['lucky_id'] as String?,
+      gender: profileMap?['gender'] as String?,
     );
   }
 }

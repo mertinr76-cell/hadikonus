@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:hadikonus/core/supabase/supabase_providers.dart';
+import 'package:hadikonus/core/theme/theme_mode_controller.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 
 class ProfileRepository {
@@ -43,6 +45,7 @@ class ProfileRepository {
     String? bio,
     String? avatarUrl,
     String? coverUrl,
+    String? gender,
   }) async {
     final payload = <String, dynamic>{
       'display_name': displayName.trim(),
@@ -56,6 +59,9 @@ class ProfileRepository {
     }
     if (coverUrl != null) {
       payload['cover_url'] = coverUrl;
+    }
+    if (gender != null) {
+      payload['gender'] = gender;
     }
     final row = await _client
         .from('profiles')
@@ -221,3 +227,49 @@ final myWalletProvider = FutureProvider<WalletBalances?>((ref) async {
   }
   return repo.fetchWallet(user.id);
 });
+
+/// Profil DB + yerel prefs birleşik cinsiyet.
+final myGenderProvider = FutureProvider<String>((ref) async {
+  final user = ref.watch(authUserProvider);
+  if (user == null) {
+    return ProfileGender.unspecified;
+  }
+  final profile = await ref.watch(myProfileProvider.future);
+  final fromDb = ProfileGender.normalize(profile?.gender);
+  if (fromDb != ProfileGender.unspecified) {
+    return fromDb;
+  }
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return ProfileGender.normalize(
+    prefs.getString('profile_gender_${user.id}'),
+  );
+});
+
+Future<void> persistMyGender(WidgetRef ref, String gender) async {
+  final user = ref.read(authUserProvider);
+  if (user == null) {
+    return;
+  }
+  final normalized = ProfileGender.normalize(gender);
+  final prefs = ref.read(sharedPreferencesProvider);
+  await prefs.setString('profile_gender_${user.id}', normalized);
+  final profile = ref.read(myProfileProvider).value;
+  final repo = ref.read(profileRepositoryProvider);
+  if (repo != null && profile != null) {
+    try {
+      await repo.updateProfile(
+        userId: user.id,
+        displayName: profile.displayName,
+        username: profile.username,
+        bio: profile.bio,
+        avatarUrl: profile.avatarUrl,
+        coverUrl: profile.coverUrl,
+        gender: normalized,
+      );
+    } on Object {
+      // Kolon yoksa yerel yeterli.
+    }
+  }
+  ref.invalidate(myProfileProvider);
+  ref.invalidate(myGenderProvider);
+}

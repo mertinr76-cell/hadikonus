@@ -167,16 +167,30 @@ class RoomsRepository {
   }
 
   Future<List<MicSeat>> fetchSeats(String roomId) async {
-    final rows = await _client
-        .from('mic_seats')
-        .select(
-          'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url, active_frame_id, lucky_id)',
-        )
-        .eq('room_id', roomId)
-        .order('seat_index', ascending: true);
-    final seats = rows.map(MicSeat.fromJson).toList()
-      ..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
-    return seats;
+    try {
+      final rows = await _client
+          .from('mic_seats')
+          .select(
+            'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url, active_frame_id, lucky_id, gender)',
+          )
+          .eq('room_id', roomId)
+          .order('seat_index', ascending: true);
+      final seats = rows.map(MicSeat.fromJson).toList()
+        ..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
+      return seats;
+    } on Object {
+      // gender kolonu yoksa eski select.
+      final rows = await _client
+          .from('mic_seats')
+          .select(
+            'room_id, seat_index, user_id, is_locked, is_muted, profiles(display_name, avatar_url, active_frame_id, lucky_id)',
+          )
+          .eq('room_id', roomId)
+          .order('seat_index', ascending: true);
+      final seats = rows.map(MicSeat.fromJson).toList()
+        ..sort((a, b) => a.seatIndex.compareTo(b.seatIndex));
+      return seats;
+    }
   }
 
   Future<List<RoomMember>> fetchMembers(String roomId) async {

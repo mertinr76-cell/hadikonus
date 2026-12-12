@@ -6,17 +6,21 @@ import 'package:permission_handler/permission_handler.dart';
 
 import 'package:hadikonus/core/agora/agora_config.dart';
 
-/// Canlı ses oturumu. Mobilde Agora; web'de şimdilik dinleyici stub.
+/// Canlı ses oturumu. Mobilde Agora; web'de dinleyici stub + yerel konuşma simülasyonu.
 class VoiceSession {
-  VoiceSession(this.config);
+  VoiceSession(this.config, {this.onSpeakingChanged});
 
   final AgoraConfig config;
+
+  /// Agora uid → ses seviyesi (0–255). uid 0 = yerel.
+  final void Function(Map<int, int> volumes)? onSpeakingChanged;
 
   RtcEngine? _engine;
   String? _channelId;
   bool _joined = false;
   bool _broadcasting = false;
   bool _localMuted = false;
+  Timer? _webSpeakTimer;
 
   bool get isJoined => _joined;
   bool get isBroadcasting => _broadcasting;
@@ -40,7 +44,8 @@ class VoiceSession {
     if (kIsWeb) {
       _channelId = roomId;
       _joined = true;
-      _broadcasting = false;
+      _broadcasting = asBroadcaster;
+      _restartWebSpeakSim();
       return;
     }
 
@@ -64,6 +69,31 @@ class VoiceSession {
     await engine.setAINSMode(
       enabled: true,
       mode: AudioAinsMode.ainsModeBalanced,
+    );
+    engine.registerEventHandler(
+      RtcEngineEventHandler(
+        onAudioVolumeIndication: (
+          connection,
+          speakers,
+          speakerNumber,
+          totalVolume,
+        ) {
+          final map = <int, int>{};
+          for (final s in speakers) {
+            final id = s.uid ?? 0;
+            final vol = s.volume ?? 0;
+            if (vol > 8) {
+              map[id] = vol;
+            }
+          }
+          onSpeakingChanged?.call(map);
+        },
+      ),
+    );
+    await engine.enableAudioVolumeIndication(
+      interval: 200,
+      smooth: 3,
+      reportVad: true,
     );
     await engine.setClientRole(
       role: asBroadcaster
@@ -97,6 +127,10 @@ class VoiceSession {
       return;
     }
     _broadcasting = enabled;
+    if (kIsWeb) {
+      _restartWebSpeakSim();
+      return;
+    }
     final engine = _engine;
     if (engine == null) {
       return;
@@ -118,6 +152,10 @@ class VoiceSession {
 
   Future<void> setLocalMuted(bool muted) async {
     _localMuted = muted;
+    if (kIsWeb) {
+      _restartWebSpeakSim();
+      return;
+    }
     final engine = _engine;
     if (engine == null) {
       return;
@@ -125,13 +163,33 @@ class VoiceSession {
     await engine.muteLocalAudioStream(muted);
   }
 
+  /// Web / Agora yokken: mikte + açıkken yerel konuşma halkası göster.
+  void _restartWebSpeakSim() {
+    _webSpeakTimer?.cancel();
+    _webSpeakTimer = null;
+    if (!_joined || !_broadcasting || _localMuted) {
+      onSpeakingChanged?.call(const {});
+      return;
+    }
+    // Dalgalı seviye: sürekli konuşuyor gibi (demo/web).
+    var tick = 0;
+    _webSpeakTimer = Timer.periodic(const Duration(milliseconds: 280), (_) {
+      tick++;
+      final pulse = 90 + ((tick % 5) * 22);
+      onSpeakingChanged?.call({0: pulse});
+    });
+  }
+
   Future<void> leave() async {
+    _webSpeakTimer?.cancel();
+    _webSpeakTimer = null;
     final engine = _engine;
     _engine = null;
     _joined = false;
     _broadcasting = false;
     _localMuted = false;
     _channelId = null;
+    onSpeakingChanged?.call(const {});
     if (engine == null) {
       return;
     }

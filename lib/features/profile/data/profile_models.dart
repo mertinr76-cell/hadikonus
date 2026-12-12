@@ -16,6 +16,7 @@ class UserProfile {
     this.activeEntranceId,
     this.svipPoints = 0,
     this.svipLevel = 0,
+    this.gender = 'belirtilmedi',
   });
 
   final String id;
@@ -34,6 +35,7 @@ class UserProfile {
   final String? activeEntranceId;
   final int svipPoints;
   final int svipLevel;
+  final String gender;
 
   bool get isSuperAdmin => role == 'super_admin';
   bool get hasLuckyId => luckyId != null && luckyId!.trim().isNotEmpty;
@@ -58,6 +60,7 @@ class UserProfile {
       activeEntranceId: json['active_entrance_id'] as String?,
       svipPoints: (json['svip_points'] as num?)?.toInt() ?? 0,
       svipLevel: (json['svip_level'] as num?)?.toInt() ?? 0,
+      gender: (json['gender'] as String?) ?? 'belirtilmedi',
     );
   }
 }

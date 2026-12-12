@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/speaking_voice_ring.dart';
 
 /// Falla SS ölçeği: sabit daire boyutu + eşit aralık (Expanded ile şişirme yok).
 class MicStage extends StatelessWidget {
@@ -13,6 +14,7 @@ class MicStage extends StatelessWidget {
     required this.myUserId,
     required this.canModerate,
     required this.onSeatTap,
+    this.speakingByUserId = const {},
   });
 
   final String layout;
@@ -20,6 +22,7 @@ class MicStage extends StatelessWidget {
   final String? myUserId;
   final bool canModerate;
   final void Function(MicSeat seat) onSeatTap;
+  final Map<String, int> speakingByUserId;
 
   /// 10’lu mod referans çapı (SS).
   static const double refSeat = 54;
@@ -38,14 +41,18 @@ class MicStage extends StatelessWidget {
   Widget _tile(int index, {required double size, required bool throne}) {
     final seat = _at(index);
     if (seat == null) {
-      return SizedBox(width: size + 8, height: size + 18);
+      return SizedBox(width: size + 22, height: size + 28);
     }
+    final vol = seat.userId == null
+        ? 0
+        : (speakingByUserId[seat.userId!] ?? 0);
     return SeatTile(
       seat: seat,
       isMine: seat.userId == myUserId,
       isThrone: throne,
       canModerate: canModerate,
       size: size,
+      speakingVolume: vol,
       onTap: () => onSeatTap(seat),
     );
   }
@@ -68,16 +75,14 @@ class MicStage extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (layout) {
       case 'five':
-        // Aynı çap; daha geniş yatay boşluk.
         return Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
           child: _row([0, 1, 2, 3, 4], size: refSeat, throne: false),
         );
       case 'fifteen':
-        // Aynı görsel dil; biraz küçültülmüş çap, aynı oran.
         const size = 46.0;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
           child: Column(
             children: [
               _row([0, 1, 2, 3, 4], size: size, throne: false),
@@ -91,7 +96,7 @@ class MicStage extends StatelessWidget {
       case 'twenty':
         const size = 38.0;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(6, 8, 6, 4),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
           child: Column(
             children: [
               _row([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], size: size, throne: false),
@@ -106,7 +111,7 @@ class MicStage extends StatelessWidget {
         );
       case 'throne':
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: Column(
             children: [
               Row(
@@ -127,7 +132,7 @@ class MicStage extends StatelessWidget {
       case 'ten':
       default:
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
           child: Column(
             children: [
               _row([0, 1, 2, 3, 4], size: refSeat, throne: false),
@@ -149,6 +154,7 @@ class SeatTile extends StatelessWidget {
     required this.canModerate,
     required this.size,
     required this.onTap,
+    this.speakingVolume = 0,
   });
 
   final MicSeat seat;
@@ -157,11 +163,14 @@ class SeatTile extends StatelessWidget {
   final bool canModerate;
   final double size;
   final VoidCallback onTap;
+  final int speakingVolume;
 
   @override
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
     final iconSize = (size * 0.38).clamp(14.0, 26.0);
+    final speaking = filled && !seat.isMuted && speakingVolume > 0;
+    final intensity = (speakingVolume / 180).clamp(0.35, 1.0);
 
     Widget avatar;
     if (seat.isLocked) {
@@ -207,48 +216,65 @@ class SeatTile extends StatelessWidget {
                 ? const Color(0xFFFFC107).withValues(alpha: 0.75)
                 : Colors.white.withValues(alpha: 0.28));
 
+    final avatarCore = Container(
+      width: size + (frameColors != null ? 5 : 0),
+      height: size + (frameColors != null ? 5 : 0),
+      padding: frameColors != null ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: frameColors == null
+            ? null
+            : LinearGradient(colors: frameColors),
+        boxShadow: frameColors == null
+            ? null
+            : [
+                BoxShadow(
+                  color: frameColors.last.withValues(alpha: 0.5),
+                  blurRadius: 8,
+                ),
+              ],
+      ),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.16),
+          border: Border.all(
+            color: ringColor,
+            width: isMine || isThrone || frameColors != null ? 1.5 : 1.1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Center(child: avatar),
+      ),
+    );
+
     return InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
       child: SizedBox(
-        width: size + 10,
+        width: size + 24,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: size + (frameColors != null ? 5 : 0),
-              height: size + (frameColors != null ? 5 : 0),
-              padding: frameColors != null ? const EdgeInsets.all(2.5) : EdgeInsets.zero,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: frameColors == null
-                    ? null
-                    : LinearGradient(colors: frameColors),
-                boxShadow: frameColors == null
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: frameColors.last.withValues(alpha: 0.5),
-                          blurRadius: 8,
-                        ),
-                      ],
-              ),
-              child: Container(
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.16),
-                  border: Border.all(
-                    color: ringColor,
-                    width: isMine || isThrone || frameColors != null ? 1.5 : 1.1,
+            SizedBox(
+              width: size * 1.55,
+              height: size * 1.55,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  SpeakingVoiceRing(
+                    size: size,
+                    gender: seat.gender,
+                    active: speaking,
+                    intensity: intensity,
                   ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Center(child: avatar),
+                  avatarCore,
+                ],
               ),
             ),
-            const SizedBox(height: 4),
             Text(
               filled
                   ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')

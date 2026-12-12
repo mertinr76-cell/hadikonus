@@ -27,6 +27,7 @@ class RoomSessionState {
     this.voiceJoined = false,
     this.voiceBroadcasting = false,
     this.localMuted = false,
+    this.speakingByUserId = const {},
     this.pk,
   });
 
@@ -41,6 +42,9 @@ class RoomSessionState {
   final bool voiceJoined;
   final bool voiceBroadcasting;
   final bool localMuted;
+
+  /// userId → ses seviyesi (0–255). Konuşma halkası için.
+  final Map<String, int> speakingByUserId;
   final PkMatch? pk;
 
   RoomMember? memberFor(String? userId) {
@@ -69,6 +73,7 @@ class RoomSessionState {
     bool? voiceJoined,
     bool? voiceBroadcasting,
     bool? localMuted,
+    Map<String, int>? speakingByUserId,
     PkMatch? pk,
     bool clearPk = false,
   }) {
@@ -84,6 +89,7 @@ class RoomSessionState {
       voiceJoined: voiceJoined ?? this.voiceJoined,
       voiceBroadcasting: voiceBroadcasting ?? this.voiceBroadcasting,
       localMuted: localMuted ?? this.localMuted,
+      speakingByUserId: speakingByUserId ?? this.speakingByUserId,
       pk: clearPk ? null : (pk ?? this.pk),
     );
   }
@@ -161,7 +167,10 @@ class RoomSessionController extends Notifier<RoomSessionState> {
         unawaited(refresh(quiet: true));
       });
 
-      _voice = VoiceSession(ref.read(agoraConfigProvider));
+      _voice = VoiceSession(
+        ref.read(agoraConfigProvider),
+        onSpeakingChanged: _onSpeakingVolumes,
+      );
       final onSeat = state.seats.any((seat) => seat.userId == user.id);
       try {
         await _voice!.join(
@@ -422,6 +431,49 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     final next = !(_voice?.isLocalMuted ?? false);
     await _voice?.setLocalMuted(next);
     state = state.copyWith(localMuted: next);
+  }
+
+  void _onSpeakingVolumes(Map<int, int> volumes) {
+    final me = ref.read(authUserProvider)?.id;
+    final mapped = <String, int>{};
+    for (final seat in state.seats) {
+      final uid = seat.userId;
+      if (uid == null || seat.isMuted) {
+        continue;
+      }
+      final agoraUid = VoiceSession.uidFromUuid(uid);
+      final remote = volumes[agoraUid];
+      if (remote != null && remote > 0) {
+        mapped[uid] = remote;
+      }
+    }
+    // Yerel konuşmacı Agora'da genelde uid=0 olarak gelir.
+    if (me != null &&
+        volumes.containsKey(0) &&
+        state.voiceBroadcasting &&
+        !state.localMuted) {
+      mapped[me] = volumes[0]!;
+    }
+    // Değişmediyse gereksiz rebuild yok.
+    if (_mapsEqual(state.speakingByUserId, mapped)) {
+      return;
+    }
+    state = state.copyWith(speakingByUserId: mapped);
+  }
+
+  static bool _mapsEqual(Map<String, int> a, Map<String, int> b) {
+    if (identical(a, b)) {
+      return true;
+    }
+    if (a.length != b.length) {
+      return false;
+    }
+    for (final e in a.entries) {
+      if (b[e.key] != e.value) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Future<void> startPk({int seconds = 180, String? opponentId}) async {

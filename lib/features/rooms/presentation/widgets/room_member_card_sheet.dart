@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/profile/presentation/widgets/gender_badge.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 
@@ -199,6 +200,8 @@ class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.center,
                         children: [
                           _GlowChip(
                             label: 'LV ${_profile?.level ?? 1}',
@@ -215,6 +218,10 @@ class _RoomMemberCardBodyState extends ConsumerState<_RoomMemberCardBody> {
                                 Color(0xFFFFAB40),
                               ],
                             ),
+                          GenderBadge(
+                            gender: _profile?.gender,
+                            onDark: true,
+                          ),
                         ],
                       ),
                       if (_profile?.bio.isNotEmpty == true) ...[

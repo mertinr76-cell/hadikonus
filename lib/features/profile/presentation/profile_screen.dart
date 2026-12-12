@@ -6,6 +6,7 @@ import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/profile/presentation/widgets/gender_badge.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
@@ -18,6 +19,7 @@ class ProfileScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
     final svip = ref.watch(mySvipProvider);
+    final gender = ref.watch(myGenderProvider).value;
     final cp = ref.watch(myCpProvider);
     final family = ref.watch(myFamilyProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -158,11 +160,23 @@ class ProfileScreen extends ConsumerWidget {
                                     fontSize: 12,
                                   ),
                                 ),
-                              const SizedBox(height: 4),
-                              UserIdBadges(
-                                publicId: value.publicId,
-                                luckyId: value.luckyId,
-                                onDark: isDark,
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  UserIdBadges(
+                                    publicId: value.publicId,
+                                    luckyId: value.luckyId,
+                                    onDark: isDark,
+                                  ),
+                                  GenderBadge(
+                                    gender: gender ?? value.gender,
+                                    compact: true,
+                                    onDark: isDark,
+                                  ),
+                                ],
                               ),
                               if (value.bio.isNotEmpty) ...[
                                 const SizedBox(height: 4),

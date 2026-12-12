@@ -8,6 +8,7 @@ import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
+import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
@@ -1182,9 +1183,26 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   else
                     MicStage(
                       layout: session.room?.micLayout ?? 'ten',
-                      seats: session.seats,
+                      seats: () {
+                        final myG = ref.watch(myGenderProvider).value;
+                        if (me == null ||
+                            myG == null ||
+                            myG == ProfileGender.unspecified) {
+                          return session.seats;
+                        }
+                        return [
+                          for (final s in session.seats)
+                            if (s.userId == me &&
+                                (s.gender == null ||
+                                    s.gender == ProfileGender.unspecified))
+                              s.copyWith(gender: myG)
+                            else
+                              s,
+                        ];
+                      }(),
                       myUserId: me,
                       canModerate: myMember?.isStaff == true,
+                      speakingByUserId: session.speakingByUserId,
                       onSeatTap: (seat) => unawaited(
                         _handleSeatTap(
                           seat: seat,
