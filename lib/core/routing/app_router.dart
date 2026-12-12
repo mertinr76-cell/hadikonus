@@ -86,7 +86,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/wallet',
-        builder: (context, state) => const WalletScreen(),
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          return WalletScreen(initialTab: tab);
+        },
       ),
       GoRoute(
         path: AppRoutes.specialId,

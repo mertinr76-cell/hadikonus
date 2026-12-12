@@ -17,13 +17,12 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
-    final wallet = ref.watch(myWalletProvider);
     final user = ref.watch(authUserProvider);
     final cp = ref.watch(myCpProvider);
     final family = ref.watch(myFamilyProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: const Color(0xFFF3F5F8),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
@@ -33,10 +32,10 @@ class ProfileScreen extends ConsumerWidget {
           }
           return CustomScrollView(
             slivers: [
-              // Light header like Falla "Ben"
               SliverAppBar(
                 pinned: true,
                 backgroundColor: Colors.white,
+                elevation: 0,
                 actions: [
                   IconButton(
                     tooltip: l10n.settingsTitle,
@@ -44,115 +43,211 @@ class ProfileScreen extends ConsumerWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
                 ],
-                expandedHeight: 160,
+                expandedHeight: 188,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
                     color: Colors.white,
-                    padding: const EdgeInsets.fromLTRB(16, 72, 16, 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    padding: const EdgeInsets.fromLTRB(16, 68, 16, 10),
+                    child: Column(
                       children: [
-                        GestureDetector(
-                          onTap: () => context.push(AppRoutes.editProfile),
-                          child: CircleAvatar(
-                            radius: 36,
-                            backgroundColor: AppColors.teal.withValues(
-                              alpha: 0.2,
-                            ),
-                            backgroundImage:
-                                value.avatarUrl != null &&
-                                    value.avatarUrl!.isNotEmpty
-                                ? NetworkImage(value.avatarUrl!)
-                                : null,
-                            child:
-                                value.avatarUrl == null ||
-                                    value.avatarUrl!.isEmpty
-                                ? Text(
-                                    value.displayName.isEmpty
-                                        ? '?'
-                                        : value.displayName
-                                              .substring(0, 1)
-                                              .toUpperCase(),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 24,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GestureDetector(
+                              onTap: () =>
+                                  context.push(AppRoutes.editProfile),
+                              child: Container(
+                                padding: const EdgeInsets.all(2.5),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFFFFD54F),
+                                      Color(0xFFFF2D95),
+                                      Color(0xFF00E5FF),
+                                    ],
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFFF2D95)
+                                          .withValues(alpha: 0.28),
+                                      blurRadius: 12,
                                     ),
-                                  )
-                                : null,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                value.displayName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 18,
-                                  color: AppColors.ink,
+                                  ],
+                                ),
+                                child: CircleAvatar(
+                                  radius: 34,
+                                  backgroundColor: Colors.white,
+                                  backgroundImage: value.avatarUrl != null &&
+                                          value.avatarUrl!.isNotEmpty
+                                      ? NetworkImage(value.avatarUrl!)
+                                      : null,
+                                  child: value.avatarUrl == null ||
+                                          value.avatarUrl!.isEmpty
+                                      ? Text(
+                                          value.displayName.isEmpty
+                                              ? '?'
+                                              : value.displayName
+                                                  .substring(0, 1)
+                                                  .toUpperCase(),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 24,
+                                          ),
+                                        )
+                                      : null,
                                 ),
                               ),
-                              if (value.username != null)
-                                Text(
-                                  '@${value.username}',
-                                  style: const TextStyle(color: Colors.black54),
-                                ),
-                              const SizedBox(height: 4),
-                              UserIdBadges(
-                                publicId: value.publicId,
-                                luckyId: value.luckyId,
-                              ),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 6,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _Pill('LV ${value.level}', AppColors.coral),
-                                  if (value.hasLuckyId)
-                                    _Pill('SVIP', AppColors.goldDeep),
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          value.displayName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 18,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _FancyBadge(
+                                        label: 'SVIP',
+                                        colors: const [
+                                          Color(0xFFFF6E40),
+                                          Color(0xFFFFAB40),
+                                        ],
+                                      ),
+                                      const SizedBox(width: 4),
+                                      _FancyBadge(
+                                        label: 'LV.${value.level}',
+                                        colors: const [
+                                          Color(0xFFB8860B),
+                                          Color(0xFFFFD54F),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  if (value.username != null)
+                                    Text(
+                                      '@${value.username}',
+                                      style: const TextStyle(
+                                        color: Colors.black45,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  const SizedBox(height: 4),
+                                  UserIdBadges(
+                                    publicId: value.publicId,
+                                    luckyId: value.luckyId,
+                                  ),
+                                  if (value.bio.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      value.bio,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.black54,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _StatChip(label: 'Ziyaretçi', value: '0'),
+                            _StatChip(label: 'Takipçi', value: '0'),
+                            _StatChip(label: 'Takip', value: '0'),
+                          ],
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
+              // —— Cüzdan (VIP / SVIP kartları; düz altın-elmas yok) ——
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _CurrencyCard(
-                          title: l10n.diamondsLabel,
-                          value: '${wallet.value?.diamonds ?? 0}',
-                          gradient: const [
-                            Color(0xFF7C4DFF),
-                            Color(0xFF512DA8),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                  child: Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    elevation: 0,
+                    child: InkWell(
+                      onTap: () => context.push('/wallet'),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 10, 14),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                  'Cüzdan',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 15,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  Icons.chevron_right,
+                                  color: Colors.black.withValues(alpha: 0.35),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _WalletPromoCard(
+                                    title: 'VIP',
+                                    subtitle: 'Altın · jeton',
+                                    colors: const [
+                                      Color(0xFFFFF3C4),
+                                      Color(0xFFFFE082),
+                                    ],
+                                    accent: const Color(0xFFB8860B),
+                                    icon: Icons.workspace_premium,
+                                    onTap: () => context.push('/wallet?tab=gold'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _WalletPromoCard(
+                                    title: 'SVIP',
+                                    subtitle: 'Elmas',
+                                    colors: const [
+                                      Color(0xFFFFE0D6),
+                                      Color(0xFFFFAB91),
+                                    ],
+                                    accent: const Color(0xFFE64A19),
+                                    icon: Icons.diamond,
+                                    onTap: () =>
+                                        context.push('/wallet?tab=diamond'),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
-                          icon: Icons.diamond,
-                          onTap: () => context.push('/wallet'),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _CurrencyCard(
-                          title: l10n.coinsLabel,
-                          value: '${wallet.value?.coins ?? 0}',
-                          gradient: const [
-                            Color(0xFFFFC107),
-                            Color(0xFFFF6F00),
-                          ],
-                          icon: Icons.monetization_on,
-                          onTap: () => context.push('/wallet'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -160,18 +255,18 @@ class ProfileScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                     ),
                     child: GridView.count(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisCount: 4,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      childAspectRatio: 0.85,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 6,
+                      childAspectRatio: 0.82,
                       children: [
                         _HubTile(
                           icon: Icons.emoji_events,
@@ -180,9 +275,9 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.leaderboard),
                         ),
                         _HubTile(
-                          icon: Icons.workspace_premium,
-                          label: l10n.hubNoble,
-                          color: AppColors.gold,
+                          icon: Icons.auto_awesome,
+                          label: 'Etki',
+                          color: const Color(0xFFAB47BC),
                           onTap: () => context.push('/mall'),
                         ),
                         _HubTile(
@@ -198,6 +293,12 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.editProfile),
                         ),
                         _HubTile(
+                          icon: Icons.visibility,
+                          label: 'Gizemli',
+                          color: const Color(0xFF7E57C2),
+                          onTap: () => context.push(AppRoutes.settings),
+                        ),
+                        _HubTile(
                           icon: Icons.shopping_bag,
                           label: l10n.hubShop,
                           color: const Color(0xFF66BB6A),
@@ -210,16 +311,10 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () => context.push(AppRoutes.specialId),
                         ),
                         _HubTile(
-                          icon: Icons.groups,
-                          label: l10n.hubFamily,
-                          color: const Color(0xFFAB47BC),
-                          onTap: () => context.go(AppRoutes.social),
-                        ),
-                        _HubTile(
-                          icon: Icons.settings,
-                          label: l10n.settingsTitle,
-                          color: const Color(0xFF78909C),
-                          onTap: () => context.push(AppRoutes.settings),
+                          icon: Icons.military_tech,
+                          label: 'Başlık',
+                          color: const Color(0xFFEC407A),
+                          onTap: () => context.push(AppRoutes.leaderboard),
                         ),
                       ],
                     ),
@@ -227,53 +322,75 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    if (value.bio.isNotEmpty) ...[
-                      Text(value.bio),
-                      const SizedBox(height: 12),
-                    ],
-                    if (user?.email != null)
+                    _MenuRow(
+                      icon: Icons.favorite,
+                      color: AppColors.coral,
+                      title: 'Çift alanı',
+                      subtitle: cp.value == null
+                          ? null
+                          : l10n.cpWith(cp.value!.otherDisplayName),
+                      onTap: () => context.go(AppRoutes.social),
+                    ),
+                    const SizedBox(height: 8),
+                    _MenuRow(
+                      icon: Icons.groups,
+                      color: const Color(0xFF5C6BC0),
+                      title: 'Klan',
+                      subtitle: family.value == null
+                          ? null
+                          : '${family.value!.name} · Lv ${family.value!.level}',
+                      onTap: () => context.go(AppRoutes.social),
+                    ),
+                    if (user?.email != null) ...[
+                      const SizedBox(height: 10),
                       Text(
                         user!.email!,
                         style: const TextStyle(
-                          color: Colors.black45,
-                          fontSize: 12,
-                        ),
-                      ),
-                    if (cp.value != null) ...[
-                      const SizedBox(height: 12),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.favorite, color: AppColors.coral),
-                        title: Text(l10n.cpWith(cp.value!.otherDisplayName)),
-                      ),
-                    ],
-                    if (family.value != null) ...[
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.groups),
-                        title: Text(
-                          '${l10n.myFamilyTitle}: ${family.value!.name} · Lv ${family.value!.level}',
+                          color: Colors.black38,
+                          fontSize: 11,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => context.push(AppRoutes.editProfile),
-                      child: Text(l10n.editProfile),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: () =>
+                            context.push(AppRoutes.editProfile),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.coral,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(l10n.editProfile),
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    OutlinedButton(
-                      key: const Key('sign-out'),
-                      onPressed: () async {
-                        await ref.read(authActionProvider.notifier).signOut();
-                        if (context.mounted) {
-                          context.go(AppRoutes.login);
-                        }
-                      },
-                      child: Text(l10n.signOut),
+                    SizedBox(
+                      height: 48,
+                      child: OutlinedButton(
+                        key: const Key('sign-out'),
+                        onPressed: () async {
+                          await ref
+                              .read(authActionProvider.notifier)
+                              .signOut();
+                          if (context.mounted) {
+                            context.go(AppRoutes.login);
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.tealDeep,
+                          side: const BorderSide(color: AppColors.teal),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(l10n.signOut),
+                      ),
                     ),
                   ]),
                 ),
@@ -286,43 +403,87 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill(this.label, this.color);
+class _FancyBadge extends StatelessWidget {
+  const _FancyBadge({required this.label, required this.colors});
+
   final String label;
-  final Color color;
+  final List<Color> colors;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(99),
+        gradient: LinearGradient(colors: colors),
+        boxShadow: [
+          BoxShadow(
+            color: colors.last.withValues(alpha: 0.35),
+            blurRadius: 6,
+          ),
+        ],
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
         ),
       ),
     );
   }
 }
 
-class _CurrencyCard extends StatelessWidget {
-  const _CurrencyCard({
+class _StatChip extends StatelessWidget {
+  const _StatChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$value ',
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                color: AppColors.ink,
+                fontSize: 13,
+              ),
+            ),
+            TextSpan(
+              text: label,
+              style: TextStyle(
+                color: Colors.black.withValues(alpha: 0.45),
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
+class _WalletPromoCard extends StatelessWidget {
+  const _WalletPromoCard({
     required this.title,
-    required this.value,
-    required this.gradient,
+    required this.subtitle,
+    required this.colors,
+    required this.accent,
     required this.icon,
     required this.onTap,
   });
 
   final String title;
-  final String value;
-  final List<Color> gradient;
+  final String subtitle;
+  final List<Color> colors;
+  final Color accent;
   final IconData icon;
   final VoidCallback onTap;
 
@@ -330,38 +491,105 @@ class _CurrencyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Ink(
-        padding: const EdgeInsets.all(14),
+        height: 72,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(colors: gradient),
+          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: colors,
+          ),
+          border: Border.all(color: accent.withValues(alpha: 0.25)),
         ),
         child: Row(
           children: [
-            Icon(icon, color: Colors.white),
-            const SizedBox(width: 10),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(
+                      color: accent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
                   ),
                   Text(
-                    value,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
+                    subtitle,
+                    style: TextStyle(
+                      color: accent.withValues(alpha: 0.75),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [
+                    accent.withValues(alpha: 0.85),
+                    accent,
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                  ),
+                ],
+              ),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(icon, color: color),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: const Icon(Icons.chevron_right, color: Colors.black38),
       ),
     );
   }
@@ -388,10 +616,28 @@ class _HubTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: color.withValues(alpha: 0.15),
-            child: Icon(icon, color: color),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  color.withValues(alpha: 0.22),
+                  color.withValues(alpha: 0.08),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.18),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: color, size: 26),
           ),
           const SizedBox(height: 6),
           Text(

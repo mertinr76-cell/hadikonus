@@ -1139,36 +1139,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         ),
                         const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.person,
-                                color: Colors.white70,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                '${session.members.length}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
+                        // Odadaki insanlar — kaydırılabilir avatar şeridi + sayı
+                        _RoomMemberAvatars(
+                          members: session.members,
                         ),
                         if (myMember?.isStaff == true) ...[
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           _TopIconButton(
                             icon: Icons.wallpaper_rounded,
                             onTap: () => unawaited(_showThemeSheet()),
@@ -1646,6 +1622,89 @@ class _TopIconButton extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: Icon(icon, color: Colors.white, size: 22),
+      ),
+    );
+  }
+}
+
+class _RoomMemberAvatars extends StatelessWidget {
+  const _RoomMemberAvatars({required this.members});
+
+  final List<RoomMember> members;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = members;
+    return Container(
+      height: 32,
+      padding: const EdgeInsets.only(left: 4, right: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 132),
+            child: list.isEmpty
+                ? const SizedBox(width: 8)
+                : SizedBox(
+                    height: 28,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: list.length,
+                      itemBuilder: (context, index) {
+                        final m = list[index];
+                        final letter = (m.displayName ?? '?').trim();
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            left: index == 0 ? 2 : 0,
+                            right: 4,
+                          ),
+                          child: Tooltip(
+                            message: m.displayName ?? m.userId,
+                            child: CircleAvatar(
+                              radius: 12,
+                              backgroundColor: const Color(0xFF5C6BC0),
+                              backgroundImage:
+                                  m.avatarUrl != null &&
+                                      m.avatarUrl!.isNotEmpty
+                                  ? NetworkImage(m.avatarUrl!)
+                                  : null,
+                              child: m.avatarUrl == null ||
+                                      m.avatarUrl!.isEmpty
+                                  ? Text(
+                                      letter.isEmpty
+                                          ? '?'
+                                          : letter
+                                              .substring(0, 1)
+                                              .toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+          const Icon(Icons.person, color: Colors.white70, size: 14),
+          const SizedBox(width: 2),
+          Text(
+            '${list.length}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

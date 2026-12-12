@@ -104,7 +104,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
-    final wallet = ref.watch(myWalletProvider);
     final rooms = ref.watch(activeRoomsProvider);
     final name = profile.value?.displayName ?? l10n.homeWelcome;
 
@@ -182,29 +181,77 @@ class HomeScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
+                child: Column(
                   children: [
-                    Expanded(
-                      child: _BalancePill(
-                        label: l10n.coinsLabel,
-                        value: '${wallet.value?.coins ?? 0}',
-                        color: AppColors.gold,
-                        icon: Icons.monetization_on,
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        onTap: () => context.push('/wallet'),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Cüzdan',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _HomeWalletChip(
+                                      title: 'VIP',
+                                      colors: const [
+                                        Color(0xFFFFF3C4),
+                                        Color(0xFFFFE082),
+                                      ],
+                                      accent: const Color(0xFFB8860B),
+                                      icon: Icons.workspace_premium,
+                                      onTap: () =>
+                                          context.push('/wallet?tab=gold'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _HomeWalletChip(
+                                      title: 'SVIP',
+                                      colors: const [
+                                        Color(0xFFFFE0D6),
+                                        Color(0xFFFFAB91),
+                                      ],
+                                      accent: const Color(0xFFE64A19),
+                                      icon: Icons.diamond,
+                                      onTap: () =>
+                                          context.push('/wallet?tab=diamond'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _BalancePill(
-                        label: l10n.diamondsLabel,
-                        value: '${wallet.value?.diamonds ?? 0}',
-                        color: const Color(0xFF7C4DFF),
-                        icon: Icons.diamond,
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => unawaited(_claimDaily(context, ref)),
+                        child: Text(l10n.claimDailyReward),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => unawaited(_claimDaily(context, ref)),
-                      child: Text(l10n.claimDailyReward),
                     ),
                   ],
                 ),
@@ -288,50 +335,47 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _BalancePill extends StatelessWidget {
-  const _BalancePill({
-    required this.label,
-    required this.value,
-    required this.color,
+class _HomeWalletChip extends StatelessWidget {
+  const _HomeWalletChip({
+    required this.title,
+    required this.colors,
+    required this.accent,
     required this.icon,
+    required this.onTap,
   });
 
-  final String label;
-  final String value;
-  final Color color;
+  final String title;
+  final List<Color> colors;
+  final Color accent;
   final IconData icon;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 10, color: Colors.black54),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Ink(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(colors: colors),
+        ),
+        child: Row(
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
             ),
-          ),
-        ],
+            const Spacer(),
+            Icon(icon, color: accent),
+          ],
+        ),
       ),
     );
   }
