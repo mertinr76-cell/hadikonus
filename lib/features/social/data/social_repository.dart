@@ -440,6 +440,16 @@ final familiesProvider = FutureProvider<List<FamilyInfo>>((ref) async {
   return repo.listFamilies();
 });
 
+/// Herhangi bir kullanıcının klanı (oda sahibi başlığı için).
+final familyOfUserProvider =
+    FutureProvider.family<FamilyInfo?, String>((ref, userId) async {
+  final repo = ref.watch(socialRepositoryProvider);
+  if (repo == null || userId.isEmpty) {
+    return null;
+  }
+  return repo.myFamily(userId);
+});
+
 final myFamilyProvider = FutureProvider<FamilyInfo?>((ref) async {
   final user = ref.watch(authUserProvider);
   final repo = ref.watch(socialRepositoryProvider);

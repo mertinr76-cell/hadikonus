@@ -23,8 +23,10 @@ import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dar
 import 'package:hadikonus/features/home/data/room_history_store.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_member_card_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/seat_action_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
+import 'package:hadikonus/features/social/data/social_repository.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
@@ -305,20 +307,176 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       }
                     },
                   ),
-                if (isStaff)
-                  ListTile(
-                    leading: const Icon(Icons.admin_panel_settings_outlined, color: Colors.white70),
-                    title: const Text(
-                      'Oda yönetimi',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      unawaited(_showAdminSheet());
-                    },
+                ListTile(
+                  leading: const Icon(
+                    Icons.settings_suggest_rounded,
+                    color: Color(0xFF80D8FF),
                   ),
+                  title: const Text(
+                    'Oda ayarları',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  subtitle: Text(
+                    isStaff
+                        ? 'Tür, tema, şifre, üye yönetimi'
+                        : 'Oda bilgisi',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    unawaited(_showRoomSettingsSheet());
+                  },
+                ),
               ],
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showRoomSettingsSheet() async {
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    final me = ref.read(authUserProvider)?.id;
+    final myRole = session.memberFor(me);
+    final isStaff = myRole?.isStaff == true;
+    final isOwner = myRole?.isOwner == true;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141820),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  'Oda ayarları',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline, color: Colors.white70),
+                title: Text(
+                  session.room?.title ?? 'Oda',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                subtitle: Text(
+                  session.room?.displayId != null
+                      ? 'ID:${session.room!.displayId}'
+                      : 'Oda bilgisi',
+                  style: const TextStyle(color: Colors.white54),
+                ),
+              ),
+              if (isStaff) ...[
+                const Divider(color: Colors.white12),
+                if (isOwner)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.grid_view_rounded,
+                      color: Color(0xFFFFD54F),
+                    ),
+                    title: const Text(
+                      'Oda türü',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      '5 / 10 / 15 / 20 mik + taht',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(context);
+                      await _showMicLayoutSheet();
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.wallpaper_rounded,
+                    color: Color(0xFFCE93D8),
+                  ),
+                  title: const Text(
+                    'Oda teması',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _showThemeSheet();
+                  },
+                ),
+                if (isOwner)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.lock_outline,
+                      color: Color(0xFF80D8FF),
+                    ),
+                    title: const Text(
+                      'Oda şifresi',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(context);
+                      await _setPassword();
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: Color(0xFFFF8A65),
+                  ),
+                  title: const Text(
+                    'Üye yönetimi',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${session.members.length} üye',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    unawaited(_showAdminSheet());
+                  },
+                ),
+              ],
+            ],
           ),
         );
       },
@@ -466,6 +624,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     required String? me,
   }) async {
     final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
+    final isOwnSeat = seat.userId != null && seat.userId == me;
 
     Future<void> run(Future<void> Function() action) async {
       try {
@@ -479,173 +638,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       }
     }
 
-    if (seat.userId == me) {
-      final leave = await showModalBottomSheet<bool>(
-        context: context,
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1F27)
-            : Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text(
-                  'Mike çık',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () => Navigator.pop(context, true),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                title: const Text('Vazgeç', textAlign: TextAlign.center),
-                onTap: () => Navigator.pop(context, false),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (leave == true && mounted) {
-        await run(controller.leaveSeat);
-      }
-      return;
-    }
-
-    if (isStaff && seat.isEmpty) {
-      final action = await showModalBottomSheet<String>(
-        context: context,
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1F27)
-            : Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text(
-                  seat.isLocked ? 'Mik kilit aç' : 'Mik kilitle',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () => Navigator.pop(
-                  context,
-                  seat.isLocked ? 'unlock' : 'lock',
-                ),
-              ),
-              if (!seat.isLocked) ...[
-                const Divider(height: 1),
-                ListTile(
-                  title: const Text(
-                    'Mik aç',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  onTap: () => Navigator.pop(context, 'sit'),
-                ),
-              ],
-              const Divider(height: 1),
-              ListTile(
-                title: const Text('Vazgeç', textAlign: TextAlign.center),
-                onTap: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (action == null || !mounted) {
-        return;
-      }
-      await run(() async {
-        switch (action) {
-          case 'lock':
-            await controller.setSeatState(
-              seatIndex: seat.seatIndex,
-              locked: true,
-              muted: seat.isMuted,
-              clear: true,
-            );
-          case 'unlock':
-            await controller.setSeatState(
-              seatIndex: seat.seatIndex,
-              locked: false,
-              muted: seat.isMuted,
-              clear: false,
-            );
-          case 'sit':
-            await controller.takeSeat(seat.seatIndex);
-        }
-      });
-      return;
-    }
-
-    if (seat.isEmpty && !seat.isLocked) {
-      if (onMic) {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Mik değiştir?'),
-            content: Text('NO.${seat.seatIndex + 1} mikine geçmek istiyor musun?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Vazgeç'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Değiştir'),
-              ),
-            ],
-          ),
-        );
-        if (ok == true && mounted) {
-          await run(() => controller.takeSeat(seat.seatIndex));
-        }
-        return;
-      }
-      final take = await showModalBottomSheet<bool>(
-        context: context,
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1F27)
-            : Colors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text(
-                  'Mik aç',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                onTap: () => Navigator.pop(context, true),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                title: const Text('Vazgeç', textAlign: TextAlign.center),
-                onTap: () => Navigator.pop(context, false),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (take == true && mounted) {
-        await run(() => controller.takeSeat(seat.seatIndex));
-      }
-      return;
-    }
-
-    // Dolu koltuk: profil kartı (kayıttaki gibi isim/avatar tıklanınca)
-    if (!seat.isEmpty && seat.userId != null) {
+    // Başkasının dolu koltuğu → profil kartı
+    if (!seat.isEmpty && !isOwnSeat) {
       await showRoomMemberCardSheet(
         context: context,
         ref: ref,
@@ -657,7 +651,54 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           ref.read(roomHistoryStoreProvider).toggleFollow(widget.roomId),
         ),
       );
+      return;
     }
+
+    // Kilitli boş koltuk + üye: işlem yok
+    if (seat.isEmpty && seat.isLocked && !isStaff) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Bu koltuk kilitli')),
+        );
+      }
+      return;
+    }
+
+    final action = await showSeatActionSheet(
+      context: context,
+      seat: seat,
+      isStaff: isStaff,
+      onMic: onMic,
+      isOwnSeat: isOwnSeat,
+    );
+    if (action == null || action == SeatAction.cancel || !mounted) {
+      return;
+    }
+
+    await run(() async {
+      switch (action) {
+        case SeatAction.sit:
+          await controller.takeSeat(seat.seatIndex);
+        case SeatAction.leave:
+          await controller.leaveSeat();
+        case SeatAction.toggleMute:
+          await controller.setSeatState(
+            seatIndex: seat.seatIndex,
+            locked: seat.isLocked,
+            muted: !seat.isMuted,
+            clear: false,
+          );
+        case SeatAction.toggleLock:
+          await controller.setSeatState(
+            seatIndex: seat.seatIndex,
+            locked: !seat.isLocked,
+            muted: seat.isMuted,
+            clear: !seat.isLocked && seat.userId != null,
+          );
+        case SeatAction.cancel:
+          break;
+      }
+    });
   }
 
   Future<void> _showGiftSheet() async {
@@ -994,6 +1035,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final myMember = session.memberFor(me);
     final scheme = Theme.of(context).colorScheme;
     final pk = session.pk;
+    final ownerId = session.room?.ownerId;
+    final ownerClan = ownerId == null
+        ? null
+        : ref.watch(familyOfUserProvider(ownerId)).value?.name;
 
     final lookColors = RoomLook.colorsFor(session.room?.backgroundKey);
     final themeAsset = RoomLook.assetFor(session.room?.backgroundKey);
@@ -1032,69 +1077,148 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           child: Row(
                             children: [
                               Container(
-                                width: 42,
-                                height: 42,
+                                width: 44,
+                                height: 44,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(10),
-                                  color: Colors.black.withValues(alpha: 0.35),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(12),
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFFFFE082),
+                                      Color(0xFFFF6B9D),
+                                      Color(0xFF7C4DFF),
+                                    ],
                                   ),
-                                  image: session.room?.coverUrl == null
-                                      ? null
-                                      : DecorationImage(
-                                          image: NetworkImage(
-                                            session.room!.coverUrl!,
-                                          ),
-                                          fit: BoxFit.cover,
-                                        ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFFF6B9D)
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 12,
+                                    ),
+                                  ],
                                 ),
-                                child: session.room?.coverUrl == null
-                                    ? const Icon(
-                                        Icons.graphic_eq,
-                                        color: Colors.white70,
-                                        size: 22,
-                                      )
-                                    : null,
+                                padding: const EdgeInsets.all(1.6),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10.5),
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    image: session.room?.coverUrl == null
+                                        ? null
+                                        : DecorationImage(
+                                            image: NetworkImage(
+                                              session.room!.coverUrl!,
+                                            ),
+                                            fit: BoxFit.cover,
+                                          ),
+                                  ),
+                                  child: session.room?.coverUrl == null
+                                      ? const Icon(
+                                          Icons.graphic_eq_rounded,
+                                          color: Colors.white70,
+                                          size: 22,
+                                        )
+                                      : null,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(6),
-                                        gradient: const LinearGradient(
-                                          colors: [
-                                            Color(0xFF8B1A1A),
-                                            Color(0xFFD4A017),
-                                            Color(0xFFFFD54F),
-                                          ],
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              gradient: const LinearGradient(
+                                                colors: [
+                                                  Color(0xFF5C0A1A),
+                                                  Color(0xFFB8860B),
+                                                  Color(0xFFFFE082),
+                                                ],
+                                              ),
+                                              border: Border.all(
+                                                color: const Color(0xFFFFE082)
+                                                    .withValues(alpha: 0.65),
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: const Color(0xFFFFD54F)
+                                                      .withValues(alpha: 0.28),
+                                                  blurRadius: 10,
+                                                ),
+                                              ],
+                                            ),
+                                            child: Text(
+                                              session.room?.title ??
+                                                  l10n.roomTitleFallback,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 12,
+                                                letterSpacing: 0.2,
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                        border: Border.all(
-                                          color: const Color(0xFFFFE082)
-                                              .withValues(alpha: 0.55),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        session.room?.title ??
-                                            l10n.roomTitleFallback,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 12,
-                                          letterSpacing: 0.2,
-                                        ),
-                                      ),
+                                        if (ownerClan != null &&
+                                            ownerClan.isNotEmpty) ...[
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 3,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(99),
+                                                gradient:
+                                                    const LinearGradient(
+                                                  colors: [
+                                                    Color(0xFF5B2CFF),
+                                                    Color(0xFFFF3D9A),
+                                                  ],
+                                                ),
+                                                border: Border.all(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.35),
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: const Color(
+                                                      0xFFFF3D9A,
+                                                    ).withValues(alpha: 0.35),
+                                                    blurRadius: 8,
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Text(
+                                                ownerClan,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                    const SizedBox(height: 3),
+                                    const SizedBox(height: 4),
                                     Text(
                                       session.room?.displayId != null
                                           ? 'ID:${session.room!.displayId}'
@@ -1152,17 +1276,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             fontSize: 12,
                           ),
                         ),
-                        if (myMember?.isStaff == true) ...[
-                          const SizedBox(width: 4),
-                          _TopIconButton(
-                            icon: Icons.wallpaper_rounded,
-                            onTap: () => unawaited(_showThemeSheet()),
-                          ),
-                          _TopIconButton(
-                            icon: Icons.admin_panel_settings_outlined,
-                            onTap: () => unawaited(_showAdminSheet()),
-                          ),
-                        ],
                         const Spacer(),
                         _RoomMemberAvatars(
                           members: session.members,
@@ -1716,12 +1829,21 @@ class _TopIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(icon, color: Colors.white, size: 22),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Ink(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black.withValues(alpha: 0.28),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+          ),
+          child: Icon(icon, color: Colors.white, size: 20),
+        ),
       ),
     );
   }
@@ -1742,12 +1864,23 @@ class _RoomMemberAvatars extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = members;
     return Container(
-      height: 32,
+      height: 34,
       padding: const EdgeInsets.only(left: 4, right: 6),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
+        gradient: LinearGradient(
+          colors: [
+            Colors.black.withValues(alpha: 0.55),
+            Colors.black.withValues(alpha: 0.35),
+          ],
+        ),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 8,
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1835,12 +1968,26 @@ class _GlassCircleButton extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Ink(
-          width: 40,
-          height: 40,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: 0.14),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.22),
+                Colors.white.withValues(alpha: 0.08),
+              ],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: Icon(icon, color: Colors.white, size: 20),
         ),
@@ -1868,15 +2015,25 @@ class _AccentCircleButton extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Ink(
-          width: 52,
-          height: 52,
+          width: 54,
+          height: 54,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: gradient,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.35),
+              width: 1.4,
+            ),
             boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFFF6B9D).withValues(alpha: 0.45),
+                blurRadius: 16,
+                spreadRadius: 1,
+              ),
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.35),
                 blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),

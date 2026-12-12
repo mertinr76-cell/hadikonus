@@ -216,6 +216,7 @@ class SeatTile extends StatelessWidget {
                 ? const Color(0xFFFFC107).withValues(alpha: 0.75)
                 : Colors.white.withValues(alpha: 0.28));
 
+    final emptyGlow = !filled && !seat.isLocked;
     final avatarCore = Container(
       width: size + (frameColors != null ? 5 : 0),
       height: size + (frameColors != null ? 5 : 0),
@@ -225,24 +226,46 @@ class SeatTile extends StatelessWidget {
         gradient: frameColors == null
             ? null
             : LinearGradient(colors: frameColors),
-        boxShadow: frameColors == null
-            ? null
-            : [
-                BoxShadow(
-                  color: frameColors.last.withValues(alpha: 0.5),
-                  blurRadius: 8,
-                ),
-              ],
+        boxShadow: [
+          if (frameColors != null)
+            BoxShadow(
+              color: frameColors.last.withValues(alpha: 0.5),
+              blurRadius: 8,
+            ),
+          if (emptyGlow)
+            BoxShadow(
+              color: const Color(0xFFFF6B9D).withValues(alpha: 0.22),
+              blurRadius: 10,
+              spreadRadius: 0.5,
+            ),
+          if (isMine)
+            BoxShadow(
+              color: AppColors.gold.withValues(alpha: 0.35),
+              blurRadius: 12,
+            ),
+        ],
       ),
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: 0.16),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: filled
+                ? [
+                    Colors.white.withValues(alpha: 0.22),
+                    Colors.white.withValues(alpha: 0.1),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.2),
+                    Colors.white.withValues(alpha: 0.08),
+                  ],
+          ),
           border: Border.all(
             color: ringColor,
-            width: isMine || isThrone || frameColors != null ? 1.5 : 1.1,
+            width: isMine || isThrone || frameColors != null ? 1.6 : 1.15,
           ),
         ),
         clipBehavior: Clip.antiAlias,
