@@ -71,3 +71,6 @@ flutter:
     - assets/gifts/
     - assets/seats/
     - assets/themes/
+    - assets/imported/room_skins/
+    - assets/imported/portraits/
+    - assets/imported/flash/

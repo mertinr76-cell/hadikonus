@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
@@ -397,6 +398,52 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               ),
               if (isStaff) ...[
                 const Divider(color: Colors.white12),
+                ListTile(
+                  leading: const Icon(
+                    Icons.campaign_rounded,
+                    color: Color(0xFFFFD54F),
+                  ),
+                  title: const Text(
+                    'Oda duyurusu',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    (session.room?.announcement.isNotEmpty == true)
+                        ? session.room!.announcement
+                        : 'Duyuru yaz',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    unawaited(_editRoomAnnouncement());
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.account_box_rounded,
+                    color: Color(0xFF69F0AE),
+                  ),
+                  title: const Text(
+                    'Oda profili',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Kapak / oda fotoğrafı',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    unawaited(_editRoomCover());
+                  },
+                ),
                 if (isOwner)
                   ListTile(
                     leading: const Icon(
@@ -706,18 +753,45 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final gifts = ref.read(giftCatalogProvider).value ?? const [];
     final me = ref.read(authUserProvider)?.id;
     final wallet = ref.read(myWalletProvider).value;
-    final receivers = session.members
-        .where((member) => member.userId != me)
-        .toList();
+    // Kendine hediye dahil — yalnızken de panel açılsın.
+    final receivers = <RoomMember>[
+      for (final member in session.members)
+        if (member.userId == me)
+          RoomMember(
+            roomId: member.roomId,
+            userId: member.userId,
+            role: member.role,
+            isMuted: member.isMuted,
+            displayName: 'Kendim',
+            avatarUrl: member.avatarUrl,
+          )
+        else
+          member,
+    ];
     if (gifts.isEmpty) {
       return;
     }
+    if (receivers.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Alıcı bulunamadı')),
+        );
+      }
+      return;
+    }
 
+    RoomMember? meReceiver;
+    for (final m in receivers) {
+      if (m.userId == me) {
+        meReceiver = m;
+        break;
+      }
+    }
     final picked = await GiftPanelSheet.show(
       context: context,
       gifts: gifts,
       receivers: receivers,
-      initialReceiver: receivers.isEmpty ? null : receivers.first,
+      initialReceiver: meReceiver ?? receivers.first,
       coinBalance: wallet?.coins ?? 0,
     );
     if (picked == null || !mounted) {
@@ -947,6 +1021,103 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         );
       },
     );
+  }
+
+  Future<void> _editRoomAnnouncement() async {
+    final current =
+        ref.read(roomSessionProvider(widget.roomId)).room?.announcement ?? '';
+    final controller = TextEditingController(text: current);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF141820),
+          title: const Text(
+            'Oda duyurusu',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: TextField(
+            controller: controller,
+            maxLength: 300,
+            maxLines: 4,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              hintText: 'Odaya duyuru yaz…',
+              hintStyle: TextStyle(color: Colors.white38),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Kaydet'),
+            ),
+          ],
+        );
+      },
+    );
+    final text = controller.text.trim();
+    controller.dispose();
+    if (ok != true || !mounted) {
+      return;
+    }
+    try {
+      await ref
+          .read(roomSessionProvider(widget.roomId).notifier)
+          .updateRoomProfile(announcement: text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Duyuru güncellendi')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRoomError(error))),
+        );
+      }
+    }
+  }
+
+  Future<void> _editRoomCover() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 88,
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    try {
+      final bytes = await picked.readAsBytes();
+      final name = picked.name.toLowerCase();
+      final ext = name.contains('.') ? name.split('.').last : 'jpg';
+      final controller =
+          ref.read(roomSessionProvider(widget.roomId).notifier);
+      final url = await controller.uploadRoomCover(
+        bytes: bytes,
+        ext: ext,
+        mimeType: picked.mimeType,
+      );
+      if (url == null) {
+        throw StateError('Kapak yüklenemedi');
+      }
+      await controller.updateRoomProfile(coverUrl: url);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Oda profili güncellendi')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(friendlyRoomError(error))),
+        );
+      }
+    }
   }
 
   Future<void> _setPassword() async {

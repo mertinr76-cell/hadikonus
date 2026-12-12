@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -402,6 +403,37 @@ class RoomSessionController extends Notifier<RoomSessionState> {
       musicUrl: musicUrl,
     );
     await refresh(quiet: true);
+  }
+
+  Future<void> updateRoomProfile({
+    String? announcement,
+    String? coverUrl,
+    String? title,
+  }) async {
+    await _repo?.updateRoomProfile(
+      roomId: roomId,
+      announcement: announcement,
+      coverUrl: coverUrl,
+      title: title,
+    );
+    await refresh(quiet: true);
+  }
+
+  Future<String?> uploadRoomCover({
+    required List<int> bytes,
+    required String ext,
+    String? mimeType,
+  }) async {
+    final repo = _repo;
+    if (repo == null) {
+      return null;
+    }
+    return repo.uploadRoomCover(
+      roomId: roomId,
+      bytes: Uint8List.fromList(bytes),
+      ext: ext,
+      mimeType: mimeType,
+    );
   }
 
   Future<void> closeRoom() async {

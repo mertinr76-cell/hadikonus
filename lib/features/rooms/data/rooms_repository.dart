@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -154,6 +156,66 @@ class RoomsRepository {
           'music_url': (trimmed == null || trimmed.isEmpty) ? null : trimmed,
         })
         .eq('id', roomId);
+  }
+
+  Future<void> updateRoomProfile({
+    required String roomId,
+    String? announcement,
+    String? coverUrl,
+    String? title,
+  }) {
+    return _client.rpc(
+      'update_room_profile',
+      params: {
+        'p_room_id': roomId,
+        'p_announcement': announcement,
+        'p_cover_url': coverUrl,
+        'p_title': title,
+      },
+    );
+  }
+
+  Future<String> uploadRoomCover({
+    required String roomId,
+    required Uint8List bytes,
+    required String ext,
+    String? mimeType,
+  }) async {
+    final session = _client.auth.currentSession;
+    if (session == null) {
+      throw StateError('Oturum yok. Tekrar giriş yap.');
+    }
+    final userId = session.user.id;
+    var clean = ext.replaceAll('.', '').toLowerCase().trim();
+    if (clean == 'jpeg') clean = 'jpg';
+    if (clean.isEmpty) clean = 'jpg';
+    // Storage RLS: path auth.uid()/... olmalı.
+    final path =
+        '$userId/room-$roomId-${DateTime.now().millisecondsSinceEpoch}.$clean';
+    final contentType = switch (clean) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    // room-covers veya covers (yedek) — ikisi de public.
+    try {
+      await _client.storage.from('room-covers').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(upsert: true, contentType: contentType),
+      );
+      final publicUrl =
+          _client.storage.from('room-covers').getPublicUrl(path);
+      return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+    } on StorageException {
+      await _client.storage.from('covers').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(upsert: true, contentType: contentType),
+      );
+      final publicUrl = _client.storage.from('covers').getPublicUrl(path);
+      return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+    }
   }
 
   Future<void> setRoomLock({required String roomId, String? password}) {
