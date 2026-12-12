@@ -10,20 +10,20 @@ class GiftPanelSheet extends StatefulWidget {
     super.key,
     required this.gifts,
     required this.receivers,
-    required this.initialReceiver,
+    this.initialReceiver,
     this.coinBalance = 0,
   });
 
   final List<GiftCatalogItem> gifts;
   final List<RoomMember> receivers;
-  final RoomMember initialReceiver;
+  final RoomMember? initialReceiver;
   final int coinBalance;
 
   static Future<({GiftCatalogItem gift, RoomMember receiver, int qty})?> show({
     required BuildContext context,
     required List<GiftCatalogItem> gifts,
     required List<RoomMember> receivers,
-    required RoomMember initialReceiver,
+    RoomMember? initialReceiver,
     int coinBalance = 0,
   }) {
     return showModalBottomSheet<
@@ -37,7 +37,8 @@ class GiftPanelSheet extends StatefulWidget {
       builder: (context) => GiftPanelSheet(
         gifts: gifts,
         receivers: receivers,
-        initialReceiver: initialReceiver,
+        initialReceiver: initialReceiver ??
+            (receivers.isNotEmpty ? receivers.first : null),
         coinBalance: coinBalance,
       ),
     );
@@ -59,7 +60,7 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
 
   late TabController _tabsCtrl;
   late GiftCatalogItem? _gift;
-  late RoomMember _receiver;
+  RoomMember? _receiver;
   var _qty = 1;
 
   @override
@@ -122,38 +123,45 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
           children: [
             Row(
               children: [
-                SizedBox(
-                  height: 40,
-                  width: 160,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: widget.receivers.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, index) {
-                      final member = widget.receivers[index];
-                      final selected = member.userId == _receiver.userId;
-                      return GestureDetector(
-                        onTap: () => setState(() => _receiver = member),
-                        child: CircleAvatar(
-                          radius: 16,
-                          backgroundColor: selected
-                              ? AppColors.teal
-                              : Colors.white24,
-                          child: Text(
-                            (member.displayName ?? '?')
-                                .substring(0, 1)
-                                .toUpperCase(),
-                            style: const TextStyle(fontSize: 12),
+                if (widget.receivers.isEmpty)
+                  const Text(
+                    'Alıcı yok — katalogu incele',
+                    style: TextStyle(color: Colors.white54, fontSize: 12),
+                  )
+                else
+                  SizedBox(
+                    height: 40,
+                    width: 160,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: widget.receivers.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final member = widget.receivers[index];
+                        final selected = member.userId == _receiver?.userId;
+                        return GestureDetector(
+                          onTap: () => setState(() => _receiver = member),
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: selected
+                                ? AppColors.teal
+                                : Colors.white24,
+                            child: Text(
+                              (member.displayName ?? '?')
+                                  .substring(0, 1)
+                                  .toUpperCase(),
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-                Text(
-                  '${widget.receivers.length} kullanıcı',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+                if (widget.receivers.isNotEmpty)
+                  Text(
+                    '${widget.receivers.length} kullanıcı',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                 const Spacer(),
                 const CircleAvatar(
                   radius: 18,
@@ -310,13 +318,13 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
                     ),
                     minimumSize: const Size(96, 40),
                   ),
-                  onPressed: _gift == null
+                  onPressed: _gift == null || _receiver == null
                       ? null
                       : () => Navigator.pop(
                             context,
                             (
                               gift: _gift!,
-                              receiver: _receiver,
+                              receiver: _receiver!,
                               qty: _qty,
                             ),
                           ),

@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
+import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
+import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
 import 'package:hadikonus/features/rooms/data/rooms_repository.dart';
-import 'package:hadikonus/features/games/presentation/room_games_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_burst_overlay.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart';
@@ -47,22 +48,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   Future<void> _showGiftSheet() async {
-    final l10n = AppLocalizations.of(context);
     final session = ref.read(roomSessionProvider(widget.roomId));
     final gifts = ref.read(giftCatalogProvider).value ?? const [];
     final me = ref.read(authUserProvider)?.id;
+    final wallet = ref.read(myWalletProvider).value;
     final receivers = session.members
         .where((member) => member.userId != me)
         .toList();
     if (gifts.isEmpty) {
-      return;
-    }
-    if (receivers.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.noGiftReceiver)));
-      }
       return;
     }
 
@@ -70,7 +63,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       context: context,
       gifts: gifts,
       receivers: receivers,
-      initialReceiver: receivers.first,
+      initialReceiver: receivers.isEmpty ? null : receivers.first,
+      coinBalance: wallet?.coins ?? 0,
     );
     if (picked == null || !mounted) {
       return;
@@ -78,7 +72,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     try {
       await ref
           .read(roomSessionProvider(widget.roomId).notifier)
-          .sendGift(gift: picked.gift, receiverId: picked.receiver.userId);
+          .sendGift(
+            gift: picked.gift,
+            receiverId: picked.receiver.userId,
+            quantity: picked.qty,
+          );
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(

@@ -263,11 +263,13 @@ class RoomSessionController extends Notifier<RoomSessionState> {
   Future<void> sendGift({
     required GiftCatalogItem gift,
     required String receiverId,
+    int quantity = 1,
   }) async {
     await _repo?.sendGift(
       giftId: gift.id,
       receiverId: receiverId,
       roomId: roomId,
+      quantity: quantity,
     );
     ref.invalidate(myWalletProvider);
     if (gift.isFullscreen) {
