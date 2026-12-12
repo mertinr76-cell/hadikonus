@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/features/games/data/games_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
+import 'package:hadikonus/features/rooms/presentation/room_controller.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 Future<void> showRoomGamesSheet(
@@ -108,6 +110,32 @@ class _RoomGamesSheetState extends ConsumerState<_RoomGamesSheet> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy
+                ? null
+                : () async {
+                    final session =
+                        ref.read(roomSessionProvider(widget.roomId));
+                    if (session.pk != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Bu odada zaten süren bir PK var.'),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.pop(context);
+                    await showPkStartSheet(
+                      context,
+                      ref,
+                      roomId: widget.roomId,
+                      members: session.members,
+                    );
+                  },
+            icon: const Icon(Icons.sports_mma),
+            label: const Text('PK Maçı (20 altın)'),
           ),
           if (_lastResult != null) ...[
             const SizedBox(height: 16),

@@ -16,8 +16,10 @@ import 'package:hadikonus/features/rooms/presentation/widgets/gift_fly_tray.dart
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_panel_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_layout_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/mic_stage.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/pk_start_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
+import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/l10n/generated/app_localizations.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
@@ -32,12 +34,98 @@ class RoomScreen extends ConsumerStatefulWidget {
 class _RoomScreenState extends ConsumerState<RoomScreen> {
   final _chatController = TextEditingController();
   final _chatFocus = FocusNode();
+  String? _winnerShownFor;
 
   @override
   void dispose() {
     _chatController.dispose();
     _chatFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPkStart() {
+    final session = ref.read(roomSessionProvider(widget.roomId));
+    return showPkStartSheet(
+      context,
+      ref,
+      roomId: widget.roomId,
+      members: session.members,
+    );
+  }
+
+  void _maybeShowPkWinner(PkMatch? previous, PkMatch? next) {
+    if (previous == null || previous.status != 'live') {
+      return;
+    }
+    if (next != null && next.status == 'live') {
+      return;
+    }
+    if (_winnerShownFor == previous.id) {
+      return;
+    }
+    _winnerShownFor = previous.id;
+    final redName =
+        ref.read(roomSessionProvider(widget.roomId)).memberFor(previous.redUserId)
+                ?.displayName ??
+            'Kırmızı';
+    final blueName =
+        ref.read(roomSessionProvider(widget.roomId)).memberFor(previous.blueUserId)
+                ?.displayName ??
+            'Mavi';
+    String title;
+    if (previous.redScore > previous.blueScore) {
+      title = '$redName kazandı!';
+    } else if (previous.blueScore > previous.redScore) {
+      title = '$blueName kazandı!';
+    } else {
+      title = 'Berabere';
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: const Color(0xFF1A1A22),
+          title: const Text(
+            'VS',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFFFFC94A),
+              fontWeight: FontWeight.w900,
+              fontSize: 28,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '$redName ${previous.redScore}  —  ${previous.blueScore} $blueName',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tamam'),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Future<void> _leave() async {
@@ -490,19 +578,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               ListTile(
                 leading: const Icon(Icons.sports_mma),
                 title: Text(l10n.startPkAction),
+                subtitle: const Text('20 altın · hediye skor'),
                 onTap: () async {
                   Navigator.pop(context);
-                  try {
-                    await ref
-                        .read(roomSessionProvider(widget.roomId).notifier)
-                        .startPk();
-                  } on Object catch (error) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(friendlyRoomError(error))),
-                      );
-                    }
-                  }
+                  await _openPkStart();
                 },
               ),
               if (myRole.isOwner) ...[
@@ -637,11 +716,18 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.listen<RoomSessionState>(roomSessionProvider(widget.roomId), (
+      previous,
+      next,
+    ) {
+      _maybeShowPkWinner(previous?.pk, next.pk);
+    });
     final session = ref.watch(roomSessionProvider(widget.roomId));
     final controller = ref.read(roomSessionProvider(widget.roomId).notifier);
     final me = ref.watch(authUserProvider)?.id;
     final myMember = session.memberFor(me);
     final scheme = Theme.of(context).colorScheme;
+    final pk = session.pk;
 
     final lookColors = RoomLook.colorsFor(session.room?.backgroundKey);
     final themeAsset = RoomLook.assetFor(session.room?.backgroundKey);
@@ -791,21 +877,34 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         style: TextStyle(color: Colors.white70),
                       ),
                     ),
-                  if (session.pk != null)
+                  if (pk != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                       child: _PkBar(
-                        red: session.pk!.redScore,
-                        blue: session.pk!.blueScore,
-                        endsAt: session.pk!.endsAt,
+                        match: pk,
+                        redName:
+                            session.memberFor(pk.redUserId)?.displayName ??
+                            'Kırmızı',
+                        blueName:
+                            session.memberFor(pk.blueUserId)?.displayName ??
+                            'Bekleniyor',
+                        myUserId: me,
                         canControl: myMember?.isStaff == true,
-                        onAddRed: () => unawaited(
-                          controller.addPkPoints('red', 10),
-                        ),
-                        onAddBlue: () => unawaited(
-                          controller.addPkPoints('blue', 10),
-                        ),
+                        onJoin: () => unawaited(() async {
+                          try {
+                            await controller.joinPk();
+                          } on Object catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(friendlyRoomError(error)),
+                                ),
+                              );
+                            }
+                          }
+                        }()),
                         onFinish: () => unawaited(controller.finishPk()),
+                        onExpired: () => unawaited(controller.finishPk()),
                       ),
                     ),
                   if (session.error != null)
@@ -1100,89 +1199,305 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 }
 
-class _PkBar extends StatelessWidget {
+class _PkBar extends StatefulWidget {
   const _PkBar({
-    required this.red,
-    required this.blue,
-    required this.endsAt,
+    required this.match,
+    required this.redName,
+    required this.blueName,
+    required this.myUserId,
     required this.canControl,
-    required this.onAddRed,
-    required this.onAddBlue,
+    required this.onJoin,
     required this.onFinish,
+    required this.onExpired,
   });
 
-  final int red;
-  final int blue;
-  final DateTime endsAt;
+  final PkMatch match;
+  final String redName;
+  final String blueName;
+  final String? myUserId;
   final bool canControl;
-  final VoidCallback onAddRed;
-  final VoidCallback onAddBlue;
+  final VoidCallback onJoin;
   final VoidCallback onFinish;
+  final VoidCallback onExpired;
+
+  @override
+  State<_PkBar> createState() => _PkBarState();
+}
+
+class _PkBarState extends State<_PkBar> {
+  Timer? _tick;
+  int _left = 0;
+  bool _expireFired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncLeft();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      _syncLeft();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _PkBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.match.id != widget.match.id ||
+        oldWidget.match.endsAt != widget.match.endsAt) {
+      _expireFired = false;
+      _syncLeft();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _syncLeft() {
+    final left =
+        widget.match.endsAt.difference(DateTime.now()).inSeconds;
+    if (!mounted) {
+      return;
+    }
+    setState(() => _left = left);
+    if (left <= 0 && !_expireFired) {
+      _expireFired = true;
+      widget.onExpired();
+    }
+  }
+
+  String get _clock {
+    if (_left <= 0) {
+      return '00:00';
+    }
+    final m = (_left ~/ 60).toString().padLeft(2, '0');
+    final s = (_left % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final red = widget.match.redScore;
+    final blue = widget.match.blueScore;
     final total = (red + blue).clamp(1, 1 << 30);
     final redRatio = red / total;
-    final left = endsAt.difference(DateTime.now()).inSeconds;
+    final awaiting = widget.match.awaitingOpponent;
+    final canJoin = awaiting &&
+        widget.myUserId != null &&
+        widget.myUserId != widget.match.redUserId &&
+        widget.myUserId != widget.match.starterId;
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(
+          colors: [Color(0xCC1A237E), Color(0xCC880E4F)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white24),
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Text(
-                'Kırmızı $red',
+          if (awaiting)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1565C0).withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'PK ${widget.redName} başlattı, kim katılacak?',
+                textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: AppColors.nightCoral,
+                  color: Colors.white,
                   fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
-              const Spacer(),
-              Text(
-                left > 0 ? '${left}s' : 'Bitti',
-                style: const TextStyle(color: Colors.white70),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: const Color(0xFF2979FF),
+                      child: Text(
+                        widget.redName.isEmpty
+                            ? 'K'
+                            : widget.redName.substring(0, 1),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.redName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const Spacer(),
-              Text(
-                'Mavi $blue',
-                style: const TextStyle(
-                  color: AppColors.nightTeal,
-                  fontWeight: FontWeight.w700,
+              Column(
+                children: [
+                  const Text(
+                    'VS',
+                    style: TextStyle(
+                      color: Color(0xFFFFC94A),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 22,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      _clock,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: awaiting
+                          ? Colors.white24
+                          : const Color(0xFFFF5252),
+                      child: Text(
+                        awaiting
+                            ? '?'
+                            : (widget.blueName.isEmpty
+                                ? 'M'
+                                : widget.blueName.substring(0, 1)),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.blueName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: SizedBox(
-              height: 10,
-              child: Row(
+              height: 22,
+              child: Stack(
                 children: [
-                  Expanded(
-                    flex: (redRatio * 1000).round().clamp(1, 1000),
-                    child: const ColoredBox(color: AppColors.coral),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: (redRatio * 1000).round().clamp(1, 1000),
+                        child: const ColoredBox(color: Color(0xFF2979FF)),
+                      ),
+                      Expanded(
+                        flex: ((1 - redRatio) * 1000).round().clamp(1, 1000),
+                        child: const ColoredBox(color: Color(0xFFFF5252)),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    flex: ((1 - redRatio) * 1000).round().clamp(1, 1000),
-                    child: const ColoredBox(color: AppColors.teal),
+                  Positioned.fill(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Text(
+                              '$red',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Text(
+                              '$blue',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          if (canControl) ...[
-            const SizedBox(height: 8),
+          if (canJoin || widget.canControl) ...[
+            const SizedBox(height: 10),
             Row(
               children: [
-                TextButton(onPressed: onAddRed, child: const Text('+10 K')),
-                TextButton(onPressed: onAddBlue, child: const Text('+10 M')),
-                const Spacer(),
-                TextButton(onPressed: onFinish, child: const Text('Bitir')),
+                if (canJoin)
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: widget.onJoin,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF2ECC71),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Katıl'),
+                    ),
+                  ),
+                if (canJoin && widget.canControl) const SizedBox(width: 8),
+                if (widget.canControl)
+                  TextButton(
+                    onPressed: widget.onFinish,
+                    child: const Text(
+                      'Bitir',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
               ],
             ),
           ],

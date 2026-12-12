@@ -367,6 +367,17 @@ class RoomsRepository {
           ),
           callback: (_) => onChange(),
         )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'pk_matches',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'room_id',
+            value: roomId,
+          ),
+          callback: (_) => onChange(),
+        )
         .subscribe();
     return channel;
   }
@@ -416,6 +427,15 @@ String friendlyRoomError(Object error) {
     }
     if (message.contains('Oturum')) {
       return 'Önce giriş yapmalısın.';
+    }
+    if (message.contains('süren bir PK')) {
+      return 'Bu odada zaten süren bir PK var.';
+    }
+    if (message.contains('Rakip odada')) {
+      return 'Rakip odada değil.';
+    }
+    if (message.contains('PK zaten dolu')) {
+      return 'PK zaten dolu.';
     }
     return message;
   }

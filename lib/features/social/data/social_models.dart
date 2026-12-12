@@ -169,6 +169,10 @@ class PkMatch {
     required this.blueScore,
     required this.endsAt,
     this.winner,
+    this.starterId,
+    this.redUserId,
+    this.blueUserId,
+    this.stakeCoins = 0,
   });
 
   final String id;
@@ -178,8 +182,18 @@ class PkMatch {
   final int blueScore;
   final DateTime endsAt;
   final String? winner;
+  final String? starterId;
+  final String? redUserId;
+  final String? blueUserId;
+  final int stakeCoins;
 
   bool get isLive => status == 'live' && endsAt.isAfter(DateTime.now());
+
+  bool get awaitingOpponent =>
+      status == 'live' && blueUserId == null;
+
+  bool get bothSidesReady =>
+      redUserId != null && blueUserId != null;
 
   factory PkMatch.fromJson(Map<String, dynamic> json) {
     return PkMatch(
@@ -191,6 +205,10 @@ class PkMatch {
       endsAt:
           DateTime.tryParse(json['ends_at'] as String? ?? '') ?? DateTime.now(),
       winner: json['winner'] as String?,
+      starterId: json['starter_id'] as String?,
+      redUserId: json['red_user_id'] as String?,
+      blueUserId: json['blue_user_id'] as String?,
+      stakeCoins: (json['stake_coins'] as num?)?.toInt() ?? 0,
     );
   }
 }

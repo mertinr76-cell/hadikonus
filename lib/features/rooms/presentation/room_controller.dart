@@ -379,8 +379,21 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     state = state.copyWith(localMuted: next);
   }
 
-  Future<void> startPk({int seconds = 180}) async {
-    await _social?.startPk(roomId: roomId, seconds: seconds);
+  Future<void> startPk({int seconds = 180, String? opponentId}) async {
+    await _social?.startPk(
+      roomId: roomId,
+      seconds: seconds,
+      opponentId: opponentId,
+    );
+    await refresh(quiet: true);
+  }
+
+  Future<void> joinPk() async {
+    final matchId = state.pk?.id;
+    if (matchId == null) {
+      return;
+    }
+    await _social?.joinPk(matchId);
     await refresh(quiet: true);
   }
 

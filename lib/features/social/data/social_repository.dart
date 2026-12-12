@@ -366,12 +366,24 @@ class SocialRepository {
     return PkMatch.fromJson(row);
   }
 
-  Future<String> startPk({required String roomId, required int seconds}) async {
+  Future<String> startPk({
+    required String roomId,
+    required int seconds,
+    String? opponentId,
+  }) async {
     final result = await _client.rpc(
       'start_pk',
-      params: {'p_room_id': roomId, 'p_seconds': seconds},
+      params: {
+        'p_room_id': roomId,
+        'p_seconds': seconds,
+        'p_opponent_id': opponentId,
+      },
     );
     return '$result';
+  }
+
+  Future<void> joinPk(String matchId) {
+    return _client.rpc('join_pk', params: {'p_match_id': matchId});
   }
 
   Future<void> addPkScore({
