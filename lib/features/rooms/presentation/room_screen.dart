@@ -127,50 +127,77 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
 
     if (seat.userId == me) {
-      await run(controller.leaveSeat);
+      final leave = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text(
+                  'Mike çık',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                onTap: () => Navigator.pop(context, true),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('Vazgeç', textAlign: TextAlign.center),
+                onTap: () => Navigator.pop(context, false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (leave == true && mounted) {
+        await run(controller.leaveSeat);
+      }
       return;
     }
 
     if (isStaff && seat.isEmpty) {
       final action = await showModalBottomSheet<String>(
         context: context,
-        backgroundColor: const Color(0xFF0E1A1C),
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
         builder: (context) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: Icon(
-                  seat.isLocked ? Icons.lock_open : Icons.lock,
-                  color: Colors.white,
-                ),
                 title: Text(
                   seat.isLocked ? 'Mik kilit aç' : 'Mik kilitle',
-                  style: const TextStyle(color: Colors.white),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 onTap: () => Navigator.pop(
                   context,
                   seat.isLocked ? 'unlock' : 'lock',
                 ),
               ),
-              if (!seat.isLocked)
+              if (!seat.isLocked) ...[
+                const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.mic, color: Colors.white),
                   title: const Text(
-                    'Mike otur',
-                    style: TextStyle(color: Colors.white),
+                    'Mik aç',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   onTap: () => Navigator.pop(context, 'sit'),
                 ),
-              if (seat.userId != null)
-                ListTile(
-                  leading: const Icon(Icons.person_off, color: Colors.white),
-                  title: const Text(
-                    'Mikten indir',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  onTap: () => Navigator.pop(context, 'clear'),
-                ),
+              ],
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('Vazgeç', textAlign: TextAlign.center),
+                onTap: () => Navigator.pop(context),
+              ),
             ],
           ),
         ),
@@ -196,13 +223,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             );
           case 'sit':
             await controller.takeSeat(seat.seatIndex);
-          case 'clear':
-            await controller.setSeatState(
-              seatIndex: seat.seatIndex,
-              locked: seat.isLocked,
-              muted: seat.isMuted,
-              clear: true,
-            );
         }
       });
       return;
@@ -232,7 +252,36 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         }
         return;
       }
-      await run(() => controller.takeSeat(seat.seatIndex));
+      final take = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text(
+                  'Mik aç',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                onTap: () => Navigator.pop(context, true),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('Vazgeç', textAlign: TextAlign.center),
+                onTap: () => Navigator.pop(context, false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (take == true && mounted) {
+        await run(() => controller.takeSeat(seat.seatIndex));
+      }
       return;
     }
 
@@ -460,8 +509,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.grid_view_rounded),
-                  title: const Text('Mik düzeni'),
-                  subtitle: const Text('5 / 5+5 / 10+10 / taht'),
+                  title: const Text('Oda türü'),
+                  subtitle: const Text('5 / 10 / 15 / 20 mik + taht'),
                   onTap: () async {
                     Navigator.pop(context);
                     await _showMicLayoutSheet();

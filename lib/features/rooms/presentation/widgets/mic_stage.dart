@@ -62,6 +62,19 @@ class MicStage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
           child: _row([0, 1, 2, 3, 4], throne: false),
         );
+      case 'fifteen':
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+          child: Column(
+            children: [
+              _row([0, 1, 2, 3, 4], throne: false),
+              const SizedBox(height: 8),
+              _row([5, 6, 7, 8, 9], throne: false),
+              const SizedBox(height: 8),
+              _row([10, 11, 12, 13, 14], throne: false),
+            ],
+          ),
+        );
       case 'twenty':
         return Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
