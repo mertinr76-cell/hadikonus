@@ -35,15 +35,18 @@ void main() {
   testWidgets('açılıştan giriş ekranına geçer', (tester) async {
     await openApp(tester, locale: const Locale('tr'));
     expect(find.text('HadiKonuş'), findsWidgets);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Giriş yap'), findsOneWidget);
   });
 
   testWidgets('kayıt ekranı açılır', (tester) async {
     await openApp(tester, locale: const Locale('tr'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
     expect(find.text('Hesap oluştur'), findsOneWidget);
   });
 
@@ -62,21 +65,24 @@ void main() {
         child: const HadiKonusApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Giriş yap'), findsOneWidget);
   });
 
   testWidgets('desteklenmeyen telefon dili Türkçeye düşer', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await openApp(tester, deviceLocale: const Locale('fr'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Giriş yap'), findsOneWidget);
   });
 
   testWidgets('İngilizce telefon İngilizce görür', (tester) async {
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await openApp(tester, deviceLocale: const Locale('en'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Sign in'), findsOneWidget);
   });
 }

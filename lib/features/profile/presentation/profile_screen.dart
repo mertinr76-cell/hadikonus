@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
-import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/user_id_badges.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -17,7 +16,6 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
-    final user = ref.watch(authUserProvider);
     final cp = ref.watch(myCpProvider);
     final family = ref.watch(myFamilyProvider);
 
@@ -290,7 +288,7 @@ class ProfileScreen extends ConsumerWidget {
                           icon: Icons.stars,
                           label: l10n.hubLevel,
                           color: const Color(0xFF43A047),
-                          onTap: () => context.push(AppRoutes.editProfile),
+                          onTap: () => context.push(AppRoutes.vip),
                         ),
                         _HubTile(
                           icon: Icons.inventory_2,
@@ -343,54 +341,6 @@ class ProfileScreen extends ConsumerWidget {
                           ? null
                           : '${family.value!.name} · Lv ${family.value!.level}',
                       onTap: () => context.go(AppRoutes.social),
-                    ),
-                    if (user?.email != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        user!.email!,
-                        style: const TextStyle(
-                          color: Colors.black38,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: () =>
-                            context.push(AppRoutes.editProfile),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.coral,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(l10n.editProfile),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 48,
-                      child: OutlinedButton(
-                        key: const Key('sign-out'),
-                        onPressed: () async {
-                          await ref
-                              .read(authActionProvider.notifier)
-                              .signOut();
-                          if (context.mounted) {
-                            context.go(AppRoutes.login);
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.tealDeep,
-                          side: const BorderSide(color: AppColors.teal),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(l10n.signOut),
-                      ),
                     ),
                   ]),
                 ),

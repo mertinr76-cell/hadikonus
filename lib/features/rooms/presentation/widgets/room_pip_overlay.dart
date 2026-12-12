@@ -21,6 +21,7 @@ class _RoomPipOverlayState extends ConsumerState<RoomPipOverlay> {
   Offset _pos = const Offset(16, 120);
   bool _placed = false;
   GoRouter? _boundRouter;
+  String? _lastPath;
 
   @override
   void dispose() {
@@ -29,9 +30,20 @@ class _RoomPipOverlayState extends ConsumerState<RoomPipOverlay> {
   }
 
   void _onRoute() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted || _boundRouter == null) {
+      return;
     }
+    // Router ilk kurulumda build sırasında notify eder; path değişince yenile.
+    final path = _pathOf(_boundRouter!);
+    if (path == _lastPath) {
+      return;
+    }
+    _lastPath = path;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   void _bindRouter(GoRouter router) {
