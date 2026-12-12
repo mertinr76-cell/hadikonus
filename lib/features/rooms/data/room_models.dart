@@ -171,6 +171,7 @@ class GiftCatalogItem {
     required this.coinPrice,
     required this.isFullscreen,
     this.assetKey,
+    this.category = 'gift',
   });
 
   final String id;
@@ -180,6 +181,7 @@ class GiftCatalogItem {
   final int coinPrice;
   final bool isFullscreen;
   final String? assetKey;
+  final String category;
 
   factory GiftCatalogItem.fromJson(Map<String, dynamic> json) {
     return GiftCatalogItem(
@@ -190,6 +192,7 @@ class GiftCatalogItem {
       coinPrice: (json['coin_price'] as num?)?.toInt() ?? 0,
       isFullscreen: json['is_fullscreen'] as bool? ?? false,
       assetKey: json['asset_key'] as String?,
+      category: (json['category'] as String?) ?? 'gift',
     );
   }
 }

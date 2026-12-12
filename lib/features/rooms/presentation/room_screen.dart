@@ -1022,11 +1022,26 @@ class _SeatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = !seat.isEmpty;
-    final ring = isMine
-        ? AppColors.nightGold
-        : filled
-        ? AppColors.gold.withValues(alpha: 0.85)
-        : Colors.white24;
+    final isThrone = seat.seatIndex <= 1;
+    final ring = seat.isLocked
+        ? Colors.white24
+        : isMine
+            ? AppColors.nightGold
+            : isThrone
+                ? const Color(0xFFFFC107)
+                : filled
+                    ? AppColors.gold.withValues(alpha: 0.85)
+                    : Colors.white24;
+    final IconData icon;
+    if (seat.isLocked) {
+      icon = Icons.lock;
+    } else if (filled) {
+      icon = Icons.person;
+    } else if (isThrone) {
+      icon = Icons.chair;
+    } else {
+      icon = Icons.mic_none;
+    }
     return InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
@@ -1034,55 +1049,69 @@ class _SeatTile extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 250),
-            width: 64,
-            height: 64,
+            width: isThrone ? 72 : 64,
+            height: isThrone ? 72 : 64,
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: SweepGradient(
-                colors: [
-                  ring,
-                  AppColors.coral.withValues(alpha: filled ? 0.9 : 0.35),
-                  ring,
-                ],
+                colors: seat.isLocked
+                    ? const [Color(0xFF546E7A), Color(0xFF37474F), Color(0xFF546E7A)]
+                    : [
+                        ring,
+                        isThrone
+                            ? const Color(0xFFFF80AB)
+                            : AppColors.coral.withValues(alpha: filled ? 0.9 : 0.35),
+                        ring,
+                      ],
               ),
               boxShadow: [
-                if (filled || isMine)
+                if ((filled || isMine || isThrone) && !seat.isLocked)
                   BoxShadow(
-                    color: AppColors.gold.withValues(alpha: 0.35),
-                    blurRadius: 12,
+                    color: (isThrone ? const Color(0xFFFFC107) : AppColors.gold)
+                        .withValues(alpha: 0.4),
+                    blurRadius: isThrone ? 16 : 12,
                   ),
               ],
             ),
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: filled ? AppColors.nightPanel : AppColors.nightChip,
+                color: seat.isLocked
+                    ? const Color(0xFF37474F)
+                    : filled
+                        ? AppColors.nightPanel
+                        : isThrone
+                            ? const Color(0xFF3E2723)
+                            : AppColors.nightChip,
                 border: Border.all(
                   color: Colors.black.withValues(alpha: 0.35),
                 ),
               ),
               child: Icon(
-                seat.isLocked
-                    ? Icons.lock
-                    : filled
-                    ? Icons.person
-                    : Icons.mic_none,
-                color: seat.isMuted ? Colors.white54 : AppColors.nightGold,
+                icon,
+                color: seat.isMuted
+                    ? Colors.white54
+                    : seat.isLocked
+                        ? Colors.white70
+                        : isThrone
+                            ? const Color(0xFFFF80AB)
+                            : AppColors.nightGold,
+                size: isThrone ? 30 : 24,
               ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             filled
-                ? (seat.displayName ?? 'NO. ${seat.seatIndex + 1}')
-                : 'NO. ${seat.seatIndex + 1}',
+                ? (seat.displayName ?? 'NO.${seat.seatIndex + 1}')
+                : 'NO.${seat.seatIndex + 1}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: isThrone ? const Color(0xFFFFC107) : Colors.white,
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (seat.isMuted)
