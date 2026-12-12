@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +10,7 @@ import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/auth/presentation/auth_controller.dart';
 import 'package:hadikonus/features/games/presentation/room_casino_panel.dart';
+import 'package:hadikonus/features/rooms/presentation/widgets/room_atmosphere_overlay.dart';
 import 'package:hadikonus/features/profile/data/gender.dart';
 import 'package:hadikonus/features/profile/data/profile_models.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
@@ -952,6 +954,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             receiverId: picked.receiver.userId,
             quantity: picked.qty,
           );
+      unawaited(HapticFeedback.mediumImpact());
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -1383,6 +1386,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         child: SafeArea(
           child: Stack(
             children: [
+              const Positioned.fill(child: RoomAtmosphereOverlay()),
               Column(
                 children: [
                   // —— Falla tarzı üst bar ——
@@ -2121,7 +2125,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onClose: () => setState(() => _casinoOpen = false),
                 ),
               GiftFlyTray(gift: session.giftBurst),
-              if (session.giftBurst != null)
+              if (session.giftBurst != null && session.giftBurst!.isFullscreen)
                 GiftBurstOverlay(
                   gift: session.giftBurst!,
                   onDone: controller.clearGiftBurst,

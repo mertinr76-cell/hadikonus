@@ -247,6 +247,31 @@ int badgeLevelFromXp(int xp) {
   return level;
 }
 
+/// Seviye N için gereken minimum XP (N = 1 + floor(sqrt(xp/100))).
+int badgeXpFloorForLevel(int level) {
+  final lv = level.clamp(1, 250);
+  if (lv <= 1) {
+    return 0;
+  }
+  final step = lv - 1;
+  return 100 * step * step;
+}
+
+/// Mevcut XP'nin bir sonraki seviyeye progress'i (0–1). Tavan 250'de 1.
+double badgeProgress(int xp) {
+  final level = badgeLevelFromXp(xp);
+  if (level >= 250) {
+    return 1;
+  }
+  final floorXp = badgeXpFloorForLevel(level);
+  final nextXp = badgeXpFloorForLevel(level + 1);
+  final span = nextXp - floorXp;
+  if (span <= 0) {
+    return 1;
+  }
+  return ((xp - floorXp) / span).clamp(0.0, 1.0);
+}
+
 class GiftCatalogItem {
   const GiftCatalogItem({
     required this.id,

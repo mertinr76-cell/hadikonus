@@ -108,8 +108,8 @@ class _VoiceRipplePainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final phase = (progress + i / 3) % 1.0;
       final radius = base + phase * (size.width / 2 - base) * 0.95;
-      final opacity = ((1 - phase) * 0.55 * strength).clamp(0.0, 0.7);
-      final stroke = (2.2 + (1 - phase) * 2.2) * strength;
+      final opacity = ((1 - phase) * 0.62 * strength).clamp(0.0, 0.78);
+      final stroke = (2.4 + (1 - phase) * 2.4) * strength;
       final paint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
@@ -119,9 +119,9 @@ class _VoiceRipplePainter extends CustomPainter {
       // Soft glow halo
       final glow = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke + 3
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3)
-        ..color = color.withValues(alpha: opacity * 0.45);
+        ..strokeWidth = stroke + 4
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5)
+        ..color = color.withValues(alpha: opacity * 0.5);
       canvas.drawCircle(center, radius, glow);
     }
 

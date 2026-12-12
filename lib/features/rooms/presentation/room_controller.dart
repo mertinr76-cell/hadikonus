@@ -330,8 +330,14 @@ class RoomSessionController extends Notifier<RoomSessionState> {
     if (me != null) {
       ref.invalidate(profileCardProvider(me));
     }
-    if (gift.isFullscreen) {
-      state = state.copyWith(giftBurst: gift);
+    // Tepsi her hediyede; fullscreen burst ayrı.
+    state = state.copyWith(giftBurst: gift);
+    if (!gift.isFullscreen) {
+      Future<void>.delayed(const Duration(milliseconds: 2200), () {
+        if (state.giftBurst?.id == gift.id) {
+          clearGiftBurst();
+        }
+      });
     }
     await refresh(quiet: true);
   }

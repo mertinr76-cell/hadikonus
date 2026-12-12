@@ -65,6 +65,10 @@ class LevelInfoScreen extends ConsumerWidget {
                       wealthLevel: card.wealthLevel,
                       charmLevel: card.charmLevel,
                       activityLevel: card.activityLevel,
+                      wealthXp: card.wealthXp,
+                      charmXp: card.charmXp,
+                      activityXp: card.activityXp,
+                      showProgress: true,
                     ),
                     const SizedBox(height: 8),
                     Text(

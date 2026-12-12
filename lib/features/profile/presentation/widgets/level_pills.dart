@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:hadikonus/features/rooms/data/room_models.dart';
+
 /// Falla tarzı üç rozet: Zenginlik · Cazibe · Aktiflik
 class LevelPillsRow extends StatelessWidget {
   const LevelPillsRow({
@@ -7,14 +9,22 @@ class LevelPillsRow extends StatelessWidget {
     required this.wealthLevel,
     required this.charmLevel,
     required this.activityLevel,
+    this.wealthXp,
+    this.charmXp,
+    this.activityXp,
     this.compact = false,
+    this.showProgress = false,
     this.onTap,
   });
 
   final int wealthLevel;
   final int charmLevel;
   final int activityLevel;
+  final int? wealthXp;
+  final int? charmXp;
+  final int? activityXp;
   final bool compact;
+  final bool showProgress;
   final VoidCallback? onTap;
 
   @override
@@ -27,6 +37,9 @@ class LevelPillsRow extends StatelessWidget {
           value: wealthLevel,
           colors: const [Color(0xFF5C1A9E), Color(0xFFE91E63)],
           compact: compact,
+          progress: showProgress && wealthXp != null
+              ? badgeProgress(wealthXp!)
+              : null,
         ),
         SizedBox(width: compact ? 4 : 6),
         _LevelPill(
@@ -35,6 +48,9 @@ class LevelPillsRow extends StatelessWidget {
           colors: const [Color(0xFF4A148C), Color(0xFF7B1FA2)],
           compact: compact,
           crowned: true,
+          progress: showProgress && charmXp != null
+              ? badgeProgress(charmXp!)
+              : null,
         ),
         SizedBox(width: compact ? 4 : 6),
         _LevelPill(
@@ -42,6 +58,9 @@ class LevelPillsRow extends StatelessWidget {
           value: activityLevel,
           colors: const [Color(0xFFFF4081), Color(0xFFFFAB40)],
           compact: compact,
+          progress: showProgress && activityXp != null
+              ? badgeProgress(activityXp!)
+              : null,
         ),
       ],
     );
@@ -59,6 +78,7 @@ class _LevelPill extends StatelessWidget {
     required this.colors,
     this.compact = false,
     this.crowned = false,
+    this.progress,
   });
 
   final IconData icon;
@@ -66,11 +86,12 @@ class _LevelPill extends StatelessWidget {
   final List<Color> colors;
   final bool compact;
   final bool crowned;
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
     final h = compact ? 22.0 : 26.0;
-    return Container(
+    final pill = Container(
       height: h,
       padding: EdgeInsets.only(
         left: compact ? 4 : 5,
@@ -119,6 +140,31 @@ class _LevelPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (progress == null || compact) {
+      return pill;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        pill,
+        const SizedBox(height: 4),
+        SizedBox(
+          width: 52,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress!.clamp(0.0, 1.0),
+              minHeight: 3,
+              backgroundColor: Colors.white12,
+              color: colors.last,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

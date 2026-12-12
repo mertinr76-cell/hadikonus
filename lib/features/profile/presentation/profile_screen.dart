@@ -202,9 +202,41 @@ class ProfileScreen extends ConsumerWidget {
                         wealthLevel: card.value?.wealthLevel ?? 1,
                         charmLevel: card.value?.charmLevel ?? 1,
                         activityLevel: card.value?.activityLevel ?? 1,
-                        compact: true,
+                        wealthXp: card.value?.wealthXp,
+                        charmXp: card.value?.charmXp,
+                        activityXp: card.value?.activityXp,
+                        showProgress: true,
                         onTap: () => context.push(AppRoutes.levelInfo),
                       ),
+                      if ((card.value?.wealthLevel ?? 0) >= 20 ||
+                          (card.value?.activityLevel ?? 0) >= 5) ...[
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(99),
+                            color: const Color(0xFFFFC94A).withValues(
+                              alpha: 0.14,
+                            ),
+                            border: Border.all(
+                              color: const Color(0xFFFFC94A).withValues(
+                                alpha: 0.45,
+                              ),
+                            ),
+                          ),
+                          child: const Text(
+                            'Salon yıldızı',
+                            style: TextStyle(
+                              color: Color(0xFFFFC94A),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
                       if (value.bio.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
