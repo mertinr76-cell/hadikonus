@@ -61,7 +61,6 @@ class ChanceGameMeta {
       subtitle: 'Zar at — yüksek gelirse kazan',
       accent: Color(0xFFFF8A65),
       accent2: Color(0xFFFFD54F),
-      asset: FallaAssets.gameZar,
       icon: Icons.casino,
     ),
     ChanceGameMeta(
@@ -521,10 +520,11 @@ class _GameStage extends StatelessWidget {
         children: [
           if (meta.asset != null)
             Opacity(
-              opacity: 0.18,
+              opacity: code == 'wheel' || code == 'slot777' ? 0.14 : 0.22,
               child: Image.asset(
                 meta.asset!,
                 fit: BoxFit.cover,
+                alignment: Alignment.center,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
