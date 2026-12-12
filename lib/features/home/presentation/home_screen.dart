@@ -103,8 +103,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (!mounted) {
         return;
       }
-      // Odam kartında gösterileni listede tekrarlama.
-      final filtered = my == null
+      // İlgili alt sekmelerde Odam kartını tekrarlama; Popüler/Yeni'de kalsın.
+      final filtered = (my == null || _section != 0)
           ? list
           : [for (final r in list) if (r.id != my.id) r];
       setState(() {

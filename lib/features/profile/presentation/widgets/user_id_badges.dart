@@ -19,7 +19,7 @@ class UserIdBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = onDark ? Colors.white70 : Colors.black54;
+    final muted = onDark ? Colors.white : Colors.black54;
     return Wrap(
       spacing: 8,
       runSpacing: 6,

@@ -235,8 +235,14 @@ class _SpecialIdScreenState extends ConsumerState<SpecialIdScreen> {
                         ? null
                         : () => unawaited(_buyCatalog(product)),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFD54F),
-                      foregroundColor: Colors.black,
+                      backgroundColor: owned
+                          ? Colors.white.withValues(alpha: 0.18)
+                          : const Color(0xFFFFD54F),
+                      foregroundColor:
+                          owned ? Colors.white : Colors.black,
+                      disabledBackgroundColor:
+                          Colors.white.withValues(alpha: 0.18),
+                      disabledForegroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(40),
                     ),
                     child: Text(owned ? l10n.ownedLabel : l10n.buyAction),
