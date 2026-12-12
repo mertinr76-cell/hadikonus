@@ -204,18 +204,67 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       final ok = await showDialog<bool>(
                         context: this.context,
                         builder: (ctx) => AlertDialog(
-                          title: const Text('Sohbeti sil'),
+                          backgroundColor: const Color(0xFF1A1024),
+                          title: const Text(
+                            'Sohbeti sil',
+                            style: TextStyle(color: Colors.white),
+                          ),
                           content: const Text(
                             'Bu odadaki sohbet paneli herkes için temizlensin mi?',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          actionsPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            16,
                           ),
                           actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('Vazgeç'),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Sil'),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () =>
+                                        Navigator.pop(ctx, false),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(
+                                        color: Colors.white38,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Vazgeç',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(ctx, true),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor:
+                                          const Color(0xFFFF2D55),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Sil',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

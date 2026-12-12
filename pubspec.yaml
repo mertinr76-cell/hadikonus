@@ -67,6 +67,7 @@ flutter:
   uses-material-design: true
   assets:
     - .env.example
+    - assets/brand/
     - assets/gifts/
     - assets/seats/
     - assets/themes/
