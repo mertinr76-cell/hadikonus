@@ -19,15 +19,16 @@ class ShellScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _goBranch,
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? const Color(0xFF12161C) : Colors.white,
         elevation: 8,
         shadowColor: Colors.black12,
-        indicatorColor: AppColors.teal.withValues(alpha: 0.18),
+        indicatorColor: AppColors.teal.withValues(alpha: isDark ? 0.28 : 0.18),
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),

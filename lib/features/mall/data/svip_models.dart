@@ -45,6 +45,10 @@ SvipTier? svipTierAt(int level) {
 }
 
 /// Bir sonraki seviye için kalan puan; zaten 10 ise 0.
+int _atLeast(int value, int min) => value < min ? min : value;
+
+int _atMost(int value, int max) => value > max ? max : value;
+
 ({int current, int nextMin, int remaining, double progress}) svipProgress(
   int points,
 ) {
@@ -54,13 +58,15 @@ SvipTier? svipTierAt(int level) {
     return (current: points, nextMin: last, remaining: 0, progress: 1);
   }
   final next = kSvipTiers.firstWhere((t) => t.level == level + 1);
-  final prevMin = level == 0 ? 0 : kSvipTiers.firstWhere((t) => t.level == level).minPoints;
-  final span = (next.minPoints - prevMin).clamp(1, 1 << 62);
-  final into = (points - prevMin).clamp(0, span);
+  final prevMin =
+      level == 0 ? 0 : kSvipTiers.firstWhere((t) => t.level == level).minPoints;
+  // Web (JS) bit kaydırmalarında 1<<62 bozulur; sabit clamp kullanma.
+  final span = _atLeast(next.minPoints - prevMin, 1);
+  final into = _atMost(_atLeast(points - prevMin, 0), span);
   return (
     current: points,
     nextMin: next.minPoints,
-    remaining: (next.minPoints - points).clamp(0, 1 << 62),
+    remaining: _atLeast(next.minPoints - points, 0),
     progress: into / span,
   );
 }

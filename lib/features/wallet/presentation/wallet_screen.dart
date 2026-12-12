@@ -145,8 +145,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
     final coins = wallet.value?.coins ?? 0;
     final diamonds = wallet.value?.diamonds ?? 0;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBg = isDark ? const Color(0xFF0E1116) : const Color(0xFFF7F8FB);
+    final ink = isDark ? Colors.white : AppColors.ink;
+    final muted = isDark ? Colors.white54 : Colors.black45;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FB),
+      backgroundColor: pageBg,
       body: SafeArea(
         child: Column(
           children: [
@@ -162,23 +167,28 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         context.pop();
                       }
                     },
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    icon: Icon(
+                      Icons.arrow_back_ios_new,
+                      size: 18,
+                      color: ink,
+                    ),
                   ),
                   Expanded(
                     child: _showBozdur
-                        ? const Text(
+                        ? Text(
                             'Bozdur',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 17,
+                              color: ink,
                             ),
                           )
                         : TabBar(
                             controller: _tabs,
-                            labelColor: AppColors.ink,
-                            unselectedLabelColor: Colors.black45,
-                            indicatorColor: AppColors.ink,
+                            labelColor: ink,
+                            unselectedLabelColor: muted,
+                            indicatorColor: ink,
                             indicatorSize: TabBarIndicatorSize.label,
                             labelStyle: const TextStyle(
                               fontWeight: FontWeight.w900,
@@ -192,7 +202,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   ),
                   IconButton(
                     onPressed: () {},
-                    icon: const Icon(Icons.receipt_long_outlined),
+                    icon: Icon(Icons.receipt_long_outlined, color: ink),
                   ),
                 ],
               ),
@@ -205,6 +215,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       controller: _amount,
                       onConvert: () => unawaited(_convert()),
                       convertLabel: l10n.convertAction,
+                      dark: isDark,
                     )
                   : TabBarView(
                       controller: _tabs,
@@ -212,6 +223,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         _GoldTab(
                           coins: coins,
                           packs: _goldPacks,
+                          dark: isDark,
                           onRefresh: () => ref.invalidate(myWalletProvider),
                           onBuyPack: (packCoins) => unawaited(
                             _buyGoldPack(packCoins),
@@ -219,6 +231,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         ),
                         _DiamondTab(
                           diamonds: diamonds,
+                          dark: isDark,
                           onBozdur: () => setState(() => _showBozdur = true),
                         ),
                       ],
@@ -237,25 +250,30 @@ class _GoldTab extends StatelessWidget {
     required this.packs,
     required this.onRefresh,
     required this.onBuyPack,
+    this.dark = false,
   });
 
   final int coins;
   final List<(int, String)> packs;
   final VoidCallback onRefresh;
   final void Function(int coins) onBuyPack;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
+    final ink = dark ? Colors.white : AppColors.ink;
+    final muted = dark ? Colors.white54 : Colors.black54;
+    final card = dark ? const Color(0xFF171B22) : Colors.white;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'Altınım:',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: Colors.black54,
+                color: muted,
               ),
             ),
             const SizedBox(width: 8),
@@ -277,15 +295,15 @@ class _GoldTab extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               _fmt(coins),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 26,
-                color: AppColors.ink,
+                color: ink,
               ),
             ),
             IconButton(
               onPressed: onRefresh,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: Icon(Icons.refresh, size: 18, color: ink),
             ),
           ],
         ),
@@ -363,7 +381,7 @@ class _GoldTab extends StatelessWidget {
           itemBuilder: (context, index) {
             final pack = packs[index];
             return Material(
-              color: Colors.white,
+              color: card,
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 onTap: () => onBuyPack(pack.$1),
@@ -381,23 +399,26 @@ class _GoldTab extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         _fmt(pack.$1),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
+                          color: ink,
                         ),
                       ),
                       Text(
                         pack.$2,
-                        style: const TextStyle(
-                          color: Colors.black45,
+                        style: TextStyle(
+                          color: muted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'SVIP puanı',
                         style: TextStyle(
-                          color: Color(0xFFE64A19),
+                          color: dark
+                              ? const Color(0xFFFF8A65)
+                              : const Color(0xFFE64A19),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),
@@ -415,10 +436,15 @@ class _GoldTab extends StatelessWidget {
 }
 
 class _DiamondTab extends StatelessWidget {
-  const _DiamondTab({required this.diamonds, required this.onBozdur});
+  const _DiamondTab({
+    required this.diamonds,
+    required this.onBozdur,
+    this.dark = false,
+  });
 
   final int diamonds;
   final VoidCallback onBozdur;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -474,10 +500,13 @@ class _DiamondTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const Text(
+        Text(
           'Hediye al, elmas kazan',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black45, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            color: dark ? Colors.white54 : Colors.black45,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 14),
         Center(
@@ -509,6 +538,7 @@ class _BozdurPane extends StatelessWidget {
     required this.controller,
     required this.onConvert,
     required this.convertLabel,
+    this.dark = false,
   });
 
   final int diamonds;
@@ -516,9 +546,11 @@ class _BozdurPane extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onConvert;
   final String convertLabel;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
+    final ink = dark ? Colors.white : AppColors.ink;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
@@ -527,29 +559,39 @@ class _BozdurPane extends StatelessWidget {
           value: _fmt(diamonds),
           icon: Icons.diamond,
           iconColor: const Color(0xFF42A5F5),
+          dark: dark,
         ),
-        const Divider(height: 28),
+        Divider(height: 28, color: dark ? Colors.white12 : null),
         _BalanceLine(
           label: 'Altın bakiyesi',
           value: _fmt(coins),
           icon: Icons.monetization_on,
           iconColor: const Color(0xFFFFB300),
+          dark: dark,
         ),
         const SizedBox(height: 22),
-        const Text(
+        Text(
           'Miktarı girin (100 ve üstü olmalı)',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+            color: ink,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const Key('convert-amount'),
           controller: controller,
           keyboardType: TextInputType.number,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            color: ink,
+          ),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.diamond, color: Color(0xFF42A5F5)),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: dark ? const Color(0xFF171B22) : Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
@@ -592,10 +634,13 @@ class _BozdurPane extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Bozdurulacak elmas miktarı 10 ve katları olmalıdır',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.black38, fontSize: 12),
+          style: TextStyle(
+            color: dark ? Colors.white38 : Colors.black38,
+            fontSize: 12,
+          ),
         ),
       ],
     );
@@ -608,12 +653,14 @@ class _BalanceLine extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.iconColor,
+    this.dark = false,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final Color iconColor;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -621,12 +668,19 @@ class _BalanceLine extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.black54, fontSize: 14),
+          style: TextStyle(
+            color: dark ? Colors.white54 : Colors.black54,
+            fontSize: 14,
+          ),
         ),
         const Spacer(),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            color: dark ? Colors.white : null,
+          ),
         ),
         const SizedBox(width: 6),
         Icon(icon, color: iconColor, size: 22),

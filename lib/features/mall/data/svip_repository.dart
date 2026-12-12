@@ -53,7 +53,7 @@ class SvipRepository {
   }
 
   Future<void> syncLocal(int points) async {
-    await _prefs.setInt(_key, points.clamp(0, 1 << 62));
+    await _prefs.setInt(_key, points < 0 ? 0 : points);
   }
 
   /// Çekim / paket yüklemesi — puan ekler, seviye günceller.

@@ -20,9 +20,14 @@ class ProfileScreen extends ConsumerWidget {
     final svip = ref.watch(mySvipProvider);
     final cp = ref.watch(myCpProvider);
     final family = ref.watch(myFamilyProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pageBg = isDark ? const Color(0xFF0E1116) : const Color(0xFFF3F5F8);
+    final cardBg = isDark ? const Color(0xFF171B22) : Colors.white;
+    final ink = isDark ? Colors.white : AppColors.ink;
+    final muted = isDark ? Colors.white54 : Colors.black45;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F5F8),
+      backgroundColor: pageBg,
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('$error')),
@@ -34,7 +39,8 @@ class ProfileScreen extends ConsumerWidget {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                backgroundColor: Colors.white,
+                backgroundColor: cardBg,
+                foregroundColor: ink,
                 elevation: 0,
                 actions: [
                   IconButton(
@@ -46,7 +52,7 @@ class ProfileScreen extends ConsumerWidget {
                 expandedHeight: 168,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Container(
-                    color: Colors.white,
+                    color: cardBg,
                     padding: const EdgeInsets.fromLTRB(16, 68, 16, 8),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,10 +114,10 @@ class ProfileScreen extends ConsumerWidget {
                                       value.displayName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w900,
                                         fontSize: 18,
-                                        color: AppColors.ink,
+                                        color: ink,
                                       ),
                                     ),
                                   ),
@@ -147,8 +153,8 @@ class ProfileScreen extends ConsumerWidget {
                               if (value.username != null)
                                 Text(
                                   '@${value.username}',
-                                  style: const TextStyle(
-                                    color: Colors.black45,
+                                  style: TextStyle(
+                                    color: muted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -156,6 +162,7 @@ class ProfileScreen extends ConsumerWidget {
                               UserIdBadges(
                                 publicId: value.publicId,
                                 luckyId: value.luckyId,
+                                onDark: isDark,
                               ),
                               if (value.bio.isNotEmpty) ...[
                                 const SizedBox(height: 4),
@@ -163,8 +170,8 @@ class ProfileScreen extends ConsumerWidget {
                                   value.bio,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.black54,
+                                  style: TextStyle(
+                                    color: muted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -179,13 +186,13 @@ class ProfileScreen extends ConsumerWidget {
               ),
               SliverToBoxAdapter(
                 child: Container(
-                  color: Colors.white,
+                  color: cardBg,
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      _StatChip(label: 'Ziyaretçi', value: '0'),
-                      _StatChip(label: 'Takipçi', value: '0'),
-                      _StatChip(label: 'Takip', value: '0'),
+                      _StatChip(label: 'Ziyaretçi', value: '0', dark: isDark),
+                      _StatChip(label: 'Takipçi', value: '0', dark: isDark),
+                      _StatChip(label: 'Takip', value: '0', dark: isDark),
                     ],
                   ),
                 ),
@@ -195,7 +202,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: Material(
-                    color: Colors.white,
+                    color: cardBg,
                     borderRadius: BorderRadius.circular(18),
                     elevation: 0,
                     child: InkWell(
@@ -207,18 +214,18 @@ class ProfileScreen extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                const Text(
+                                Text(
                                   'Cüzdan',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 15,
-                                    color: AppColors.ink,
+                                    color: ink,
                                   ),
                                 ),
                                 const Spacer(),
                                 Icon(
                                   Icons.chevron_right,
-                                  color: Colors.black.withValues(alpha: 0.35),
+                                  color: ink.withValues(alpha: 0.35),
                                 ),
                               ],
                             ),
@@ -229,13 +236,19 @@ class ProfileScreen extends ConsumerWidget {
                                   child: _WalletPromoCard(
                                     title: 'VIP',
                                     subtitle: 'Altın · jeton',
-                                    colors: const [
-                                      Color(0xFFFFF3C4),
-                                      Color(0xFFFFE082),
-                                    ],
-                                    accent: const Color(0xFFB8860B),
+                                    colors: isDark
+                                        ? const [
+                                            Color(0xFF3A3010),
+                                            Color(0xFF5A4A12),
+                                          ]
+                                        : const [
+                                            Color(0xFFFFF3C4),
+                                            Color(0xFFFFE082),
+                                          ],
+                                    accent: const Color(0xFFFFD54F),
                                     icon: Icons.workspace_premium,
-                                    onTap: () => context.push('/wallet?tab=gold'),
+                                    onTap: () =>
+                                        context.push('/wallet?tab=gold'),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -252,11 +265,16 @@ class ProfileScreen extends ConsumerWidget {
                                           ? 'Seviye $lv'
                                           : 'Çekim ile yüksel';
                                     }(),
-                                    colors: const [
-                                      Color(0xFFFFE0D6),
-                                      Color(0xFFFFAB91),
-                                    ],
-                                    accent: const Color(0xFFE64A19),
+                                    colors: isDark
+                                        ? const [
+                                            Color(0xFF3A1A12),
+                                            Color(0xFF5A2A1A),
+                                          ]
+                                        : const [
+                                            Color(0xFFFFE0D6),
+                                            Color(0xFFFFAB91),
+                                          ],
+                                    accent: const Color(0xFFFF8A65),
                                     icon: Icons.shield,
                                     onTap: () => context.push(AppRoutes.svip),
                                   ),
@@ -276,7 +294,7 @@ class ProfileScreen extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: GridView.count(
@@ -348,6 +366,7 @@ class ProfileScreen extends ConsumerWidget {
                       icon: Icons.favorite,
                       color: AppColors.coral,
                       title: 'Çift alanı',
+                      dark: isDark,
                       subtitle: cp.value == null
                           ? null
                           : l10n.cpWith(cp.value!.otherDisplayName),
@@ -358,6 +377,7 @@ class ProfileScreen extends ConsumerWidget {
                       icon: Icons.groups,
                       color: const Color(0xFF5C6BC0),
                       title: 'Klan',
+                      dark: isDark,
                       subtitle: family.value == null
                           ? null
                           : '${family.value!.name} · Lv ${family.value!.level}',
@@ -407,10 +427,15 @@ class _FancyBadge extends StatelessWidget {
 }
 
 class _StatChip extends StatelessWidget {
-  const _StatChip({required this.label, required this.value});
+  const _StatChip({
+    required this.label,
+    required this.value,
+    this.dark = false,
+  });
 
   final String label;
   final String value;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -420,16 +445,18 @@ class _StatChip extends StatelessWidget {
           children: [
             TextSpan(
               text: '$value ',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w900,
-                color: AppColors.ink,
+                color: dark ? Colors.white : AppColors.ink,
                 fontSize: 13,
               ),
             ),
             TextSpan(
               text: label,
               style: TextStyle(
-                color: Colors.black.withValues(alpha: 0.45),
+                color: dark
+                    ? Colors.white54
+                    : Colors.black.withValues(alpha: 0.45),
                 fontSize: 12,
               ),
             ),
@@ -535,6 +562,7 @@ class _MenuRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.dark = false,
   });
 
   final IconData icon;
@@ -542,25 +570,37 @@ class _MenuRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: dark ? const Color(0xFF171B22) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: ListTile(
         onTap: onTap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.12),
+          backgroundColor: color.withValues(alpha: dark ? 0.22 : 0.12),
           child: Icon(icon, color: color),
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: dark ? Colors.white : null,
+          ),
         ),
-        subtitle: subtitle == null ? null : Text(subtitle!),
-        trailing: const Icon(Icons.chevron_right, color: Colors.black38),
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle!,
+                style: TextStyle(color: dark ? Colors.white54 : null),
+              ),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: dark ? Colors.white38 : Colors.black38,
+        ),
       ),
     );
   }
@@ -616,8 +656,10 @@ class _HubTile extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.ink,
+            style: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white70
+                  : AppColors.ink,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
