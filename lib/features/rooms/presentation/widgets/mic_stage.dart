@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/theme/app_colors.dart';
 import 'package:hadikonus/features/rooms/data/room_models.dart';
-import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/gift_art.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/speaking_voice_ring.dart';
 
@@ -176,16 +175,10 @@ class SeatTile extends StatelessWidget {
 
     Widget avatar;
     if (seat.isLocked) {
-      avatar = Image.asset(
-        FallaAssets.micLock,
-        width: iconSize + 6,
-        height: iconSize + 6,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Icon(
-          Icons.lock,
-          color: Colors.white.withValues(alpha: 0.92),
-          size: iconSize,
-        ),
+      avatar = Icon(
+        Icons.lock,
+        color: Colors.white.withValues(alpha: 0.92),
+        size: iconSize,
       );
     } else if (filled) {
       final url = seat.avatarUrl;
@@ -325,16 +318,7 @@ class SeatTile extends StatelessWidget {
               ),
             ),
             if (seat.isMuted)
-              Image.asset(
-                FallaAssets.micMute,
-                width: 14,
-                height: 14,
-                errorBuilder: (_, _, _) => const Icon(
-                  Icons.mic_off,
-                  size: 10,
-                  color: Colors.white70,
-                ),
-              ),
+              const Icon(Icons.mic_off, size: 10, color: Colors.white70),
           ],
         ),
       ),

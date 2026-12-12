@@ -115,7 +115,7 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
                   )
                 else
                   SizedBox(
-                    height: 40,
+                    height: 48,
                     width: 160,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
@@ -124,19 +124,35 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
                       itemBuilder: (context, index) {
                         final member = widget.receivers[index];
                         final selected = member.userId == _receiver?.userId;
+                        final name = member.displayName ?? '?';
+                        final isSelf = name == 'Kendim';
                         return GestureDetector(
                           onTap: () => setState(() => _receiver = member),
-                          child: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: selected
-                                ? AppColors.teal
-                                : Colors.white24,
-                            child: Text(
-                              (member.displayName ?? '?')
-                                  .substring(0, 1)
-                                  .toUpperCase(),
-                              style: const TextStyle(fontSize: 12),
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: selected
+                                    ? AppColors.teal
+                                    : Colors.white24,
+                                child: Text(
+                                  isSelf
+                                      ? 'K'
+                                      : name.substring(0, 1).toUpperCase(),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              ),
+                              if (isSelf)
+                                const Text(
+                                  'Kendim',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 9,
+                                    height: 1.1,
+                                  ),
+                                ),
+                            ],
                           ),
                         );
                       },
@@ -144,7 +160,9 @@ class _GiftPanelSheetState extends State<GiftPanelSheet>
                   ),
                 if (widget.receivers.isNotEmpty)
                   Text(
-                    '${widget.receivers.length} kullanıcı',
+                    _receiver?.displayName == 'Kendim'
+                        ? 'Kendim'
+                        : '${widget.receivers.length} kullanıcı',
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 const Spacer(),

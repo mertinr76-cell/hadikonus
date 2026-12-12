@@ -25,7 +25,6 @@ import 'package:hadikonus/features/home/data/room_history_store.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_member_card_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/room_theme_sheet.dart';
 import 'package:hadikonus/features/rooms/presentation/widgets/seat_action_sheet.dart';
-import 'package:hadikonus/features/rooms/falla_imported_assets.dart';
 import 'package:hadikonus/features/rooms/room_look.dart';
 import 'package:hadikonus/features/social/data/social_models.dart';
 import 'package:hadikonus/features/social/data/social_repository.dart';
@@ -1750,10 +1749,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                         const SizedBox(width: 8),
                         _GlassCircleButton(
-                          asset: session.speakerMuted
-                              ? FallaAssets.bottomSoundClose
-                              : FallaAssets.bottomSoundOpen,
-                          fallbackIcon: session.speakerMuted
+                          icon: session.speakerMuted
                               ? Icons.volume_off_outlined
                               : Icons.volume_up_outlined,
                           onTap: () =>
@@ -1761,10 +1757,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                         const SizedBox(width: 6),
                         _GlassCircleButton(
-                          asset: session.localMuted
-                              ? FallaAssets.bottomTalkClose
-                              : FallaAssets.bottomTalkOpen,
-                          fallbackIcon: session.localMuted
+                          icon: session.localMuted
                               ? Icons.mic_off_rounded
                               : Icons.mic_rounded,
                           onTap: () =>
@@ -1772,14 +1765,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                         const SizedBox(width: 6),
                         _GlassCircleButton(
-                          asset: FallaAssets.bottomIm,
-                          fallbackIcon: Icons.notifications_none,
+                          icon: Icons.notifications_none,
                           onTap: () => unawaited(_showPacketSheet()),
                         ),
                         const SizedBox(width: 6),
                         _GlassCircleButton(
-                          asset: FallaAssets.bottomMenu,
-                          fallbackIcon: Icons.apps,
+                          icon: Icons.apps,
                           onTap: () => unawaited(_showToolsSheet()),
                         ),
                         const SizedBox(width: 8),
@@ -1794,16 +1785,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               Color(0xFF00E676),
                             ],
                           ),
-                          child: Image.asset(
-                            FallaAssets.giftPoster,
-                            width: 28,
-                            height: 28,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.card_giftcard_rounded,
-                              color: Colors.white,
-                              size: 24,
-                            ),
+                          child: const Icon(
+                            Icons.card_giftcard_rounded,
+                            color: Colors.white,
+                            size: 24,
                           ),
                         ),
                       ],
@@ -1845,16 +1830,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         end: Alignment.bottomRight,
                         colors: [Color(0xFF9C27B0), Color(0xFFE91E63)],
                       ),
-                      child: Image.asset(
-                        FallaAssets.gameBox,
-                        width: 28,
-                        height: 28,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.sports_esports,
-                          color: Colors.white,
-                          size: 26,
-                        ),
+                      child: const Icon(
+                        Icons.sports_esports,
+                        color: Colors.white,
+                        size: 26,
                       ),
                     ),
                   ],
@@ -2156,33 +2135,13 @@ class _RoomMemberAvatars extends ConsumerWidget {
 }
 
 class _GlassCircleButton extends StatelessWidget {
-  const _GlassCircleButton({
-    required this.onTap,
-    this.asset,
-    this.fallbackIcon,
-  });
+  const _GlassCircleButton({required this.icon, required this.onTap});
 
-  final String? asset;
-  final IconData? fallbackIcon;
+  final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Widget child = asset != null
-        ? Padding(
-            padding: const EdgeInsets.all(7),
-            child: Image.asset(
-              asset!,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Icon(
-                fallbackIcon ?? Icons.circle,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-          )
-        : Icon(fallbackIcon ?? Icons.circle, color: Colors.white, size: 20);
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -2210,7 +2169,7 @@ class _GlassCircleButton extends StatelessWidget {
               ),
             ],
           ),
-          child: child,
+          child: Icon(icon, color: Colors.white, size: 20),
         ),
       ),
     );
