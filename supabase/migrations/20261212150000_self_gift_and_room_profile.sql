@@ -1,5 +1,9 @@
 -- Kendine hediye + oda duyuru/profil güncelleme.
 
+-- Tablo check'i self-gift'i engelliyordu; fonksiyon artık izin veriyor.
+alter table public.gift_transactions
+  drop constraint if exists gift_tx_not_self;
+
 create or replace function public.send_gift(
   p_gift_id uuid,
   p_receiver_id uuid,
