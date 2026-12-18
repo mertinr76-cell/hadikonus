@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:hadikonus/core/routing/routes.dart';
 import 'package:hadikonus/core/theme/app_colors.dart';
-import 'package:hadikonus/features/home/presentation/daily_reward_dialog.dart';
 import 'package:hadikonus/features/mall/data/svip_repository.dart';
 import 'package:hadikonus/features/profile/data/profile_repository.dart';
 import 'package:hadikonus/features/profile/presentation/widgets/gender_badge.dart';
@@ -288,73 +285,6 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              // —— Kozmetik vitrin + günlük ——
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Material(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Kozmetik vitrin',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: ink,
-                                ),
-                              ),
-                              const Spacer(),
-                              TextButton(
-                                onPressed: () => context.push(AppRoutes.bag),
-                                child: const Text('Çanta'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _EquipChip(
-                                label: value.activeFrameId == null
-                                    ? 'Çerçeve yok'
-                                    : 'Çerçeve kuşanılı',
-                                active: value.activeFrameId != null,
-                              ),
-                              _EquipChip(
-                                label: value.activeBubbleId == null
-                                    ? 'Balon yok'
-                                    : 'Balon kuşanılı',
-                                active: value.activeBubbleId != null,
-                              ),
-                              _EquipChip(
-                                label: value.activeEntranceId == null
-                                    ? 'Giriş yok'
-                                    : 'Giriş kuşanılı',
-                                active: value.activeEntranceId != null,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            onPressed: () => unawaited(
-                              maybeShowDailyRewardDialog(context, ref),
-                            ),
-                            icon: const Icon(Icons.card_giftcard, size: 18),
-                            label: const Text('Günlük ödül'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               // —— Cüzdan (VIP / SVIP kartları; düz altın-elmas yok) ——
               SliverToBoxAdapter(
                 child: Padding(
@@ -578,39 +508,6 @@ class _FancyBadge extends StatelessWidget {
           color: Colors.white,
           fontSize: 10,
           fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
-  }
-}
-
-class _EquipChip extends StatelessWidget {
-  const _EquipChip({required this.label, required this.active});
-
-  final String label;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(99),
-        color: active
-            ? const Color(0xFFFFC94A).withValues(alpha: 0.16)
-            : Colors.white10,
-        border: Border.all(
-          color: active
-              ? const Color(0xFFFFC94A).withValues(alpha: 0.5)
-              : Colors.white24,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: active ? const Color(0xFFFFC94A) : Colors.white54,
-          fontWeight: FontWeight.w700,
-          fontSize: 11,
         ),
       ),
     );

@@ -227,56 +227,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: s.page,
-      body: Column(
+      body: Stack(
         children: [
-          Material(
-            color: s.card,
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: kToolbarHeight,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            l10n.navHome,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 20,
-                              color: s.ink,
+          Column(
+            children: [
+              Material(
+                color: s.card,
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: kToolbarHeight,
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                l10n.navHome,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 20,
+                                  color: s.ink,
+                                ),
+                              ),
                             ),
-                          ),
+                            IconButton(
+                              tooltip: 'Oda oluştur',
+                              onPressed: () async {
+                                await showCreateRoomSheet(context, ref);
+                                unawaited(_reload());
+                              },
+                              icon: const Icon(Icons.add_circle_outline),
+                            ),
+                            IconButton(
+                              tooltip: l10n.leaderboardTitle,
+                              onPressed: () =>
+                                  context.push(AppRoutes.leaderboard),
+                              icon: const Icon(Icons.emoji_events_outlined),
+                            ),
+                          ],
                         ),
-                        IconButton(
-                          tooltip: 'Oda oluştur',
-                          onPressed: () async {
-                            await showCreateRoomSheet(context, ref);
-                            unawaited(_reload());
-                          },
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
-                        IconButton(
-                          tooltip: l10n.leaderboardTitle,
-                          onPressed: () => context.push(AppRoutes.leaderboard),
-                          icon: const Icon(Icons.emoji_events_outlined),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 96,
-                          child: _homePage == 1
-                              ? TextButton(
-                                  onPressed: () => unawaited(_goHomePage(0)),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.tealDeep,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 96,
+                              child: _homePage == 1
+                                  ? TextButton(
+                                      onPressed: () =>
+                                          unawaited(_goHomePage(0)),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: AppColors.tealDeep,
                                     visualDensity: VisualDensity.compact,
                                     padding: EdgeInsets.zero,
                                   ),
@@ -320,56 +324,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           ),
                         ),
-                        SizedBox(
-                          width: 96,
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: _homePage == 0
-                                ? TextButton(
-                                    onPressed: () => unawaited(_goHomePage(1)),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: AppColors.tealDeep,
-                                      visualDensity: VisualDensity.compact,
-                                      padding: EdgeInsets.zero,
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Keşfet',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                          ),
+                            SizedBox(
+                              width: 96,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: _homePage == 0
+                                    ? TextButton(
+                                        onPressed: () =>
+                                            unawaited(_goHomePage(1)),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: AppColors.tealDeep,
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
                                         ),
-                                        Icon(
-                                          Icons.chevron_right_rounded,
-                                          size: 22,
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Keşfet',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 22,
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                  )
-                                : null,
-                          ),
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (page) {
+                    setState(() => _homePage = page);
+                    unawaited(_reload());
+                  },
+                  children: [
+                    _buildPersonalPage(s),
+                    _buildDiscoverPage(s),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: PageView(
-              controller: _pageController,
-              physics: const NeverScrollableScrollPhysics(),
-              onPageChanged: (page) {
-                setState(() => _homePage = page);
-                unawaited(_reload());
-              },
-              children: [
-                _buildPersonalPage(s),
-                _buildDiscoverPage(s),
-              ],
+          // Günlük ödül — Oda sağ alt hediye kutusu
+          Positioned(
+            right: 16,
+            bottom: 20,
+            child: SafeArea(
+              child: _DailyGiftBoxButton(
+                onTap: () => unawaited(
+                  maybeShowDailyRewardDialog(context, ref),
+                ),
+              ),
             ),
           ),
         ],
@@ -751,6 +770,81 @@ class _FallaRoomRow extends StatelessWidget {
                   ],
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyGiftBoxButton extends StatefulWidget {
+  const _DailyGiftBoxButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  State<_DailyGiftBoxButton> createState() => _DailyGiftBoxButtonState();
+}
+
+class _DailyGiftBoxButtonState extends State<_DailyGiftBoxButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _bob;
+
+  @override
+  void initState() {
+    super.initState();
+    _bob = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _bob.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _bob,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_bob.value);
+        return Transform.translate(
+          offset: Offset(0, -4 * t),
+          child: child,
+        );
+      },
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFD54F), Color(0xFFFF6F00), Color(0xFFE91E63)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE91E63).withValues(alpha: 0.35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
+            ),
+            child: const Icon(
+              Icons.card_giftcard_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
           ),
         ),
       ),
